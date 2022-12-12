@@ -1,0 +1,433 @@
+// imports for the future
+const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
+findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
+const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
+const { createSkeleton, createGhost } = require('./allies.js');
+const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect } = require('./effects.js');
+const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
+const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
+
+module.exports = {
+    createProjectile,
+    createExplosion,
+    directionlessShot,
+}
+
+function returnTargetsProxy(state, proj){
+    return returnTargets(state, proj.targetTeam);
+}
+
+function returnObstacles(state, proj){
+    return state.obstacles.content;
+}
+
+// getTargets(state, proj)
+// moveFunc(proj)
+// checkCollision(proj, guy, state)
+// onCollision(proj, guy, state)
+function baseProj(shooter, pos, getTargets, type, moveFunc, checkCollision, onCollision){
+    return {
+        shooter: shooter,
+        pos: pos,
+        getTargets: getTargets,
+        type: type,
+        moveFunc: moveFunc,
+        checkCollision: checkCollision,
+        onCollision: onCollision
+    };
+}
+
+function normalProj(shooter, pos, targetTeam, type, moveFunc, checkCollision, onCollision){
+    let proj = baseProj(shooter, pos, returnTargetsProxy, type, moveFunc, checkCollision, onCollision);
+    proj.targetTeam = targetTeam;
+    return proj;
+}
+
+function createProjectile(state, player, targets){
+    let move = player.moves[player.currentMove];
+    let shooter = player.id ? player : player.targetTeam * -1;
+    let playersPosPos = createPos(player.pos.x, player.pos.y, player.pos.direction);
+
+    function simpleProj(pos, targetTeam, numUses, moveFunc, checkCollision, onCollision){
+        let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, checkCollision, onCollision);
+        proj.damage = move.damage;
+        proj.range = move.range;
+        proj.numUses = numUses;
+        return proj;
+    }
+
+    function areaProj(pos, targetTeam, moveFunc, checkCollision, onCollision){
+        let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, checkCollision, onCollision);
+        proj.area = [];
+        proj.radius = 1;
+        proj.range = move.range;
+        proj.damage = move.damage;
+        return proj;
+    }
+
+    function auraProj(pos, targetTeam, moveFunc, collisionFunc){
+        let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, collisionFunc);
+        proj.area = [];
+        proj.radius = move.range;
+        proj.range = move.duration;
+        proj.damage = move.damage;
+        return proj;
+    }
+
+    function effectProj(pos, targetTeam, numUses, moveFunc, checkCollision, onCollision){
+        let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, checkCollision, onCollision);
+        proj.range = move.range;
+        proj.numUses = numUses;
+        proj.duration = move.duration;
+        proj.magnitude = move.magnitude;
+        return proj;
+    }
+
+    function targetedProj(pos, targetTeam, numUses, moveFunc, target, checkCollision, onCollision){
+        let proj = simpleProj(pos, targetTeam, numUses, moveFunc, checkCollision, onCollision);
+        proj.target = target;
+        return proj;
+    }
+
+    function necroProj(pos, numUses, moveFunc, checkCollision, onCollision){
+        let proj = baseProj(shooter, pos, returnObstacles, move.name, moveFunc, checkCollision, onCollision);
+        proj.range = move.range;
+        proj.numUses = numUses;
+        return proj;
+    }
+
+    function areaNecroProj(pos, moveFunc, checkCollision, onCollision){
+        let proj = necroProj(pos, null, moveFunc, checkCollision, onCollision);
+        delete proj.numUses;
+        proj.area = [];
+        proj.radius = 1;
+        return proj;
+    }
+
+    switch(move.name){
+        case "magicbolt":
+            return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "fireball":
+            return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "shadowball":
+            return simpleProj(playersPosPos, targets, move.numUses, moveStraight, checkSingleCollision, singleOnCollision);
+        case "summon skeleton":
+            return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, skeletonCorpseOnCollision);
+        case "summon ghost":
+            return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, ghostCorpseOnCollision);
+        case "skeleton wave":
+            return areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision);
+        case "chaosbolt":
+            return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
+        case "slow":
+            return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, slowOnCollision);
+        case "heal":
+            return simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "freeze":
+            return effectProj(playersPosPos, targets, 1, moveStraight, freezeCollision);
+        case "shockwave":
+            return areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision);
+        case "healwave":
+            return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
+        case "seeker":
+            return targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
+            findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+        case "invincible":
+            let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, transparentCollision);
+            invincible.duration = move.duration;
+            return invincible;
+        case "regen":
+            let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget, regenCollision,
+            findClosest(player, state.goodGuys, state.gridsize * 2));
+            regen.duration = move.duration;
+            return regen;
+        case "firewall":
+            return auraProj(playersPosPos, targets, moveAura, checkAreaCollision);
+        case "landmine":
+            let landmine = normalProj(shooter, playersPosPos, targets, move.name, noMove, mineCollision);
+            landmine.range = 3;
+            landmine.radius = 5;
+            landmine.damage = move.damage;
+            landmine.numUses = 1;
+            return landmine;
+        case "healbeam":
+            return targetedProj(playersPosPos, targets * -1, 1, instantMove, instantCollision,
+            findTargetInLine(player, returnTargets(state, targets * -1), 20));
+        case "firewave":
+            if (state.type == SAFE_PLACE){
+                return createDud();
+            }
+            return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision);
+        case "healaura":
+            return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision);
+        case "lightning":
+            let target = findTargetInLine(player, returnTargets(state, targets), move.range);
+            if (state.type == SAFE_PLACE || !target){
+                return createDud();
+            }
+            return targetedProj(playersPosPos, targets, 1, instantMove, instantCollision, target);
+        case "chainlightning":
+            if (state.type == SAFE_PLACE){
+                return createDud();
+            }
+            return targetedProj(playersPosPos, targets, 1, chainMove, chainCollision,
+            findChainTargets(player, returnTargets(state, targets), state.all, move.range));
+        case "armageddon":
+            if (state.type == BATTLE_PLACE){
+                let proj = areaProj(playersPosPos, EVERYONE, moveArea, checkAreaCollision, singleAreaOnCollision);
+                proj.range = state.gridsize;
+                return proj;
+            }
+            else {
+                return createDud();
+            }
+    }
+}
+
+function createDud(){
+    return {
+        pos: createPos(-1,-1),
+        moveFunc: burnOut,
+        range: 0
+    }
+}
+
+function createExplosion(x, y, damage, range){
+    return {
+        pos: createPos(x, y),
+        targetTeam: EVERYONE,
+        getTargets: returnTargetsProxy,
+        area: [],
+        radius: 1,
+        type: "explosion",
+        range: range,
+        damage: damage,
+        moveFunc: moveArea,
+        checkCollision: checkAreaCollision,
+        onCollision: singleAreaOnCollision
+    }
+}
+
+function fireProjectileInLine(state, shooter, dist){
+    let proj = createProjectile(state, shooter, shooter.targetTeam);
+    if (Math.abs(dist) < proj.range){
+        state.projectiles.push(proj);
+    }
+}
+
+function directionlessShot(state, shooter){
+    returnTargets(state, shooter.targetTeam).forEach(function(guy){
+        if (guy.pos.y == shooter.pos.y){
+            let dist = shooter.pos.x - guy.pos.x;
+            if (dist < 0){
+                shooter.pos.direction = RIGHT;
+            }
+            else {
+                shooter.pos.direction = LEFT;
+            }
+            fireProjectileInLine(state, shooter, dist);
+        }
+        else if (guy.pos.x == shooter.pos.x){
+            let dist = shooter.pos.y - guy.pos.y;
+            if (dist > 0){
+                shooter.pos.direction = UP;
+            }
+            else {
+                shooter.pos.direction = DOWN;
+            }
+            fireProjectileInLine(state, shooter, dist);
+        }
+    });    
+}
+
+// Collision Methods
+
+function valifyHealth(guy){
+    if (guy.hp < 0){
+        guy.hp = 0;
+    }
+    else if (guy.hp > guy.totalHp) {
+        guy.hp = guy.totalHp;
+    }
+    guy.hp = Math.round(guy.hp * 10) / 10;
+}
+
+function checkSingleCollision(proj, enemy, state){
+    return enemy.collisionFunc(enemy, proj.pos) && proj.numUses > 0;
+}
+
+function checkCorpseCollision(proj, obstacle, state){
+    return  obstacle.dead && proj.numUses > 0 && posEqual(obstacle.pos, proj.pos);
+}
+
+function baseOnCollision(proj, enemy, state){
+    proj.numUses -= 1;
+    if (proj.numUses <= 0){
+        proj.range = 0;
+    }
+}
+
+function normalOnCollision(proj, enemy, state){
+    baseOnCollision(proj, enemy, state);
+    valifyHealth(enemy);
+}
+
+function singleOnCollision(proj, enemy, state){
+    normalOnCollision(proj, enemy, state);
+    enemy.hp -= proj.damage;
+}
+
+function necroOnCollision(proj, corpse, state, summonFunc, summonName){
+    baseOnCollision(proj, corpse, state);
+    let player = proj.shooter;
+    state.allies.push(summonFunc(player, player.moves[summonName], corpse.pos));
+    removeObstacle(state, corpse);
+}
+
+function skeletonCorpseOnCollision(proj, corpse, state){
+    necroOnCollision(proj, corpse, state, createSkeleton, "summon skeleton");
+}
+
+function ghostCorpseOnCollision(proj, corpse, state){
+    necroOnCollision(proj, corpse, state, createGhost, "summon ghost");
+}
+
+function fireballOnCollision(proj, enemy, state){
+    let pos = proj.pos
+    enemy.hp -= proj.damage;
+    state.projectiles.push(createExplosion(pos.x, pos.y, proj.damage / 2, 4));
+    proj.range = 1;
+}
+
+function addEffect(proj, enemy, effect){
+    if (enemy.effects[effect.name]){
+        enemy.effects[effect.name].duration += proj.duration;
+    }
+    else {
+        enemy.effects[effect.name] = effect;
+    }
+}
+
+function slowOnCollision(proj, enemy, state){
+    normalOnCollision(proj, enemy, state);
+    addEffect(proj, enemy, createSlowEffect(enemy, proj.duration, proj.magnitude));
+}
+
+function freezeCollision(proj, enemy, state){
+    if (singleCollision(proj, enemy)){
+        addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
+    }
+}
+
+function transparentCollision(proj, enemy, state){
+    if (singleCollision(proj, enemy)){
+        addEffect(proj, enemy, createTransparentEffect(enemy, proj.duration));
+    }
+}
+
+function regenCollision(proj, enemy, state){
+    if (singleCollision(proj, enemy)){
+        addEffect(proj, enemy, createRegenEffect(enemy, proj.duration, proj.damage));
+    }
+}
+
+function checkTargetCollision(proj, enemy, state){
+    if (proj.target != enemy){
+        return;
+    }
+    let pos = proj.pos
+    let target = proj.target;
+    if (enemy.collisionFunc(enemy, pos) && proj.numUses > 0){
+        target.hp -= proj.damage;
+        proj.numUses -= 1;
+        if (proj.numUses <= 0){
+            proj.range = 1;
+        }
+    }
+}
+
+function checkSingleAreaCollision(pos, enemy){
+    return enemy.collisionFunc(enemy, pos);
+}
+
+function checkCorpseAreaCollision(proj, obstacle, state){
+    if (!obstacle.dead){
+        return false;
+    }
+    for (let i = 0; i < proj.area.length; ++i){
+        if (posEqual(proj.area[i], obstacle.pos)){
+            return true;
+        }
+    }
+    return false;
+}
+
+function checkAreaCollision(proj, enemy, state){
+    for (let i = 0; i < proj.area.length; ++i){
+        if (checkSingleAreaCollision(proj.area[i], enemy)){
+            return true;
+        }
+    }
+    return false;
+}
+
+function singleAreaOnCollision(proj, enemy, state){
+    enemy.hp -= proj.damage;
+}
+
+function inAura(proj, enemy){
+    let startX = proj.pos.x - proj.radius;
+    let startY = proj.pos.y - proj.radius;
+    let endX = startX + proj.radius * 2;
+    let endY = startY + proj.radius * 2;
+    for (let y = startY; y < endY; ++y){
+        for (let x = startX; x < endX; ++x){
+            if (enemy.collisionFunc(enemy, createPos(x, y))){
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+function checkAuraCollision(proj, enemy, state){
+    if (inAura(proj, enemy)){ 
+        //make less-than-or-equal-to if you want drawn area to count as healing as well
+        enemy.hp -= proj.damage;
+    }
+    // tried to fix a bug here by making the valify health round instead of floor,
+    // keep an eye on that if it breaks again
+}
+
+function instantCollision(proj, enemy, state){
+    if (proj.target == null){
+        removeItem(proj, state.projectiles);
+    }
+}
+
+function chainCollision(proj, enemy, state){
+    if (proj.delete){
+        removeItem(proj, state.projectiles);
+    }
+}
+
+function inRange(proj, enemy){
+    let position = proj.pos;
+    for (let y = position.y - proj.range; y < position.y + proj.range; ++y){
+        for (let x = position.x - proj.range; x < position.x + proj.range; ++x){
+            if (enemy.collisionFunc(enemy, createPos(x, y))){
+                return true
+            }
+        }
+    }
+    return false;
+}
+
+function mineCollision(proj, enemy, state){
+    let position = proj.pos;
+    if (inRange(proj, enemy)){
+        state.projectiles.push(createExplosion(position.x, position.y, proj.damage, proj.radius));
+        proj.range = -1;
+    }
+}

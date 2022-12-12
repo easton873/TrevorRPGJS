@@ -1,0 +1,15 @@
+firewave (starts as one square and gets bigger the further it goes)
+slow
+
+(ABOVE is completed)
+
+projectile that emits shockwaves
+projectile that emits more projectiles
+projectile that shoots at enemies as it passes them
+
+
+shield?
+mana siphon
+health siphon
+resurrect
+burn (sets target on fire)

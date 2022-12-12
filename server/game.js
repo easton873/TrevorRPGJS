@@ -1,0 +1,93 @@
+
+const { handleAllies } = require('./allies.js');
+const {SAFE_PLACE, BATTLE_PLACE, } = require('./constants.js');
+const {len, combineStructures} = require("./utils");
+const {handleEnemies} = require('./enemy.js');
+const {handleFriends} = require('./friends.js');
+const {handlePlayers} = require('./player.js');
+const { checkMove, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
+const { handleObstacles } = require('./obstacles.js');
+const { handleEffects } = require('./effects.js');
+const { xpBusiness } = require('./moves.js');
+
+module.exports = {
+    gameLoop,
+    resetState,
+}
+
+function moveProjectile(proj){
+    proj.moveFunc(proj);
+    proj.range -= 1;
+}
+
+function checkProjFinished(state, currProj){
+    return currProj.x < 0 || currProj.y < 0 ||
+    currProj.x >= state.gridsize ||
+    currProj.y >= state.gridsize || 
+    currProj.range <= 0;
+}
+
+function moveCollectionOfProjectiles(state, collection){
+    bounds = createStateBounds(state.gridsize);
+    for (let i = 0; i < collection.length; ++i){
+        let currProj = collection[i]
+        moveProjectile(currProj);
+        if (checkProjFinished(state, currProj) || 
+        !checkMove(currProj.pos, bounds, state.obstacles)){
+            collection.splice(i, 1);
+            --i;
+        }
+    }
+}
+
+function moveAllProjectiles(state){
+    moveCollectionOfProjectiles(state, state.projectiles);
+}
+
+function checkProjectileCollisions(state){
+    state.projectiles.forEach(function(proj){
+        proj.getTargets(state, proj).forEach(function(guy){
+            if (proj.checkCollision(proj, guy, state)){
+                if (proj.shooter){
+                    xpBusiness(proj.shooter.moves[proj.type]);
+                }
+                proj.onCollision(proj, guy, state);
+            }
+        });
+    });
+}
+
+function gameLoop(states) {
+    if (!states){
+        return;
+    }
+    states.forEach(function (state){
+        if (len(state.players) > 0){
+            state.goodGuys = combineStructures(state.players, state.allies);
+            moveAllProjectiles(state);
+            handleFriends(state);
+            checkProjectileCollisions(state);
+            handleAllies(state);
+            handlePlayers(state);
+            if (state.type == BATTLE_PLACE){
+                state.all = combineStructures(state.goodGuys, state.enemies);
+                handleEnemies(state);
+                checkProjectileCollisions(state);
+                handleObstacles(state);
+                handleEffects(state);
+            }
+            else if (state.type == SAFE_PLACE){
+                // TODO, make this more effecient
+                for (var key in state.players){
+                    state.players[key].speed = 0;
+                }
+            }
+        }
+    });
+}
+
+function resetState(state){
+    state.enemies = state.enemiesFunc();
+    state.allies = state.alliesFunc();
+    state.obstacles = state.obstaclesFunc();
+}

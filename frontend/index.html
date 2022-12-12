@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>Multiplayer Trevor</title>
+  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" integrity="sha384-9aIt2nRpC12Uk9gS9baDl411NQApFmC26EwAOH8WgZl5MYYxFfc+NcPb1dKGj7Sk" crossorigin="anonymous">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <section class="vh-100">
+    <button id="fullscreenBtn" class=big-button>Enter Fullscreen</button>
+    <div class="container h-100">
+
+      <div id="initialScreen" class="h-100">
+        <div class="d-flex flex-column align-items-center justify-content-center h-100">
+            <h1>Multiplayer Trevor</h1>
+            <div class="form-group">
+            </div>
+            <button
+              type="submit"
+              class="btn btn-success"
+              id="joinGameButton">
+              Join Game
+            </button>
+        </div>
+      </div>
+
+      <div id="characterCreationScreen" class="h-100 hidden-business"></div>
+
+      <div id="gameScreen" class="h-100">
+        <div class="row">
+          <div class="left-column">
+            <span class="d-flex flex-column align-items-center justify-content-center h-100">
+              <canvas id="canvas"></canvas>
+              <span>
+                <h2 class="game-text big-text-view" id="currentText"></h2>
+              </span>
+          </div>
+          <div id="playerDisplay" class="floating-right">
+              <span>
+              <label class=game-text id="playerInfo"></label>
+              <progress id="levelBar"></progress>
+              <label id="xpDisplay" class=game-text></label>
+              </span>
+              <br>
+              <span>
+                <label class=game-text for="healthBar">Health</label>
+                <progress id="healthBar" value="100" max="100"></progress>
+                <label id="healthNum" class=game-text></label>
+              </span>
+              <br>
+              <span>
+                  <label class=game-text for="manaBar">Mana</label>
+                  <progress id="manaBar" value="100" max="100"></progress>
+                  <label id="manaNum" class=game-text></label>
+              </span>
+              <br>
+              <span>
+                  <label class=game-text>Gold: </label>
+                  <label class=game-text id="goldNum"></label>
+              </span>
+              <br>
+              <span>
+                  <div class=game-text id="moveView"></div>
+              </span>
+              <br>
+              </span>
+          </div>
+          <div id="phoneControls" class="phone-contorls">
+            <button id= "upBtn" class="phone-button controller-button floating-up-btn disable-dbl-tap-zoom"></button>
+            <button id="leftBtn" class="phone-button controller-button floating-left-btn disable-dbl-tap-zoom"></button>
+            <button id="rightBtn" class="phone-button controller-button floating-right-btn disable-dbl-tap-zoom"></button>
+            <button id="downBtn" class="phone-button controller-button floating-down-btn disable-dbl-tap-zoom"></button>
+            <button id=toggleMoveBtn class="floating-toggle-btn phone-button disable-dbl-tap-zoom"></button>
+            <button id=shootingBtn class="floating-shoot-btn phone-button disable-dbl-tap-zoom"></button>
+          </div>
+          <button id="interactBtn" class="hidden-business floating-interact-btn"></button>
+        </div>
+      </div>
+
+      <div id="trainerScreen" class="h-100 npc-view">
+        <span class="d-flex flex-column align-items-center justify-content-center">
+          <h2>Trainer</h2>
+          <span>
+            <div>Health: 
+              <label id="trainerCurrHealth"></label>
+              <button id="trainerHealthUpgradeBtn">Upgrade</button>
+              <span>
+                <label>Cost: </label>
+                <label id="trainerHealthCost"></label>
+              </span>
+            </div>
+            <div>Mana: 
+              <label id="trainerCurrMana"></label>
+              <button id="trainerManaUpgradeBtn">Upgrade</button>
+              <span>
+                <label>Cost: </lablel>
+                <label id="trainerManaCost"></label>
+              </span>
+            </div>
+            <div>Mana Regeneration: 
+              <label id="trainerCurrRegen"></label>
+              <button id="trainerRegenUpgradeBtn">Upgrade</button>
+              <span>
+                <label>Cost: </lablel>
+                <label id="trainerRegenCost"></label>
+              </span>
+            </div>
+            <button id="trainerDoneBtn">Done</button>
+            <label>Gold: </label>
+            <label id="trainerGold"></label>
+          </span>
+        </span>
+      </div>
+      
+      <div id="teacherScreen" class="h-100 npc-view">
+        <span class="d-flex flex-column align-items-center justify-content-center">
+          <h2>Teacher</h2>
+          <div>
+            <div id="moveDiv"></div>
+            <button id="teacherDoneBtn">Done</button>
+            <label>Gold: </label>
+            <label id="teacherGold"></label>
+          </div>
+        </span>      
+      </div>
+
+      <div id="upgraderScreen" class="h-100 npc-view">
+        <span class="d-flex flex-column align-items-center justify-content-center">
+          <h2>Upgrader</h2>
+          <div>
+            <div id="upgradeDiv"></div>
+            <button id="upgraderDoneBtn">Done</button>
+            <label>Gold: </label>
+            <label id="upgraderGold"></label>
+          </div>
+        </span>      
+      </div>
+
+      <div style="display: none" id="bankerScreen" class="h-100 npc-view">
+        <span class="d-flex flex-column align-items-center justify-content-center">
+          <h2>Banker</h2>
+          <div>
+            <div id="bankerDiv"></div>
+            <button id="bankerDoneBtn">Done</button>
+            <label>Gold: </label>
+            <label id="bankerGold"></label>
+            <br>
+            <label>Savings: </label>
+            <label id="bankerSavings"></label>
+          </div>
+        </span>      
+      </div>
+
+      <div id="deathScreen" class="h-100 npc-view">
+        <span class="d-flex flex-column align-items-center justify-content-center h-100">
+          <h1>YOU DIED</h1>
+          <div>
+            <label id=timerDisplay></label>
+            <button id=respawnBtn>Respawn</button>
+          </div>  
+      </div>
+    </div>
+  </section>
+
+  <script src="https://cdn.socket.io/3.1.3/socket.io.min.js" integrity="sha384-cPwlPLvBTa3sKAgddT6krw0cJat7egBga3DJepJyrLl4Q9/5WLra3rrnMcyTyOnh" crossorigin="anonymous"></script>
+  <script src="index.js"></script>
+</body>
+</html>

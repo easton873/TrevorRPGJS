@@ -1,0 +1,163 @@
+module.exports = {
+    createSummon,
+    handleAllies,
+    createSkeleton,
+    createGhost,
+}
+
+const {GOOD, BAD} = require('./constants');
+const { createMagicBolt, createHeal, createAll, xpBusiness } = require('./moves');
+const { createProjectile, directionlessShot } = require('./projectile.js');
+const { findTargetInLine } = require('./algorithm/projectile');
+const { chaseTarget, readyToMove, createPos, burnOut, inVicinity } = require('./algorithm/move');
+const { entitySingleCollision } = require('./entity');
+
+function createSummon(state, player, move){
+    switch(player.currentMove){
+        case "summon mage":
+            return createMage(player, move);
+        case "summon turret":
+            return createTurret(player, move);
+        case "afterimage":
+            return createAfterImage(player, move);
+        case "summon healer":
+            return createHealer(player, move);
+    }
+}
+
+function createAlly(pos, type, move, image, moveFunc, player){
+    return {
+        pos: createPos(pos.x, pos.y, pos.direction),
+        type: type,
+        targetTeam: BAD,
+        counter: 0,
+        speed: move.speed,
+        target: null,
+        totalHp: move.hp,
+        hp: move.hp,
+        totalDuration: move.duration,
+        duration: move.duration,
+        image: image,
+        effects: {},
+        moveFunc: moveFunc,
+        summoner: player,
+        collisionFunc: entitySingleCollision
+    }
+}
+
+function createSkeleton(player, move, pos){
+    function skeletonMove(state, ally){
+        state.enemies.forEach(function(enemy){
+            if (inVicinity(ally.pos, enemy.pos)){
+                enemy.hp -= ally.damage;
+                xpBusiness(ally.summoner.moves["summon skeleton"]);
+            }
+        });
+        chaseTarget(ally, state.enemies, state.gridsize * 2);
+    }
+    let skeleton = createAlly(pos, "skeleton", move, "skeleton", skeletonMove, player);
+    skeleton.damage = move.damage;
+    return skeleton;
+}
+
+function createGhost(player, move, pos){
+    function ghostMove(state, ally){
+        state.enemies.forEach(function(enemy){
+            if (inVicinity(ally.pos, enemy.pos)){
+                enemy.hp -= ally.damage;
+                xpBusiness(ally.summoner.moves["summon ghost"]);
+            }
+        });
+        chaseTarget(ally, state.enemies, state.gridsize * 2);
+    }
+    let ghost = createAlly(pos, "ghost", move, "ghost", ghostMove, player);
+    ghost.damage = move.damage;
+    return ghost;
+}
+
+function createMage(player, move){
+    function mageMove(state, ally){
+        // add a random move around for when there are no targets
+        let proj = createProjectile(state, ally, BAD);
+        if (findTargetInLine(ally, state.enemies, proj.range) != null){
+            state.projectiles.push(proj);
+        }
+        else{
+            chaseTarget(ally, state.enemies, state.gridsize * 2);
+        }
+    }
+        let mage = createAlly(player.pos, "mage", move, "hero", mageMove, player);
+        mage.moves = {magicbolt: createMagicBolt(move.damage, move.range)};
+        mage.currentMove = "magicbolt";
+        return mage;
+}
+
+function createTurret(player, move){
+    let turret = createAlly(player.pos, "turret", move, "hero", directionlessShot, player);
+    turret.moves = {magicbolt: createMagicBolt(move.damage, move.range)};
+    turret.currentMove = "magicbolt";
+    return turret;
+}
+
+function createAfterImage(player, move){
+    function afterImageMove(state, ally){
+        ally.hp = 1;
+    }
+    let afterImage = createAlly(player.pos, "afterimage", move, player.color + "_hero", afterImageMove, player);
+    afterImage.transparent = true;
+    return afterImage;
+}
+
+function createHealer(player, move){
+    function healerMove(state, ally){
+        // make healer only heal those who don't have full health
+        let proj = createProjectile(state, ally, BAD);
+        if (findTargetInLine(ally, state.goodGuys, proj.range) != null){
+            state.projectiles.push(proj);
+        }
+        else{
+            chaseTarget(ally, state.goodGuys, state.gridsize * 2);
+        }
+    }
+    let healer = createAlly(player.pos, "healer", move, "hero", healerMove, player);
+    healer.moves = {heal: createHeal(move.damage, move.range)};
+    healer.currentMove = "heal";
+    return healer;
+}
+
+function moveAllies(state){
+    state.allies.forEach(function(ally){
+        ally.duration -= 1;
+        if (ally.moveFunc != null){
+            if (readyToMove(ally)){
+                ally.moveFunc(state, ally);
+            }
+        }
+    });
+}
+
+function checkDead(ally){
+    return ally.hp <= 0;
+}
+
+function checkDuration(ally){
+    return ally.duration <= 0; 
+}
+
+function checkAllies(state){
+    let allies = state.allies;
+    for (let i = 0; i < allies.length; ++i){
+        if (checkDead(allies[i]) || checkDuration(allies[i])){
+            allies.splice(i, 1);
+            --i;
+        }
+    }
+}
+
+function handleAllies(state){
+    // checkEnemies(state);
+    // spawnEnemies(state);
+    // moveEnemies(state);
+    checkAllies(state);
+    moveAllies(state);
+}

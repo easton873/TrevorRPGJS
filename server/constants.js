@@ -1,0 +1,57 @@
+const FRAME_RATE = 10;
+const GRID_SIZE = 30;
+const BOARD_LIMIT = 600;
+
+const UP = 1;
+const RIGHT = 2;
+const DOWN = 3;
+const LEFT = 4;
+
+const SAFE_PLACE = 0;
+const BATTLE_PLACE = 1;
+
+const GOOD = 1;
+const EVERYONE = 0;
+const BAD = -1;
+
+const MAGIC_BOLT_COST = 1;
+const FIRE_BALL_COST = 5;
+const CHAOS_BOLT_COST = 1;
+const SHOCK_WAVE_COST = 4;
+const SEEKER_COST = 3;
+const LIGHTNING_COST = 7;
+const ARMAGEDDON_COST = 20;
+
+const CLASSIC_CLASS = 0;
+const HEAL_CLASS = 1;
+const EFFECT_CLASS = 2;
+const SUMMON_CLASS = 3;
+const NECRO_CLASS = 4;
+
+module.exports = {
+    FRAME_RATE,
+    GRID_SIZE,
+    UP,
+    LEFT,
+    DOWN,
+    RIGHT,
+    BOARD_LIMIT,
+    SAFE_PLACE,
+    BATTLE_PLACE,
+    GOOD,
+    BAD,
+    EVERYONE,
+    MAGIC_BOLT_COST,
+    FIRE_BALL_COST,
+    CHAOS_BOLT_COST,
+    SHOCK_WAVE_COST,
+    SEEKER_COST,
+    LIGHTNING_COST,
+    ARMAGEDDON_COST,
+    CLASSIC_CLASS,
+    HEAL_CLASS,
+    EFFECT_CLASS,
+    SUMMON_CLASS,
+    NECRO_CLASS,
+}
+

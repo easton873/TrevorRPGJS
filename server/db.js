@@ -1,0 +1,135 @@
+const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
+    } = require('./constants.js');
+const { createDimensions, obstacleHash, len } = require("./utils");
+const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
+createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker} = require('./friends.js');
+const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy } = require('./enemy.js');
+const { createPos, randomDirection } = require('./algorithm/move.js');
+const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
+
+function emptyList(){
+    return [];
+}
+
+function emptyObstacles(){
+    return {content: [], lookup: {}};
+}
+
+function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc, image, type, music){
+    let gameState = {
+        players: {},
+        projectiles: [],
+        enemiesFunc: enemiesFunc,
+        enemies: enemiesFunc(),
+        friends: friends,
+        alliesFunc: alliesFunc,
+        allies: alliesFunc(),
+        goodGuys: [],
+        all: [],
+        obstaclesFunc: obstaclesFunc,
+        obstacles: obstaclesFunc(),
+        gridsize: GRID_SIZE,
+        backgroundImage: image,
+        type: type,
+        music: music,
+    }
+    return gameState;
+}
+
+function createBattlePlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, music){
+    let place = createPlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, BATTLE_PLACE, music);
+    place.killCount = 0;
+    return place;
+}
+
+function initHomePlace(){
+    const GRID_SIZE = 30;
+    let obstacles = () => {return createObstacles([
+        createWall(createPos(0, 0), createDimensions(14, 1)),
+        createWall(createPos(16, 0), createDimensions(14, 1)),
+    ])};
+    let friends = [ 
+        createTrainer(Math.floor(GRID_SIZE * .2), Math.floor(GRID_SIZE / 2)),
+        createTeacher(Math.floor(GRID_SIZE * .8), Math.floor(GRID_SIZE * .4)),
+        createNurse(Math.floor(GRID_SIZE * .6), Math.floor(GRID_SIZE * .9)),
+        createUpgrader(Math.floor(GRID_SIZE * .3), Math.floor(GRID_SIZE * .2)),
+        createBanker(Math.floor(GRID_SIZE * .15), Math.floor(GRID_SIZE * .85)),
+    ];
+    return createPlace(GRID_SIZE, emptyList, emptyList, friends, 
+    obstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
+}
+
+function initFirstPlace(){
+    enemies = () => {return [createChaser(15, 3), createDummy(5, 3), createLineWalker(7, 6, DOWN)]};
+    let obstacles = () => {return createObstacles([
+            createWall(createPos(7, 10), createDimensions(7, 1)),
+            createLava(createPos(18, 18), createDimensions(2, 2)),
+            createHole(createPos(0, 19), createDimensions(1, 1))
+    ])};
+    return createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3");
+}
+
+function initFireballHole(){
+    enemies = () => {return [createFireballGuy(7, 2), createFireballGuy(21, 3)]};
+    let obstacles = () => {return createObstacles([
+            createHole(createPos(10, 10), createDimensions(10, 10))
+        ])};
+    return createBattlePlace(30, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3")
+}
+
+function initArmyPlace(){
+    enemies = () => {
+        let l = [];
+        for (let y = 0; y < 30; y += 3){
+            for (let x = 0; x < 25; x += 2){
+                let enemyFunc = function (x,y){return createLineWalker(x, y, randomDirection())};
+                if (y % 6 == 0){
+                    enemyFunc = createChaser;
+                }
+                l.push(enemyFunc(x, y));
+            }
+        }
+        return l;
+    }
+    return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+}
+
+function bossTest(){
+    let gridsize = 30;
+    let enemies = createBoss(10, 10);
+    let friends = [
+        createLeftDoor(gridsize, 1, 1),
+    ]
+    return createBattlePlace(gridsize, enemies, friends, emptyList, 0, "stone", "bossMusic.m4a");
+}
+
+const homePlace = initHomePlace();
+const firstPlace = initFirstPlace();
+const fireballHole = initFireballHole();
+const armyPlace = initArmyPlace();
+
+function initStates(){
+    return [
+        homePlace,
+        firstPlace,
+        fireballHole,
+        armyPlace,
+        //bossTest(),
+    ];
+}
+
+function setupDoors(){
+    homePlace.friends.push(createTopDoor(states, homePlace.gridsize, firstPlace));
+    firstPlace.friends.push(createBottomDoor(states, firstPlace.gridsize, homePlace),
+     createTopDoor(states, firstPlace.gridsize, fireballHole, 2),
+     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0));
+    fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace));
+    armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
+}
+
+const states = initStates();
+setupDoors();
+
+module.exports = {
+    states,
+}

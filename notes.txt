@@ -1,0 +1,78 @@
+projectile target ideas
+all projectiles in one list, all enemies, allies, players in one list, each of those has a 
+team/alignment and projectiles will avoid certain teams. (used)
+
+rethink the upgrade system to be more dynamic.  Thoughts right now are a separate JSON inside
+of the main move one that specifices which moves are upgradable by string, what function to use
+to calculate the cost of the upgrades, and maybe even a tier to tell you how many upgrades for this
+attribute have been purchased so we can price accordingly. (used)
+
+a collision target field where that item is passed in to the collision function
+
+armageddon problem (SOLVED?) (Still haven't seen problem for a while)
+
+move view for which moves are on which keys (donezo)
+
+mage has problems if there are too many when somebody joins the game. Actually, I think the issue
+is if the mage has a target when somebody tries to join.  Scratch that, I think it is when an
+enemy is targetting a mage.  And actually, it's most likely if a mage targets an enemy.
+Okay, probably actually solved it now, when a new game was being sent, we weren't sending a
+painted game, we were sending a real game and that crashes things.
+
+shapes (check?)
+finish chain lightning (check)
+enemy projectile's different than player projectiles (check)
+
+enemies attack you from one square away instead of on top of you
+
+add time limit to summons
+create classes for projectiles (objects)
+banker NPC lets you save gold
+
+(ABOVE IS SUPPOSED RESOLVED)
+
+___________________________________________________________________________
+How Trevor wants to ruin the game:
+
+obstacles
+preset colors for people and enemies are different
+
+invisible enemy room?
+portal to current location
+death needs backlash, lose your gold and lose your portal
+player stats
+text based story = quester (Trevor)
+room design
+____________________________________________________________________________
+smart kamakaze
+summoner enemy
+summon kamakaze
+create an obstacle as a projectile or summon
+
+bosses
+
+hashing the board would take more memory, but save time (try this if obstacles get to slow, but
+otherwise, ignore)
+
+_____________________________________________________________________________
+Trevor's second meeting
+
+inventory view that let's you set which moves are which keys
+OBSTACLES
+
+____________________________________________________________________________________
+
+boss fight, boss with three 2x2 squares you can target, he is drawn different depending on
+which direction he faces.  Three phases, one where he shoots magic bolts, one where he shoots
+fireballs, and one where he shoots firewaves.  His main body can't take damage until his two
+front squares are gonezo.  He switches phases when his body parts die. Maybe have an obstacle
+between the players and the boss so he doesn't need to know how to rotate, just a thought.
+
+mark if a player is dead instead of making them disappear instantly.  Helps with resurrect.
+
+set up observer pattern on people and players so that we don't have to build a new list
+every frame, we can just have an everybody list and a good guys list that stays up to date.
+
+______________________________________________________________________________________
+
+Classes: Classic, Healer, Effects, Summoner

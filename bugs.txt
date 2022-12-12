@@ -1,0 +1,25 @@
+death crash: if you aren't looking at your screen (i.e. aren't on the tab), your game dies, as in
+the player you were using goes away forever.
+Solution: this was due to the game emitting the same event several times and if you died in the same
+room you were going to respawn in, it erased your player from the game.  Bug was removed by always
+putting the player in the room they are supposed to show up in after you delete, also an if 
+statement to check if you died in the room you were supposed to respawn in.
+
+text display telling you what to press to travel and heal and talk to npc's needs to hover over
+canvas, and do the same thing that the button on mobile does (i.e. the CSS is already written, just
+apply the logic in index.js to switch the classes like is done for the button)
+
+(Above is supposedly resolved)
+_______________________________________________________________________________________
+mage crash (can't reproduce yet, tried using multiple players and it worked once)
+#attempted resolve, tried to make projectiles also have a paint function when they are passed
+back to the frontend
+Still think this issue can happen, crashed with too many seekers maybe? Next move might be
+destroying off screen projectiles (I think the "crash was the heroku server restarting, haven't
+reproduced in localhost)
+
+shot slow at a guy shooting slow at me and it claimed something didn't have an effects attribute?
+haven't been able to reproduce.
+
+spamming armageddon kills game so it probably isn't removing armegddon from the list when it gets
+off the screen

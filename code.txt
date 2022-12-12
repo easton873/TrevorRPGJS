@@ -1,0 +1,2 @@
+<div data-v-625658="" class="bg-base flex flex-col absolute minMax overflow-auto width-Med" style="position: fixed; left: 74px; top: 0px;">
+<div data-v-625658="" class="flex justify-between py-4 px-6 z-20 bg-base cursor-move" draggable="true" draggable-state="{&quot;initialPosition&quot;:{&quot;left&quot;:76,&quot;top&quot;:0},&quot;startDragPosition&quot;:{&quot;left&quot;:74,&quot;top&quot;:0},&quot;currentDragPosition&quot;:{&quot;left&quot;:74,&quot;top&quot;:0}}">

@@ -1,0 +1,225 @@
+body {
+  color : white;
+  background-color: black;
+}
+
+.title-screen-text{
+  color: black;
+  background-color: white;
+}
+#healthBar {
+  border: none;
+  background: black;
+}
+
+#healthBar::-webkit-progress-value {
+  background: red;
+}
+
+#manaBar {
+  border: none;
+  background: black;
+}
+
+#manaBar::-webkit-progress-value {
+  background: blue;
+}
+
+#gameScreen {
+  display: none;
+  padding-top: 20px;
+}
+#trainerScreen{
+  display: none;
+}
+#initialScreen{
+  display: block;
+}
+#teacherScreen{
+  display: none;
+}
+#upgraderScreen{
+  display: none;
+}
+#deathScreen{
+  display: none;
+}
+#respawnBtn{
+  display: none;
+}
+#images{
+  display: none;
+}
+.right-column {
+  float: left;
+  width: 25%;
+  margin-top: 10%;
+}
+
+.left-column {
+  float: left;
+  width: 75%;
+}
+
+/* Clear floats after the columns */
+.row:after {
+  content: "";
+  display: table;
+  clear: both;
+}
+.big-button {
+  display: none;
+  height: 100px;
+  width: 200px;
+  background-color: white;
+  color: black;
+}
+.big-button:hover {
+  background-color: black;
+  color: white;
+}
+
+.game-text {
+  color: white;
+}
+
+.floating-right{
+  position: absolute;
+  left: 70%;
+  top: 20%;
+}
+
+.floating-right-phone{
+  position: absolute;
+  left: 60%;
+  top: 5%;
+}
+
+.phone-contorls{
+  display: none;
+}
+
+.phone-button{
+  width: 10%;
+  height: 20%;
+  border-radius: 50%;
+}
+
+.controller-button{
+  background-color: yellow;
+}
+
+.floating-up-btn{
+  position: absolute;
+  left: 75%;
+  top: 60%;
+}
+.floating-left-btn{
+  position: absolute;
+  left: 65%;
+  top: 70%;
+}
+.floating-right-btn{
+  position: absolute;
+  left: 85%;
+  top: 70%;
+}
+.floating-down-btn{
+  position: absolute;
+  left: 75%;
+  top: 80%;
+}
+
+
+.floating-shoot-btn{
+  position: absolute;
+  background-color: red;
+  left: 5%;
+  top: 78%;
+}
+
+.floating-toggle-btn{
+  position: absolute;
+  background-color: darkorange;
+  left: 5%;
+  top: 50%;
+}
+
+.floating-interact-btn{
+  position: absolute;
+  left: 25%;
+  width: 30%;
+  height: 15%;
+  border-radius: 12px;
+}
+
+.interact-top{
+  bottom: 85%;
+}
+
+.interact-bottom{
+  top: 85%;
+}
+
+.hidden-business{
+  display: none;
+}
+
+.npc-view{
+  overflow-y: auto;
+}
+
+.big-text-view{
+  position: absolute;
+  bottom: 5%;
+  left: auto;
+}
+
+.disable-dbl-tap-zoom {
+  touch-action: manipulation;
+}
+
+.grid-container {
+  display: grid;
+  grid-template-columns: auto auto auto auto;
+}
+
+.item1 {
+  grid-column-start: 1;
+  grid-column-end: 3;
+  grid-row-start: 2;
+  grid-row-end: 3;
+  text-align: center;
+}
+
+.class-background {
+  height: 50px;
+  width: 100px;
+  line-height: 50px;
+  text-align: center;
+}
+
+.class-radio {
+    visibility:hidden;
+    display: none;
+}
+
+.class-label {
+    cursor: pointer;
+    color: black;
+    width: 100%;
+    height: 100%;
+    border-style: solid;
+    border-color: black;
+    background-color: lightgray;
+}
+
+input:checked + .class-label {
+  border-style: solid;
+  border-color: #70FF7A;
+  background-color: #70FF7A;
+}
+
+.current-move {
+  background-color: green;
+}
