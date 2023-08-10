@@ -10,7 +10,7 @@ const { createMagicBolt, createHeal, createAll, xpBusiness } = require('./moves'
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
 const { chaseTarget, readyToMove, createPos, burnOut, inVicinity } = require('./algorithm/move');
-const { entitySingleCollision } = require('./entity');
+const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 
 function createSummon(state, player, move){
     switch(player.currentMove){
@@ -26,30 +26,23 @@ function createSummon(state, player, move){
 }
 
 function createAlly(pos, type, move, image, moveFunc, player){
-    return {
-        pos: createPos(pos.x, pos.y, pos.direction),
-        type: type,
-        targetTeam: BAD,
-        counter: 0,
-        speed: move.speed,
-        target: null,
-        totalHp: move.hp,
-        hp: move.hp,
-        totalDuration: move.duration,
-        duration: move.duration,
-        image: image,
-        effects: {},
-        moveFunc: moveFunc,
-        summoner: player,
-        collisionFunc: entitySingleCollision
-    }
+    let ally = makeEntity(createPos(pos.x, pos.y, pos.direction), move.hp, move.mana, move.manaRecharge, 
+    move.moves, move.currentMove, move.speed, player.team, player.targetTeam, entitySingleCollision, doDamage, 
+    null, null, image, null);
+    ally.type = type;
+    ally.target = null;
+    ally.totalDuration = move.duration;
+    ally.duration = move.duration;
+    ally.moveFunc = moveFunc;
+    ally.summoner = player;
+    return ally;
 }
 
 function createSkeleton(player, move, pos){
     function skeletonMove(state, ally){
         state.enemies.forEach(function(enemy){
             if (inVicinity(ally.pos, enemy.pos)){
-                enemy.hp -= ally.damage;
+                enemy.takeDamage(enemy, ally.damage);
                 xpBusiness(ally.summoner.moves["summon skeleton"]);
             }
         });
@@ -64,7 +57,7 @@ function createGhost(player, move, pos){
     function ghostMove(state, ally){
         state.enemies.forEach(function(enemy){
             if (inVicinity(ally.pos, enemy.pos)){
-                enemy.hp -= ally.damage;
+                enemy.takeDamage(enemy, ally.damage);
                 xpBusiness(ally.summoner.moves["summon ghost"]);
             }
         });

@@ -70,6 +70,9 @@ function posEqual(pos1, pos2){
 }
 
 function createPos(x, y, direction){
+    if (!direction){
+        direction = DOWN;
+    }
     return {x: x, y: y, direction: direction};
 }
 
@@ -417,7 +420,7 @@ function instantMove(proj){
         return;
     }
     if (proj.numUses > 0){
-        proj.target.hp -= proj.damage;
+        proj.target.takeDamage(proj.target, proj.damage);
         proj.numUses -= 1;
         proj.range = 2;
     }
@@ -430,7 +433,7 @@ function chainMove(proj){
         return;
     }
     let target = proj.target[0];
-    target.hp -= proj.damage;
+    target.takeDamage(target, proj.damage);
     proj.area = createPath(proj.pos, target.pos);
     let last = proj.area[proj.area.length - 1];
     proj.pos.x = last.x;

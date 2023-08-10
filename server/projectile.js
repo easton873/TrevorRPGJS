@@ -44,10 +44,13 @@ function normalProj(shooter, pos, targetTeam, type, moveFunc, checkCollision, on
     return proj;
 }
 
-function createProjectile(state, player, targets){
+function createProjectile(state, player, targets, startPos){
     let move = player.moves[player.currentMove];
     let shooter = player.id ? player : player.targetTeam * -1;
     let playersPosPos = createPos(player.pos.x, player.pos.y, player.pos.direction);
+    if (startPos){
+        playersPosPos = startPos;
+    }
 
     function simpleProj(pos, targetTeam, numUses, moveFunc, checkCollision, onCollision){
         let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, checkCollision, onCollision);
@@ -254,11 +257,16 @@ function valifyHealth(guy){
 }
 
 function checkSingleCollision(proj, enemy, state){
-    return enemy.collisionFunc(enemy, proj.pos) && proj.numUses > 0;
+    if (proj.numUses > 0){
+        return enemy.collisionFunc(enemy, proj.pos);
+    }
 }
 
 function checkCorpseCollision(proj, obstacle, state){
-    return  obstacle.dead && proj.numUses > 0 && posEqual(obstacle.pos, proj.pos);
+    if(obstacle.dead && proj.numUses > 0 && posEqual(obstacle.pos, proj.pos)){
+        return obstacle;
+    }
+    return null;
 }
 
 function baseOnCollision(proj, enemy, state){
@@ -275,7 +283,7 @@ function normalOnCollision(proj, enemy, state){
 
 function singleOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
-    enemy.hp -= proj.damage;
+    enemy.takeDamage(enemy, proj.damage);
 }
 
 function necroOnCollision(proj, corpse, state, summonFunc, summonName){
@@ -295,7 +303,7 @@ function ghostCorpseOnCollision(proj, corpse, state){
 
 function fireballOnCollision(proj, enemy, state){
     let pos = proj.pos
-    enemy.hp -= proj.damage;
+    enemy.takeDamage(enemy, proj.damage);
     state.projectiles.push(createExplosion(pos.x, pos.y, proj.damage / 2, 4));
     proj.range = 1;
 }
@@ -332,21 +340,6 @@ function regenCollision(proj, enemy, state){
     }
 }
 
-function checkTargetCollision(proj, enemy, state){
-    if (proj.target != enemy){
-        return;
-    }
-    let pos = proj.pos
-    let target = proj.target;
-    if (enemy.collisionFunc(enemy, pos) && proj.numUses > 0){
-        target.hp -= proj.damage;
-        proj.numUses -= 1;
-        if (proj.numUses <= 0){
-            proj.range = 1;
-        }
-    }
-}
-
 function checkSingleAreaCollision(pos, enemy){
     return enemy.collisionFunc(enemy, pos);
 }
@@ -365,15 +358,16 @@ function checkCorpseAreaCollision(proj, obstacle, state){
 
 function checkAreaCollision(proj, enemy, state){
     for (let i = 0; i < proj.area.length; ++i){
-        if (checkSingleAreaCollision(proj.area[i], enemy)){
-            return true;
+        let collided = checkSingleAreaCollision(proj.area[i], enemy)
+        if (collided){
+            return collided;
         }
     }
-    return false;
+    return null;
 }
 
 function singleAreaOnCollision(proj, enemy, state){
-    enemy.hp -= proj.damage;
+    enemy.takeDamage(enemy, proj.damage);
 }
 
 function inAura(proj, enemy){
@@ -383,18 +377,19 @@ function inAura(proj, enemy){
     let endY = startY + proj.radius * 2;
     for (let y = startY; y < endY; ++y){
         for (let x = startX; x < endX; ++x){
-            if (enemy.collisionFunc(enemy, createPos(x, y))){
-                return true;
+            let collided = enemy.collisionFunc(enemy, createPos(x, y))
+            if (collided){
+                return collided;
             }
         }
     }
-    return false;
+    return null;
 }
 
 function checkAuraCollision(proj, enemy, state){
     if (inAura(proj, enemy)){ 
         //make less-than-or-equal-to if you want drawn area to count as healing as well
-        enemy.hp -= proj.damage;
+        enemy.takeDamage(enemy, proj.damage);
     }
     // tried to fix a bug here by making the valify health round instead of floor,
     // keep an eye on that if it breaks again
@@ -416,12 +411,13 @@ function inRange(proj, enemy){
     let position = proj.pos;
     for (let y = position.y - proj.range; y < position.y + proj.range; ++y){
         for (let x = position.x - proj.range; x < position.x + proj.range; ++x){
-            if (enemy.collisionFunc(enemy, createPos(x, y))){
-                return true
+            let collided = enemy.collisionFunc(enemy, createPos(x, y));
+            if (collided){
+                return collided;
             }
         }
     }
-    return false;
+    return null;
 }
 
 function mineCollision(proj, enemy, state){

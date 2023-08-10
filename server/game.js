@@ -1,6 +1,6 @@
 
 const { handleAllies } = require('./allies.js');
-const {SAFE_PLACE, BATTLE_PLACE, } = require('./constants.js');
+const {SAFE_PLACE, BATTLE_PLACE, BAD, } = require('./constants.js');
 const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
@@ -47,11 +47,12 @@ function moveAllProjectiles(state){
 function checkProjectileCollisions(state){
     state.projectiles.forEach(function(proj){
         proj.getTargets(state, proj).forEach(function(guy){
-            if (proj.checkCollision(proj, guy, state)){
-                if (proj.shooter){
+            let collidedGuy = proj.checkCollision(proj, guy, state);
+            if (collidedGuy){
+                if (proj.shooter && proj.shooter != BAD){
                     xpBusiness(proj.shooter.moves[proj.type]);
                 }
-                proj.onCollision(proj, guy, state);
+                proj.onCollision(proj, collidedGuy, state);
             }
         });
     });
@@ -64,15 +65,15 @@ function gameLoop(states) {
     states.forEach(function (state){
         if (len(state.players) > 0){
             state.goodGuys = combineStructures(state.players, state.allies);
-            moveAllProjectiles(state);
-            handleFriends(state);
             checkProjectileCollisions(state);
+            moveAllProjectiles(state);
+            checkProjectileCollisions(state);
+            handleFriends(state);
             handleAllies(state);
             handlePlayers(state);
             if (state.type == BATTLE_PLACE){
                 state.all = combineStructures(state.goodGuys, state.enemies);
                 handleEnemies(state);
-                checkProjectileCollisions(state);
                 handleObstacles(state);
                 handleEffects(state);
             }

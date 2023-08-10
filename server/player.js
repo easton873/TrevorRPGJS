@@ -1,8 +1,9 @@
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS} = require('./constants.js');
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
 const { len, getDirStr } = require("./utils");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
-const { entitySingleCollision } = require('./entity.js');
+const { entitySingleCollision, makeEntity, doDamage, doNoDamage } = require('./entity.js');
+const { doPlayerAnmiation, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
 
 module.exports = {
     createPlayer,
@@ -14,43 +15,26 @@ module.exports = {
 }
 
 function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
-    return {
-        name: name,
-        level: 1,
-        xp: 0,
-        nextLevel: 10,
-        skillPoints: 0,
-        pos: {x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN},
-        gold: 10000,
-        totalHp: hp,
-        hp: hp,
-        totalMana: mana,
-        mana: mana,
-        manaRecharge: manaRecharge,
-        speed: 0,
-        counter: 0,
-        color: color,
-        moves: moves,
-        currentMove: "magicbolt",
-        effects: {},
-        collisionFunc: entitySingleCollision,
-        door: null,
-        npc: null,
-        id: id,
-        savings: name == "rich_guy " ? 1000000 : 0,
-        animation: {
-            counter : 0,
-            currAnimation : {
-                name : "idle",
-                numFrames : 6,
-            }
-        },
-        image : color + "_hero_" + getDirStr(DOWN) + "_idle_0",
-    };
+    let player = makeEntity(
+        {x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN},
+        hp, mana, 10/*manaRecharge*/, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doNoDamage, null, color,
+        color + "_hero_" + getDirStr(DOWN) + "_idle_0", createPlayerIdleAnimation()
+    );
+    player.name = name;
+    player.level = 1;
+    player.xp = 0;
+    player.nextLevel = 10;
+    player.skillPoints = 0;
+    player.gold = 10000;
+    player.door = null;
+    player.npc = null;
+    player.id = id;
+    player.savings = name == "rich_guy " ? 1000000 : 0;
+    return player;
 }
 
 function createClassicPlayer(state, id, color, name){
-    return newPlayer(state, id, color, name, 10, 10, .1, {magicbolt: createMagicBolt(1, 20), fireball: createFireball(5, 10)});
+    return newPlayer(state, id, color, name, 10, 10, .1, {magicbolt: createMagicBolt(1, 20), fireball: createFireball(2, 10)});
 }
 
 function createHealerPlayer(state, id, color, name){
@@ -109,6 +93,7 @@ function shootProjectile(state, playerId){
         if (currentPlayer.mana >= move.cost){
             currentPlayer.mana -= move.cost;
             doMove(state, currentPlayer, BAD);
+            currentPlayer.animation = createPlayerCastingAnimation();
         }
     }
 }
@@ -198,23 +183,6 @@ function incActionCounter(player){
     if (player.counter < player.speed){
         player.counter++;
     }
-}
-
-function doPlayerAnmiation(player){
-    // animation: {
-    //     counter : 0,
-    //     currAnimation : {
-    //         name : "idle",
-    //         numFrames : 3,
-    //     }
-    // }
-    // color + "_hero_" + getDirStr(DOWN) + "_idle_0"
-    animation = player.animation;
-    animation.counter += 1;
-    if (animation.currAnimation.numFrames == animation.counter){
-        animation.counter = 0;
-    }
-    player.image = player.color + "_hero_" + getDirStr(player.pos.direction) + "_" + animation.currAnimation.name + "_" + Math.floor(animation.counter / 2);
 }
 
 function handlePlayers(state){

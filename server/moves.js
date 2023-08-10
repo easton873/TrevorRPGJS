@@ -326,7 +326,7 @@ function createArmageddon(damage){
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
-        fireball: createFireball(5, 10),
+        fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
         "summon ghost": createSummonGhost(),

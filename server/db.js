@@ -94,41 +94,45 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
-function bossTest(){
+function initBossTest(){
     let gridsize = 30;
-    let enemies = createBoss(10, 10);
-    let friends = [
-        createLeftDoor(gridsize, 1, 1),
-    ]
-    return createBattlePlace(gridsize, enemies, friends, emptyList, 0, "stone", "bossMusic.m4a");
+    let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
+    let obstacles = () => {return createObstacles([
+        createHole(createPos(0, 15), createDimensions(gridsize, 2))
+])}
+    return createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a");
 }
 
 const homePlace = initHomePlace();
 const firstPlace = initFirstPlace();
 const fireballHole = initFireballHole();
 const armyPlace = initArmyPlace();
+const bossPlace = initBossTest();
 
 function initStates(){
-    return [
+    const states =  [
         homePlace,
         firstPlace,
         fireballHole,
         armyPlace,
-        //bossTest(),
+        bossPlace
     ];
+    setupDoors(states);
+    return states
 }
 
-function setupDoors(){
+function setupDoors(states){
     homePlace.friends.push(createTopDoor(states, homePlace.gridsize, firstPlace));
     firstPlace.friends.push(createBottomDoor(states, firstPlace.gridsize, homePlace),
      createTopDoor(states, firstPlace.gridsize, fireballHole, 2),
      createLeftDoor(states, firstPlace.gridsize, armyPlace, 0));
-    fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace));
+    fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace),
+     createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
     armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
+    bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
 }
 
-const states = initStates();
-setupDoors();
+states = initStates();
 
 module.exports = {
     states,

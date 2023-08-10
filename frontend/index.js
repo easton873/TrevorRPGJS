@@ -215,14 +215,18 @@ function createColorSelect(){
     return colorSelect;
 }
 
+function getPreviewImage(color){
+    return HERO_IMAGE_DIR + color + '_hero' + '.png';
+}
+
 function createCharacterCreationScreen(){
     let colorSelect = createColorSelect();
-    let imageView = createImage(getDirectionInFileName({direction: DOWN}, HERO_IMAGE_DIR + colorSelect.value + '_hero'));
+    let imageView = createImage(getPreviewImage(colorSelect.value));
     imageView.height = 100;
     imageView.width = 100;
     imageView.id = "playerCreationImageView";
     colorSelect.onchange = function(){
-        imageView.src = getDirectionInFileName({direction: DOWN}, HERO_IMAGE_DIR + colorSelect.value + '_hero');
+        imageView.src = getPreviewImage(colorSelect.value);
     };
     let nameInput = createPlayerNameInput();
     let mainDiv = document.createElement("div");
@@ -622,15 +626,19 @@ function drawPlayerHealthBar(guy, x, currY){
     drawHealthBar(guy, x, y);
 }
 
-function drawHealthBar(guy, x, y){
+function drawHealthBarTemplate(guy, x, y, width){
     if (guy.hp != guy.totalHp && guy.hp >= 0){
         const healthY = y - size * .2;
         const height = size * .2;
         ctx.fillStyle = RED_COLOR;
-        ctx.fillRect(x, healthY, size, height);
+        ctx.fillRect(x, healthY, width, height);
         ctx.fillStyle = LIME_COLOR;
-        ctx.fillRect(x, healthY, (guy.hp / guy.totalHp) * size, height);
+        ctx.fillRect(x, healthY, (guy.hp / guy.totalHp) * width, height);
     }
+}
+
+function drawHealthBar(guy, x, y){
+    drawHealthBarTemplate(guy, x, y, size);
 }
 
 function drawDurationBar(guy, x, y,){
@@ -844,7 +852,17 @@ function drawDirection(pos, size){
 //draw enemies
 
 function drawEnemy(enemy){
-    if (enemy.pos){
+    if (enemy.segments){
+        enemy.segments.forEach(function(segment){
+            ctx.fillStyle = enemy.color;
+            ctx.fillRect(enemy.pos.x * size + segment.offset.x * size, 
+                enemy.pos.y * size + segment.offset.y * size, 
+                segment.dimensions.x * size, segment.dimensions.y * size);
+            drawHealthBarTemplate(segment, enemy.pos.x * size + segment.offset.x * size,
+                 enemy.pos.y * size + segment.offset.y * size, size * 2);
+        });
+    }
+    else if (enemy.pos){
         const position = enemy.pos;
         ctx.fillStyle = enemy.color;
         const x = position.x * size;

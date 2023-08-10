@@ -12,7 +12,7 @@ module.exports = {
 }
 
 function hurt(guy){
-    guy.hp -= 1;
+    guy.takeDamage(guy, 1);
 }
 
 function kill(guy){
