@@ -3,3 +3,7 @@ Top Down Adventure Assets/
 ideas.txt
 frontend/res/music
 node_modules/
+
+# TLS keys and certificates must never be committed
+*.pem
+*.key
