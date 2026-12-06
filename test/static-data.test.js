@@ -1,0 +1,85 @@
+'use strict';
+// Data that never changes during play is served once on request, not inside every frame.
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const w = require('./helpers/world.js');
+
+describe('static data routes', () => {
+    let engine;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+    });
+
+    it('serves the teacher\'s catalog on request', () => {
+        const c = w.connect(engine, 'a');
+        c.handle('static', 'teacherMoves');
+        const [name, data] = c.last('staticData').args;
+        assert.strictEqual(name, 'teacherMoves');
+        assert.ok(Object.keys(data).length >= 20, 'a full catalog');
+        for (const move of Object.values(data)) {
+            assert.strictEqual(typeof move.name, 'string');
+            assert.strictEqual(typeof move.price, 'number');
+        }
+    });
+
+    it('answers null for unknown or hostile route names', () => {
+        const c = w.connect(engine, 'a');
+        for (const bad of ['nope', '__proto__', 'constructor', 'toString', '']) {
+            c.handle('static', bad);
+            assert.strictEqual(c.last('staticData').args[1], null, bad);
+        }
+        const before = c.all('staticData').length;
+        c.handle('static', {});
+        c.handle('static', 42);
+        assert.strictEqual(c.all('staticData').length, before, 'non-string names get no answer');
+    });
+});
+
+describe('game frames stay small', () => {
+    let engine;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+    });
+
+    function joinThree() {
+        const clients = [0, 1, 3].map((cls, i) => {
+            const c = w.connect(engine, 'c' + i);
+            c.handle('joinGame', 'red', 'P' + i, cls);
+            return c;
+        });
+        for (let i = 0; i < 10; i++) engine.tick();
+        return clients;
+    }
+
+    it('does not repeat the teacher\'s catalog in the frame', () => {
+        const [c] = joinThree();
+        const town = JSON.parse(c.last('gameState').args[0]).states[0];
+        assert.strictEqual('moves' in town.friends.find((f) => f.type === 'teacher'), false);
+    });
+
+    it('sends only what the HUD shows for each player\'s moves', () => {
+        const [c] = joinThree();
+        const town = JSON.parse(c.last('gameState').args[0]).states[0];
+        const move = Object.values(town.players.c0.moves)[0];
+        assert.deepStrictEqual(Object.keys(move).sort(), ['last', 'level', 'name', 'nextLevel', 'skillPoints', 'xp']);
+    });
+
+    it('keeps a 3-player town frame small (was ~19 KB)', () => {
+        const [c] = joinThree();
+        assert.ok(c.last('gameState').args[0].length < 5000, 'frame was ' + c.last('gameState').args[0].length + ' bytes');
+    });
+
+    it('gives NPC screens the full moves, but an NPC without its catalog', () => {
+        const [c] = joinThree();
+        const player = w.rooms[0].players.c0;
+        player.pos = { x: 23, y: 12, direction: 2 }; // next to the teacher
+        engine.tick();
+        c.handle('keydown', 72); // 'h'
+        const sent = c.last('npcTransaction').args[0];
+        assert.strictEqual(sent.npc.type, 'teacher');
+        assert.strictEqual('moves' in sent.npc, false, 'no catalog inside the npc');
+        assert.ok(sent.moves.magicbolt.upgrades, 'the player\'s own moves keep their upgrade data');
+    });
+});

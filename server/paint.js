@@ -1,0 +1,162 @@
+// Turns live game state into the plain objects sent to clients.
+
+module.exports = { gamePaint, paintableNpcPlayer };
+
+// painting projectiles is different for area effect moves
+function makePaintableObstacles(obstacles){
+    let paintableObstacles = [];
+    obstacles.content.forEach(function(obstacle){
+        let paintableObstacle = {
+            pos: obstacle.pos,
+            dimensions: obstacle.dimensions,
+            image: obstacle.image,
+            animation: obstacle.animation,
+            dead: obstacle.dead,
+        }
+        paintableObstacles.push(paintableObstacle);
+    });
+    return paintableObstacles;
+}
+
+function makePaintableProjectiles(projectiles){
+    let paintableProjs = [];
+    projectiles.forEach(function(proj){
+        let paintableProj = {
+            pos: proj.pos,
+            type: proj.type,
+            area: proj.area,
+            shooter: proj.shooter ? proj.shooter.id : null,
+        }
+        if ((proj.type == "lightning" || proj.type == "healbeam") && proj.target && proj.target.pos){
+            paintableProj.targetPos = proj.target.pos;
+        }
+        paintableProjs.push(paintableProj);
+    });
+    return paintableProjs;
+}
+
+function makePaintableGuys(enemies){
+    let paintableEnemies = [];
+    enemies.forEach(function(enemy){
+        let paintableEnemy = {
+            type: enemy.type,
+            color: enemy.color,
+            image: enemy.image,
+            totalHp: enemy.totalHp,
+            hp: enemy.hp,
+            action: enemy.action ? true : false,
+            duration: enemy.duration,
+            totalDuration: enemy.totalDuration,
+            segments: enemy.segments,
+        }
+        if (enemy.pos){
+            paintableEnemy.pos = enemy.pos;
+        }
+        if (enemy.area){
+            paintableEnemy.area = enemy.area;
+        }
+        paintableEnemies.push(paintableEnemy);
+    });
+    return paintableEnemies;
+}
+
+
+// ---- Keeping per-frame data small ----
+// Static data (like what a teacher sells) is served once through static-data.js
+// instead of being repeated in every frame.
+
+function withoutMoves(thing){
+    if (!thing) return thing;
+    const copy = Object.assign({}, thing);
+    delete copy.moves;
+    return copy;
+}
+
+// The HUD only shows these, and only for your own player.
+function makePaintableMoves(moves){
+    const paintable = {};
+    for (var key in moves){
+        const move = moves[key];
+        paintable[key] = {
+            name: move.name,
+            level: move.level,
+            skillPoints: move.skillPoints,
+            xp: move.xp,
+            last: move.last,
+            nextLevel: move.nextLevel,
+        };
+    }
+    return paintable;
+}
+
+function makePaintableFriends(friends){
+    return friends.map(withoutMoves);
+}
+
+// What the NPC screens (trainer, teacher, upgrader, banker, nurse) get when you talk to an NPC.
+function paintableNpcPlayer(player){
+    return Object.assign({}, player, { npc: withoutMoves(player.npc) });
+}
+
+function makePaintablePlayers(players){
+    let paintablePlayers = {};
+    for (var key in players){
+        let currPlayer = players[key];
+        let player = {
+            name: currPlayer.name,
+            level: currPlayer.level,
+            xp: currPlayer.xp,
+            nextLevel: currPlayer.nextLevel,
+            skillPoints: currPlayer.skillPoints,
+            pos: currPlayer.pos,
+            gold: currPlayer.gold,
+            totalHp: currPlayer.totalHp,
+            hp: currPlayer.hp,
+            totalMana: currPlayer.totalMana,
+            mana: currPlayer.mana,
+            manaRecharge: currPlayer.manaRecharge,
+            speed: currPlayer.speed,
+            counter: currPlayer.counter,
+            color: currPlayer.color,
+            moves: makePaintableMoves(currPlayer.moves),
+            currentMove: currPlayer.currentMove,
+            door: currPlayer.door,
+            npc: withoutMoves(currPlayer.npc),
+            id: currPlayer.id,
+            savings: currPlayer.savings,
+            seesDead: currPlayer.seesDead,
+            image: currPlayer.image,
+        };
+        paintablePlayers[key] = player;
+    }
+    return paintablePlayers;
+}
+
+function makePaintableStates(states){
+    let paintedStates = [];
+    for (let i = 0; i < states.length; ++i){
+        let currState = states[i];
+        if (Object.keys(currState.players).length > 0){
+            paintedStates[i] = {
+                players: makePaintablePlayers(currState.players),
+                projectiles: makePaintableProjectiles(currState.projectiles),
+                enemies: makePaintableGuys(currState.enemies),
+                friends: makePaintableFriends(currState.friends),
+                allies: makePaintableGuys(currState.allies),
+                obstacles: makePaintableObstacles(currState.obstacles),
+                gridsize: currState.gridsize,
+                backgroundImage: currState.backgroundImage,
+                killCount: currState.killCount,
+                music: currState.music,
+            }
+        }
+    }
+    return paintedStates;
+}
+
+function gamePaint(gameState){
+    return {
+        states: makePaintableStates(gameState.states),
+        clientRooms: gameState.clientRooms
+    }
+}

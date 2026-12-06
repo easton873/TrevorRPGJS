@@ -23,3 +23,83 @@ frontend/
 ```
 
 To restyle the UI, start with `css/tokens.css`.
+
+## Architecture: the browser tab hosts the game
+
+The game engine (`server/`) doesn't care how players connect:
+
+- `server/engine.js` - the game itself: `engine.connect(clientId, send)` + `engine.tick()`.
+- `server/paint.js` - turns live state into what clients receive.
+- `server/server.js` - optional Node host: socket.io wrapper around the engine (`npm start`).
+- `server/worker-entry.js` - wraps the engine for a Web Worker. `npm run build` bundles it
+  (and everything it requires) into `frontend/js/engine.worker.js`.
+- `frontend/js/net/engine-host.js` - starts that worker; `net/socket.js` gives the UI a
+  socket.io-style `on`/`emit` backed by it.
+
+**Run it:** open `frontend/index.html` from any static server. The page runs the engine in a worker,
+so single player needs no backend. Open the page with `?server` to talk to `npm start` over socket.io instead.
+
+**After changing anything in `server/`, run `npm run build`** and commit the regenerated
+`frontend/js/engine.worker.js` (GitHub Pages serves it as-is).
+
+## Playing with friends
+
+Every page load hosts its own game, so solo play is just hosting with nobody connected. Once you're
+in the game, the **Copy invite link** button in the HUD gives a link like
+`https://multiplayertrevor.eastongibson.com/?join=trevorrpg-v1-<32 hex characters>`.
+Anyone who opens it joins your game (up to 7 friends), and they get the same button to pass it on.
+
+- **How it connects:** PeerJS (WebRTC). The public PeerJS server only introduces browsers to each
+  other; game traffic goes directly from your tab to your friends' tabs. It works across the internet.
+  The host's tab must stay open, and the game ends for everyone if it closes.
+- **Link:** your host id is random (128 bits) and generated fresh on every page load, so the link
+  changes each time. Nothing is stored in the browser.
+- **Bandwidth:** each game frame is gzipped once and sent to every friend.
+- **Untrusted input:** everything a friend sends is checked twice: size, format, event names and rate in
+  `frontend/js/net/host.js`, then field by field in `server/validate.js` (names are sanitized, only
+  whitelisted player fields can change, new moves must come from a teacher's catalog, and so on).
+  Friends' browsers render the host's data as text only.
+- **Files:** `frontend/js/net/` - `host.js`, `guest.js`, `protocol.js`, `compress.js`,
+  `peerjs-loader.js` (PeerJS 1.5.4 from jsDelivr with an integrity hash), `network-state.js`.
+
+## Static data routes
+
+Data that doesn't change while you play is not repeated in every game frame. A client asks for it once and
+caches the answer:
+
+```
+client -> engine   'static', 'teacherMoves'
+engine -> client   'staticData', 'teacherMoves', { ...25 moves... }     (null for an unknown route)
+```
+
+- Routes live in `server/static-data.js` (`createStaticRoutes`). To add one, add an entry there.
+- On the client, `fetchStatic(name)` in `frontend/js/net/static-data.js` returns a cached promise.
+  It works the same over every transport (local worker, PeerJS, socket.io).
+- Currently served this way: the teacher's move catalog (`teacherMoves`), used by the teacher screen and
+  to preload projectile sprites.
+- `server/paint.js` also keeps frames small: players send only the six move fields the HUD shows, and NPC
+  objects are sent without their `moves`. NPC screens still get a player's full moves when you talk to an NPC.
+
+## Tests
+
+```
+npm test
+```
+
+Uses Node's built-in test runner (no dependencies; needs a recent Node, 20+). The whole suite takes under a
+second and doesn't open a browser or touch the network.
+
+| File | Covers |
+|---|---|
+| `engine.test.js` | joining, broadcasting frames, keys, disconnecting, garbage events |
+| `validate.test.js` | everything a client sends is untrusted: names, upgrades, prototype pollution, respawn, flooding |
+| `static-data.test.js` | static routes, and that game frames stay small |
+| `spells.test.js` | every spell x every room x several enemy distances must not crash; repaired spells do their jobs |
+| `healing.test.js` | every heal spell heals players and allies, never past max health |
+| `survival.test.js` | players take damage and can die; casting spends mana, which regenerates at the class rate |
+| `respawn.test.js` | the full loop: through the door, killed in a battle room, respawn in town at full health and mana |
+| `protocol.test.mjs`, `compress.test.mjs`, `beams.test.mjs` | invite links and ids, frame compression (including a gzip bomb), drawing lightning-style beams |
+| `bundle.test.js` | the committed `frontend/js/engine.worker.js` is up to date with `server/` |
+
+If `bundle.test.js` fails, run `npm run build` and commit the regenerated worker.
+`test/helpers/world.js` has the shared setup (reset a room, add a player, cast, tick).

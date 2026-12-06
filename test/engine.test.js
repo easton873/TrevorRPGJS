@@ -1,0 +1,80 @@
+'use strict';
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const w = require('./helpers/world.js');
+
+describe('engine', () => {
+    let engine;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+    });
+
+    it('sends nothing until someone has joined', () => {
+        const a = w.connect(engine, 'a');
+        engine.tick();
+        assert.strictEqual(a.messages.length, 0);
+    });
+
+    it('answers a join with init: the joiner\'s own id and the room', () => {
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', 'red', 'Alice', 0);
+        const init = a.last('init');
+        assert.ok(init, 'init was sent');
+        assert.strictEqual(init.args[1], 'a');
+        assert.deepStrictEqual(Object.keys(init.args[0].states[0].players), ['a']);
+    });
+
+    it('broadcasts the same game frame to every joined client', () => {
+        const a = w.connect(engine, 'a');
+        const b = w.connect(engine, 'b');
+        const lurker = w.connect(engine, 'lurker'); // connected but never joined
+        a.handle('joinGame', 'red', 'Alice', 0);
+        b.handle('joinGame', 'blue', 'Bob', 1);
+        for (let i = 0; i < 5; i++) engine.tick();
+
+        assert.strictEqual(a.all('gameState').length, 5);
+        assert.strictEqual(b.all('gameState').length, 5);
+        assert.strictEqual(lurker.all('gameState').length, 0);
+        const frameA = a.last('gameState').args[0];
+        assert.strictEqual(typeof frameA, 'string', 'frames are JSON text');
+        assert.strictEqual(frameA, b.last('gameState').args[0]);
+        assert.deepStrictEqual(Object.keys(JSON.parse(frameA).states[0].players).sort(), ['a', 'b']);
+    });
+
+    it('moves a player on keydown and switches moves on a number key', () => {
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', 'red', 'Alice', 0);
+        const x0 = w.rooms[0].players.a.pos.x;
+        a.handle('keydown', 39);
+        a.handle('keydown', 39);
+        assert.strictEqual(w.rooms[0].players.a.pos.x, x0 + 2);
+        a.handle('keydown', 49);
+        assert.ok(a.last('changeMove'));
+    });
+
+    it('survives garbage events', () => {
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', 'red', 'Alice', 0);
+        assert.doesNotThrow(() => {
+            a.handle('nope', 1);
+            a.handle('__proto__', 1);
+            a.handle('constructor');
+            a.handle('upgrade', undefined);
+            a.handle('keydown', {});
+        });
+    });
+
+    it('removes a player who disconnects and stops sending to them', () => {
+        const a = w.connect(engine, 'a');
+        const b = w.connect(engine, 'b');
+        a.handle('joinGame', 'red', 'Alice', 0);
+        b.handle('joinGame', 'blue', 'Bob', 0);
+        engine.tick();
+        b.connection.disconnect();
+        const before = b.messages.length;
+        engine.tick();
+        assert.strictEqual(b.messages.length, before);
+        assert.deepStrictEqual(Object.keys(JSON.parse(a.last('gameState').args[0]).states[0].players), ['a']);
+    });
+});

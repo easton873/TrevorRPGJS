@@ -35,6 +35,9 @@ export function drawChaosbolt(proj){
 }
 
 export function drawLightning(proj, color){
+    if (!proj.targetPos){
+        return; // no end point to draw to
+    }
     let pos = proj.pos;
     let xLength;
     let yLength;

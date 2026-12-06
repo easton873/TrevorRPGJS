@@ -1,0 +1,178 @@
+'use strict';
+// Every spell must run without crashing the game loop, and the ones that were broken must do their jobs.
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const w = require('./helpers/world.js');
+
+const catalog = w.createAll();
+const battle = () => w.rooms[w.BATTLE_ROOM];
+
+describe('no spell crashes the game', () => {
+    // Moves that exist in the projectile code but aren't sold by any teacher yet.
+    const unreleased = ['regen', 'invincible'];
+    const spells = Object.keys(catalog).concat(unreleased);
+
+    for (const name of spells) {
+        it(name, () => {
+            for (let roomIndex = 0; roomIndex < w.rooms.length; roomIndex++) {
+                for (const distance of [1, 3, 6]) {
+                    const state = w.rooms[roomIndex];
+                    w.rooms.forEach(w.resetRoom);
+                    const move = catalog[name] ? w.createAll()[name]
+                        : Object.assign({}, catalog.magicbolt, { name, duration: 50, magnitude: 2, damage: 2, range: 10, numUses: 1 });
+                    const { id, player } = w.addPlayer(state);
+                    player.moves[name] = move;
+                    player.currentMove = name;
+                    if (state.enemies.some((e) => e.pos)) w.placeEnemy(state, 3 + distance, 3);
+                    const where = name + ' in room ' + roomIndex + ' with an enemy ' + distance + ' away';
+                    assert.doesNotThrow(() => {
+                        w.shootProjectile(state, id);
+                        w.tick(8, player);
+                        w.paintedRoom(roomIndex);
+                    }, where);
+                }
+            }
+        });
+    }
+});
+
+describe('lightning', () => {
+    let state;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        state = battle();
+    });
+    const cast = (extra) => w.addPlayer(state, Object.assign({ moves: ['lightning'], current: 'lightning' }, extra));
+
+    it('builds a well-formed projectile aimed at the enemy in line', () => {
+        const { id } = cast();
+        const enemy = w.placeEnemy(state, 8, 3);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        const bolt = state.projectiles[0];
+        assert.strictEqual(typeof bolt.checkCollision, 'function');
+        assert.strictEqual(bolt.target, enemy, 'the target is the enemy itself');
+    });
+
+    it('tells the client where the beam ends', () => {
+        const { id } = cast();
+        w.placeEnemy(state, 8, 3);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        const painted = w.paintedRoom(w.BATTLE_ROOM).projectiles.find((p) => p.type === 'lightning');
+        assert.ok(painted.targetPos);
+        assert.strictEqual(painted.targetPos.x, 8);
+        assert.strictEqual(painted.targetPos.y, 3);
+    });
+
+    it('damages the enemy in line and then disappears', () => {
+        const { id, player } = cast();
+        const enemy = w.placeEnemy(state, 8, 3);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        w.tick(4, player);
+        assert.strictEqual(enemy.hp, 1000 - player.moves.lightning.damage);
+        assert.strictEqual(state.projectiles.length, 0);
+    });
+
+    it('does nothing (and does not crash) when no enemy is in line', () => {
+        const { id, player } = cast();
+        const enemy = w.placeEnemy(state, 8, 9);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        w.tick(4, player);
+        assert.strictEqual(enemy.hp, 1000);
+        assert.strictEqual(state.projectiles.length, 0);
+    });
+
+    it('does nothing in the safe town, instead of crashing the game loop', () => {
+        const town = w.rooms[w.SAFE_ROOM];
+        const { id, player } = w.addPlayer(town, { moves: ['lightning'], current: 'lightning' });
+        w.shootProjectile(town, id);
+        assert.doesNotThrow(() => w.tick(4, player));
+        assert.strictEqual(town.projectiles.length, 0);
+    });
+});
+
+describe('other repaired spells', () => {
+    let state;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        state = battle();
+    });
+    const caster = (spell, extraMoves = []) => w.addPlayer(state, { moves: [spell].concat(extraMoves), current: spell });
+    const cast = (id, player, ticks) => { w.tick(1); w.shootProjectile(state, id); w.tick(ticks, player); };
+
+    it('healbeam draws like lightning, so the client is told where it ends', () => {
+        const { id } = caster('healbeam');
+        const skeleton = w.createSkeleton(state.players[id], w.createAll()['summon skeleton'], { x: 7, y: 3, direction: w.RIGHT });
+        state.allies.push(skeleton);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        const beam = w.paintedRoom(w.BATTLE_ROOM).projectiles.find((p) => p.type === 'healbeam');
+        assert.ok(beam && beam.targetPos);
+    });
+
+    it('chainlightning hits the enemy in line and chains to a nearby one', () => {
+        const { id, player } = caster('chainlightning');
+        const first = w.placeEnemy(state, 7, 3, 0);
+        const second = w.placeEnemy(state, 7, 6, 1);
+        cast(id, player, 5);
+        assert.ok(first.hp < 1000, 'first enemy hit');
+        assert.ok(second.hp < 1000, 'second enemy hit by the chain');
+    });
+
+    it('freeze freezes the enemy it hits', () => {
+        const { id, player } = caster('freeze');
+        const enemy = w.placeEnemy(state, 6, 3);
+        cast(id, player, 4);
+        assert.ok(enemy.effects.freeze);
+    });
+
+    it('firewave damages enemies in its path', () => {
+        const { id, player } = caster('firewave');
+        const enemy = w.placeEnemy(state, 5, 3);
+        cast(id, player, 8);
+        assert.ok(enemy.hp < 1000);
+    });
+
+    it('firewall damages enemies standing on its ring (two cells out)', () => {
+        const { id, player } = caster('firewall');
+        const enemy = w.placeEnemy(state, 5, 3);
+        cast(id, player, 8);
+        assert.ok(enemy.hp < 1000);
+    });
+
+    it('armageddon damages enemies in the battle room', () => {
+        const { id, player } = caster('armageddon');
+        const enemy = w.placeEnemy(state, 8, 8);
+        cast(id, player, 10);
+        assert.ok(enemy.hp < 1000);
+    });
+
+    it('skeleton wave raises a skeleton from a corpse', () => {
+        const { id, player } = caster('skeleton wave', ['summon skeleton']);
+        w.addObstacle(state, w.createCorpse({ x: 5, y: 3 }, w.createDimensions(1, 1)));
+        cast(id, player, 6);
+        assert.ok(state.allies.some((a) => a.type === 'skeleton'));
+    });
+
+    for (const spell of ['summon turret', 'summon mage']) {
+        it(spell + ': its shots hitting enemies do not crash the game loop', () => {
+            const { id, player } = caster(spell);
+            w.placeEnemy(state, 6, 3);
+            assert.doesNotThrow(() => cast(id, player, 15));
+        });
+    }
+
+    it('slow cast at the boss is ignored instead of crashing (the boss has no status effects)', () => {
+        const boss = w.rooms[w.BOSS_ROOM];
+        const { id, player } = w.addPlayer(boss, { moves: ['slow'], current: 'slow' });
+        assert.doesNotThrow(() => {
+            for (let i = 0; i < 7; i++) {
+                w.shootProjectile(boss, id);
+                w.tick(6, player);
+            }
+        });
+    });
+});

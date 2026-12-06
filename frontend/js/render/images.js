@@ -74,19 +74,17 @@ export function preloadHeroFrames(){
 }
 
 export function loadAllImages(gameState){
-    let index;
     for (let i = 0; i < gameState.friends.length; ++i){
         let type = gameState.friends[i].type;
         loadImage(NPC_IMAGE_DIR, type + "_0");
         loadImage(NPC_IMAGE_DIR, type + "_1");
-        if (type == "teacher"){
-            index = i;
-        }
     }
-    let teacher = gameState.friends[index];
-    if (!teacher) return;
-    for (var key in teacher.moves){
-        if (teacher.moves[key].type == "projectile"){
+}
+
+/** Preload the sprites for every projectile move the teacher sells. */
+export function preloadMoveImages(moves){
+    for (var key in moves){
+        if (moves[key].type == "projectile"){
             loadDirectionalImage(PROJ_IMAGE_DIR, key);
         }
     }

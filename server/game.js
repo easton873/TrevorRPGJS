@@ -49,7 +49,7 @@ function checkProjectileCollisions(state){
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
-                if (proj.shooter && proj.shooter != BAD){
+                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.type]){
                     xpBusiness(proj.shooter.moves[proj.type]);
                 }
                 proj.onCollision(proj, collidedGuy, state);

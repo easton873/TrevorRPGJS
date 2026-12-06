@@ -192,3 +192,11 @@
   font-size: 3rem;
   color: var(--text-dim);
 }
+
+/* ---------- Title: connection note ---------- */
+.connection-note { margin: -12px 0 0; max-width: 32ch; color: var(--text-dim); }
+
+/* ---------- Disconnected ---------- */
+.notice-card { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
+.notice-title { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
+.notice-text { margin: 0; max-width: 36ch; color: var(--text-dim); }

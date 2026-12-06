@@ -1,0 +1,191 @@
+// The game engine, independent of how clients are connected.
+//
+// Transports (socket.io in server.js, a Web Worker in the browser) call
+//   const conn = engine.connect(clientId, send)   // send(event, ...args) -> that client
+//   conn.handle(event, ...args)                   // events from that client
+//   conn.disconnect()
+// and call engine.tick() at FRAME_RATE.
+
+const {gameLoop, resetState} = require('./game.js');
+const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
+const {len} = require('./utils.js');
+const {states} = require('./db.js');
+const { removeAllEffects } = require('./effects.js');
+const { gamePaint, paintableNpcPlayer } = require('./paint.js');
+const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, applyUpgrade } = require('./validate.js');
+
+module.exports = { createEngine };
+
+function createEngine() {
+    const game = {states: states,
+                  clientRooms: {}};
+    const staticRoutes = createStaticRoutes(game);
+    const sends = new Map();   // clientId -> send function, for every connected client
+    const joined = new Set();  // clientIds that have joined the game (receive gameState)
+
+    function connect(clientId, send) {
+        sends.set(clientId, send);
+        const allowMessage = createRateLimiter();
+
+        function handleJoinGame(color, name, playerClass){
+            const request = validateJoin(color, name, playerClass);
+            if (!request) return;
+            if (game.clientRooms[clientId] !== undefined) return; // already joined
+
+            console.log("Client's id: " + clientId);
+
+            game.clientRooms[clientId] = 0;
+
+            joined.add(clientId);
+            createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
+            send('init', gamePaint(game), clientId);
+        }
+
+        function handleKeyDown(keyCode){
+            const roomName = game.clientRooms[clientId];
+
+            if (!roomName && roomName != 0) {
+                return;
+            }
+
+            keyCode = validateKeyCode(keyCode);
+            if (keyCode === null) {
+                return;
+            }
+
+            let currentPlayer = game.states[roomName].players[clientId];
+            let currState = game.states[roomName];
+
+            if (currentPlayer){
+                if (keyCode == 32){ // spacebar
+                    shootProjectile(currState, clientId);
+                }
+                else if (keyCode >= 48 && keyCode <= 57){ // number keys
+                    send('changeMove', changeMove(currState, clientId, keyCode - 48));
+                }
+                else if (keyCode == 81){ // 'q'
+                    send('changeMove', cycleMove(currState, clientId));
+                }
+                else if (keyCode == 84){ // 't'
+                    if (currentPlayer.door != null && currentPlayer.door.unlocked){
+                        let newRoomIndex = currentPlayer.door.destination;
+                        let newRoom = game.states[newRoomIndex];
+                        newRoom.players[clientId] = currentPlayer;
+                        game.clientRooms[clientId] = newRoomIndex;
+                        currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
+                        delete currState.players[clientId];
+                        // reset enemies when all players have left
+                        if (len(currState.players) == 0){
+                            resetState(currState);
+                        }
+                        currentPlayer.door = null;
+                        send('changeRoom', gamePaint(game));
+                    }
+                }
+                else if (keyCode == 72){ // 'h'
+                    if (currentPlayer.npc != null){
+                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                    }
+                }
+                else {
+                    const pos = getUpdatedPos(keyCode, currentPlayer, currState);
+                    currentPlayer.pos = pos;
+                }
+            }
+        }
+
+        function handleUpgrade(player){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined) return;
+            let currPlayer = game.states[roomName].players[clientId];
+            if (!currPlayer) return;
+            applyUpgrade(currPlayer, player, teacherCatalog(game));
+        }
+
+        function playerDeath(destination){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined) return;
+            destination = validateDeathDestination(destination, game.states.length);
+            if (destination === null) return;
+            let currState = game.states[roomName];
+            let player = currState.players[clientId];
+            // only a player who is actually dead can respawn
+            if (!player || player.hp > 0) return;
+            player.hp = player.totalHp;
+            player.mana = player.totalMana;
+            // this if statement is here in case you respawn where you die, or if the
+            // signal is emitted more than once, which happens if you aren't looking
+            // at your screen when you die.
+            if (destination != game.clientRooms[clientId]){
+                let nextState = game.states[destination];
+                let gridsizeRatio = nextState.gridsize / currState.gridsize;
+                player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
+                player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
+                removeAllEffects(player);
+                player.gold = 0;
+                game.clientRooms[clientId] = destination;
+                delete currState.players[clientId];
+                nextState.players[clientId] = player;
+                resetState(currState);
+                send('changeRoom', gamePaint(game));
+            }
+        }
+
+        // A client asks for data that never changes during play (see static-data.js).
+        function handleStatic(name){
+            if (typeof name !== "string") return;
+            const route = Object.prototype.hasOwnProperty.call(staticRoutes, name) ? staticRoutes[name] : null;
+            send('staticData', name, route ? route() : null);
+        }
+
+        // Only these events are accepted from a client.
+        const handlers = new Map([
+            ['joinGame', handleJoinGame],
+            ['keydown', handleKeyDown],
+            ['upgrade', handleUpgrade],
+            ['death', playerDeath],
+            ['static', handleStatic],
+        ]);
+
+        return {
+            handle(event, ...args) {
+                if (!allowMessage()) return; // flooding: drop
+                const handler = handlers.get(event);
+                if (!handler) return;
+                try {
+                    handler(...args);
+                } catch (e) {
+                    // A bad message from one client must never take the game down.
+                    console.error("Error handling '" + event + "' from " + clientId + ":", e);
+                }
+            },
+
+            disconnect() {
+                const roomName = game.clientRooms[clientId];
+                if (roomName || roomName == 0){
+                    let state = game.states[roomName];
+                    delete state.players[clientId];
+                    if (len(state.players) == 0){
+                        resetState(state);
+                    }
+                }
+                delete game.clientRooms[clientId];
+                joined.delete(clientId);
+                sends.delete(clientId);
+            },
+        };
+    }
+
+    /** Advance the game one frame and send the new state to every joined client. */
+    function tick() {
+        gameLoop(game.states);
+        if (joined.size === 0) return;
+        const payload = JSON.stringify(gamePaint(game));
+        for (const clientId of joined) {
+            sends.get(clientId)('gameState', payload);
+        }
+    }
+
+    return { connect, tick };
+}

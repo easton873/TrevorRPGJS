@@ -5,6 +5,7 @@ module.exports = {
     makeEntity,
     doDamage,
     doNoDamage,
+    doPlayerDamage,
     entitySingleCollision,
     entityAreaCollision,
     entitySegmentCollision,
@@ -45,10 +46,21 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
 
 function doDamage(entity, damage){
     entity.hp -= damage;
+    // healing (negative damage) can't push health past the maximum
+    if (damage < 0 && typeof entity.totalHp === "number" && entity.hp > entity.totalHp){
+        entity.hp = entity.totalHp;
+    }
 }
 
 function doNoDamage(entity, damage){
     return;
+}
+
+// Players take damage and healing (negative damage). Health can't go past the maximum, and is
+// kept to one decimal because the HUD shows it. It may drop to 0 or below: the client notices and
+// asks to respawn (see playerDeath in engine.js).
+function doPlayerDamage(entity, damage){
+    entity.hp = Math.round(Math.min(entity.hp - damage, entity.totalHp) * 10) / 10;
 }
 
 function entitySingleCollision(entity, projPos){

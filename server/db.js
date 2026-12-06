@@ -132,7 +132,7 @@ function setupDoors(states){
     bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
 }
 
-states = initStates();
+const states = initStates();
 
 module.exports = {
     states,

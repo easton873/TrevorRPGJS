@@ -2,7 +2,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, BAD, CLASSIC_CLASS, HEAL_CLASS, S
 const { len, getDirStr } = require("./utils");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
-const { entitySingleCollision, makeEntity, doDamage, doNoDamage } = require('./entity.js');
+const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
 const { doPlayerAnmiation, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
 
 module.exports = {
@@ -17,7 +17,7 @@ module.exports = {
 function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     let player = makeEntity(
         {x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN},
-        hp, mana, 10/*manaRecharge*/, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doNoDamage, null, color,
+        hp, mana, manaRecharge, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doPlayerDamage, null, color,
         color + "_hero_" + getDirStr(DOWN) + "_idle_0", createPlayerIdleAnimation()
     );
     player.name = name;
@@ -25,7 +25,7 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.xp = 0;
     player.nextLevel = 10;
     player.skillPoints = 0;
-    player.gold = 10000;
+    player.gold = 0;
     player.door = null;
     player.npc = null;
     player.id = id;
@@ -172,7 +172,8 @@ function getUpdatedPos(keyCode, player, state){
 
 function regenMana(player){
     if (player.mana < player.totalMana){
-        player.mana += player.manaRecharge;
+        // rounded so repeated additions of 0.1 don't drift (0.30000000000000004)
+        player.mana = Math.round((player.mana + player.manaRecharge) * 1000) / 1000;
         if (player.mana > player.totalMana){
             player.mana = player.totalMana;
         }

@@ -1,9 +1,11 @@
 import { handleChangeRoom, handleGameOver, handleGameState, init } from './game/session.js';
-import { socket } from './net/socket.js';
+import { startHosting } from './net/host.js';
+import { role, socket } from './net/socket.js';
 import { preloadHeroFrames } from './render/images.js';
 import { initCharacterCreation } from './ui/character-creation.js';
 import { initDeathScreen } from './ui/death.js';
 import { initFullscreen } from './ui/fullscreen.js';
+import { initInvite } from './ui/invite.js';
 import { initMobileControls } from './ui/mobile-controls.js';
 import { handleNpcTransaction, initNpcScreens } from './ui/npc/index.js';
 import { showScreen } from './ui/screens.js';
@@ -19,8 +21,13 @@ initCharacterCreation();
 initMobileControls();
 initNpcScreens();
 initDeathScreen();
+initInvite();
 
-socket.on('init', init);
+socket.on('init', (...args) => {
+    init(...args);
+    // Start accepting friends once the game is running (not for visitors who never play).
+    if (role === 'host') startHosting();
+});
 socket.on('changeRoom', handleChangeRoom);
 socket.on('gameState', handleGameState);
 socket.on('gameOver', handleGameOver);

@@ -5,7 +5,8 @@ import { drawBoard } from '../render/board.js';
 import {
     drawAlly, drawEnemy, drawFriend, drawObstacle, paintMyPlayer, paintPlayer
 } from '../render/entities.js';
-import { loadAllImages } from '../render/images.js';
+import { loadAllImages, preloadMoveImages } from '../render/images.js';
+import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
@@ -31,6 +32,7 @@ function keydown(event) {
 export function init(game, id) {
     const gameState = game.states[game.clientRooms[id]];
     loadAllImages(gameState);
+    fetchStatic('teacherMoves').then(preloadMoveImages).catch(() => { /* sprites just load when first drawn */ });
     playMusic(gameState);
     showScreen('game');
     setCanvas(byId('canvas'));
@@ -60,13 +62,25 @@ export function handleChangeRoom(game) {
     drawBoard(gameState);
 }
 
+let latestState = null;
+let paintScheduled = false;
+
 export function handleGameState(game) {
     if (!gameActive) {
         return;
     }
-    game = JSON.parse(game);
-    const gameState = game.states[game.clientRooms[clientId]];
-    requestAnimationFrame(() => paintGame(gameState));
+    // Local and server transports send JSON text; a PeerJS host sends it already parsed.
+    if (typeof game === 'string') game = JSON.parse(game);
+    // Paint only the newest state once per animation frame. (A hidden tab stops
+    // animation frames, and we don't want a backlog of stale frames to replay.)
+    latestState = game.states[game.clientRooms[clientId]];
+    if (!paintScheduled) {
+        paintScheduled = true;
+        requestAnimationFrame(() => {
+            paintScheduled = false;
+            paintGame(latestState);
+        });
+    }
 }
 
 export function handleGameOver(data) {
