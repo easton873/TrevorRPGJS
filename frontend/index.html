@@ -2,170 +2,187 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#0d0a08">
   <title>Multiplayer Trevor</title>
-  <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.0/css/bootstrap.min.css" integrity="sha384-9aIt2nRpC12Uk9gS9baDl411NQApFmC26EwAOH8WgZl5MYYxFfc+NcPb1dKGj7Sk" crossorigin="anonymous">
-  <link rel="stylesheet" href="style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&display=swap">
+
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/screens.css">
+  <link rel="stylesheet" href="css/mobile.css">
 </head>
 <body>
-  <section class="vh-100">
-    <button id="fullscreenBtn" class=big-button>Enter Fullscreen</button>
-    <div class="container h-100">
+  <main id="app">
+    <button id="fullscreenBtn" class="fullscreen-btn" type="button" hidden>Enter Fullscreen</button>
 
-      <div id="initialScreen" class="h-100">
-        <div class="d-flex flex-column align-items-center justify-content-center h-100">
-            <h1>Multiplayer Trevor</h1>
-            <div class="form-group">
-            </div>
-            <button
-              type="submit"
-              class="btn btn-success"
-              id="joinGameButton">
-              Join Game
-            </button>
+    <!-- Title -->
+    <section id="titleScreen" class="screen screen--title" data-screen="title">
+      <div class="title-card">
+        <h1 class="game-title">Multiplayer Trevor</h1>
+        <button id="joinGameButton" class="btn btn--primary btn--lg" type="button">Join Game</button>
+      </div>
+    </section>
+
+    <!-- Character creation (color swatches and class cards are filled in by js/ui/character-creation.js) -->
+    <section id="creationScreen" class="screen" data-screen="creation" hidden>
+      <form id="creationForm" class="panel creation" autocomplete="off">
+        <h2 class="panel__title">Create Your Hero</h2>
+
+        <div class="creation__preview">
+          <img id="heroPreview" alt="Hero preview" width="100" height="100">
         </div>
-      </div>
 
-      <div id="characterCreationScreen" class="h-100 hidden-business"></div>
+        <label class="field">
+          <span class="field__label">Name</span>
+          <input id="userNameSelect" class="input" type="text" placeholder="Player Name" maxlength="20">
+        </label>
 
-      <div id="gameScreen" class="h-100">
-        <div class="row">
-          <div class="left-column">
-            <span class="d-flex flex-column align-items-center justify-content-center h-100">
-              <canvas id="canvas"></canvas>
-              <span>
-                <h2 class="game-text big-text-view" id="currentText"></h2>
-              </span>
+        <fieldset class="field">
+          <legend class="field__label">Color</legend>
+          <div id="colorOptions" class="swatches"></div>
+        </fieldset>
+
+        <fieldset class="field">
+          <legend class="field__label">Class</legend>
+          <div id="classOptions" class="class-grid"></div>
+        </fieldset>
+
+        <button type="submit" class="btn btn--primary btn--lg">Join Game</button>
+      </form>
+    </section>
+
+    <!-- Game -->
+    <section id="gameScreen" class="screen screen--game" data-screen="game" hidden>
+      <div class="game-layout">
+        <div id="canvasWrap" class="canvas-wrap">
+          <div class="canvas-frame">
+            <canvas id="canvas"></canvas>
+            <p id="currentText" class="prompt" hidden></p>
           </div>
-          <div id="playerDisplay" class="floating-right">
-              <span>
-              <label class=game-text id="playerInfo"></label>
-              <progress id="levelBar"></progress>
-              <label id="xpDisplay" class=game-text></label>
-              </span>
-              <br>
-              <span>
-                <label class=game-text for="healthBar">Health</label>
-                <progress id="healthBar" value="100" max="100"></progress>
-                <label id="healthNum" class=game-text></label>
-              </span>
-              <br>
-              <span>
-                  <label class=game-text for="manaBar">Mana</label>
-                  <progress id="manaBar" value="100" max="100"></progress>
-                  <label id="manaNum" class=game-text></label>
-              </span>
-              <br>
-              <span>
-                  <label class=game-text>Gold: </label>
-                  <label class=game-text id="goldNum"></label>
-              </span>
-              <br>
-              <span>
-                  <div class=game-text id="moveView"></div>
-              </span>
-              <br>
-              </span>
-          </div>
-          <div id="phoneControls" class="phone-contorls">
-            <button id= "upBtn" class="phone-button controller-button floating-up-btn disable-dbl-tap-zoom"></button>
-            <button id="leftBtn" class="phone-button controller-button floating-left-btn disable-dbl-tap-zoom"></button>
-            <button id="rightBtn" class="phone-button controller-button floating-right-btn disable-dbl-tap-zoom"></button>
-            <button id="downBtn" class="phone-button controller-button floating-down-btn disable-dbl-tap-zoom"></button>
-            <button id=toggleMoveBtn class="floating-toggle-btn phone-button disable-dbl-tap-zoom"></button>
-            <button id=shootingBtn class="floating-shoot-btn phone-button disable-dbl-tap-zoom"></button>
-          </div>
-          <button id="interactBtn" class="hidden-business floating-interact-btn"></button>
         </div>
-      </div>
 
-      <div id="trainerScreen" class="h-100 npc-view">
-        <span class="d-flex flex-column align-items-center justify-content-center">
-          <h2>Trainer</h2>
-          <span>
-            <div>Health: 
-              <label id="trainerCurrHealth"></label>
-              <button id="trainerHealthUpgradeBtn">Upgrade</button>
-              <span>
-                <label>Cost: </label>
-                <label id="trainerHealthCost"></label>
-              </span>
-            </div>
-            <div>Mana: 
-              <label id="trainerCurrMana"></label>
-              <button id="trainerManaUpgradeBtn">Upgrade</button>
-              <span>
-                <label>Cost: </lablel>
-                <label id="trainerManaCost"></label>
-              </span>
-            </div>
-            <div>Mana Regeneration: 
-              <label id="trainerCurrRegen"></label>
-              <button id="trainerRegenUpgradeBtn">Upgrade</button>
-              <span>
-                <label>Cost: </lablel>
-                <label id="trainerRegenCost"></label>
-              </span>
-            </div>
-            <button id="trainerDoneBtn">Done</button>
-            <label>Gold: </label>
-            <label id="trainerGold"></label>
-          </span>
-        </span>
-      </div>
-      
-      <div id="teacherScreen" class="h-100 npc-view">
-        <span class="d-flex flex-column align-items-center justify-content-center">
-          <h2>Teacher</h2>
-          <div>
-            <div id="moveDiv"></div>
-            <button id="teacherDoneBtn">Done</button>
-            <label>Gold: </label>
-            <label id="teacherGold"></label>
+        <aside id="playerDisplay" class="hud panel">
+          <header class="hud__header">
+            <h2 id="playerInfo" class="hud__name"></h2>
+            <div class="meter meter--xp" id="levelBar"><div class="meter__fill"></div><span class="meter__text"></span></div>
+          </header>
+
+          <div class="hud__stat">
+            <span class="hud__label">Health</span>
+            <div class="meter meter--health" id="healthBar"><div class="meter__fill"></div><span class="meter__text"></span></div>
           </div>
-        </span>      
-      </div>
 
-      <div id="upgraderScreen" class="h-100 npc-view">
-        <span class="d-flex flex-column align-items-center justify-content-center">
-          <h2>Upgrader</h2>
-          <div>
-            <div id="upgradeDiv"></div>
-            <button id="upgraderDoneBtn">Done</button>
-            <label>Gold: </label>
-            <label id="upgraderGold"></label>
+          <div class="hud__stat">
+            <span class="hud__label">Mana</span>
+            <div class="meter meter--mana" id="manaBar"><div class="meter__fill"></div><span class="meter__text"></span></div>
           </div>
-        </span>      
+
+          <div class="gold">Gold <strong id="goldNum" class="gold__amount">0</strong></div>
+
+          <div id="moveView" class="moves"></div>
+        </aside>
       </div>
 
-      <div style="display: none" id="bankerScreen" class="h-100 npc-view">
-        <span class="d-flex flex-column align-items-center justify-content-center">
-          <h2>Banker</h2>
-          <div>
-            <div id="bankerDiv"></div>
-            <button id="bankerDoneBtn">Done</button>
-            <label>Gold: </label>
-            <label id="bankerGold"></label>
-            <br>
-            <label>Savings: </label>
-            <label id="bankerSavings"></label>
-          </div>
-        </span>      
+      <!-- Touch controls (shown on mobile only) -->
+      <div id="phoneControls" class="touch-controls">
+        <button id="upBtn" class="touch-btn touch-btn--dpad touch-btn--up" type="button" aria-label="Up">&#9650;</button>
+        <button id="leftBtn" class="touch-btn touch-btn--dpad touch-btn--left" type="button" aria-label="Left">&#9664;</button>
+        <button id="rightBtn" class="touch-btn touch-btn--dpad touch-btn--right" type="button" aria-label="Right">&#9654;</button>
+        <button id="downBtn" class="touch-btn touch-btn--dpad touch-btn--down" type="button" aria-label="Down">&#9660;</button>
+        <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
+        <button id="shootingBtn" class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
+        <button id="interactBtn" class="interact-btn" type="button" hidden></button>
       </div>
+    </section>
 
-      <div id="deathScreen" class="h-100 npc-view">
-        <span class="d-flex flex-column align-items-center justify-content-center h-100">
-          <h1>YOU DIED</h1>
-          <div>
-            <label id=timerDisplay></label>
-            <button id=respawnBtn>Respawn</button>
-          </div>  
+    <!-- Trainer -->
+    <section id="trainerScreen" class="screen" data-screen="trainer" hidden>
+      <div class="panel npc">
+        <h2 class="panel__title">Trainer</h2>
+        <ul class="shop-list">
+          <li class="shop-row">
+            <span class="shop-row__name">Health</span>
+            <span class="shop-row__value" id="trainerCurrHealth"></span>
+            <span class="shop-row__cost"><span id="trainerHealthCost"></span> gold</span>
+            <button id="trainerHealthUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+          </li>
+          <li class="shop-row">
+            <span class="shop-row__name">Mana</span>
+            <span class="shop-row__value" id="trainerCurrMana"></span>
+            <span class="shop-row__cost"><span id="trainerManaCost"></span> gold</span>
+            <button id="trainerManaUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+          </li>
+          <li class="shop-row">
+            <span class="shop-row__name">Mana Regeneration</span>
+            <span class="shop-row__value" id="trainerCurrRegen"></span>
+            <span class="shop-row__cost"><span id="trainerRegenCost"></span> gold</span>
+            <button id="trainerRegenUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+          </li>
+        </ul>
+        <footer class="npc__footer">
+          <div class="gold">Gold <strong id="trainerGold" class="gold__amount"></strong></div>
+          <button id="trainerDoneBtn" class="btn btn--primary" type="button">Done</button>
+        </footer>
       </div>
-    </div>
-  </section>
+    </section>
+
+    <!-- Teacher -->
+    <section id="teacherScreen" class="screen" data-screen="teacher" hidden>
+      <div class="panel npc">
+        <h2 class="panel__title">Teacher</h2>
+        <ul id="moveDiv" class="shop-list"></ul>
+        <footer class="npc__footer">
+          <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
+          <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Upgrader -->
+    <section id="upgraderScreen" class="screen" data-screen="upgrader" hidden>
+      <div class="panel npc npc--wide">
+        <h2 class="panel__title">Upgrader</h2>
+        <div id="upgradeDiv" class="upgrade-list"></div>
+        <footer class="npc__footer">
+          <div class="gold">Gold <strong id="upgraderGold" class="gold__amount"></strong></div>
+          <button id="upgraderDoneBtn" class="btn btn--primary" type="button">Done</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Banker -->
+    <section id="bankerScreen" class="screen" data-screen="banker" hidden>
+      <div class="panel npc">
+        <h2 class="panel__title">Banker</h2>
+        <div class="bank-balances">
+          <div class="gold">Gold <strong id="bankerGold" class="gold__amount"></strong></div>
+          <div class="gold gold--savings">Savings <strong id="bankerSavings" class="gold__amount"></strong></div>
+        </div>
+        <div id="bankerDiv" class="bank-actions"></div>
+        <footer class="npc__footer npc__footer--end">
+          <button id="bankerDoneBtn" class="btn btn--primary" type="button">Done</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Death -->
+    <section id="deathScreen" class="screen screen--death" data-screen="death" hidden>
+      <div class="death-card">
+        <h1 class="death-title">You Died</h1>
+        <p id="timerDisplay" class="death-timer"></p>
+        <button id="respawnBtn" class="btn btn--primary btn--lg" type="button" hidden>Respawn</button>
+      </div>
+    </section>
+  </main>
 
   <script src="https://cdn.socket.io/3.1.3/socket.io.min.js" integrity="sha384-cPwlPLvBTa3sKAgddT6krw0cJat7egBga3DJepJyrLl4Q9/5WLra3rrnMcyTyOnh" crossorigin="anonymous"></script>
-  <script src="index.js"></script>
+  <script type="module" src="js/main.js"></script>
 </body>
 </html>

@@ -1,0 +1,44 @@
+/* Design tokens: change the look of the whole UI from here. */
+:root {
+  color-scheme: dark;
+
+  /* Type */
+  --font-display: 'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif;
+  --font-body: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* Surfaces (darkest -> lightest) */
+  --bg-void: #0b0807;
+  --bg-inset: #110c09;
+  --bg-panel: #1b1510;
+  --bg-raised: #271d15;
+
+  /* Borders */
+  --border-dim: #3a2c20;
+  --border: #5c4630;
+  --border-gold: #a9792f;
+
+  /* Accent */
+  --gold: #d9a441;
+  --gold-bright: #f3cc72;
+  --gold-dark: #8a6420;
+
+  /* Text */
+  --text: #eadfc8;
+  --text-dim: #a39378;
+  --text-faint: #6f6350;
+
+  /* Status colors */
+  --danger: #c0392b;
+  --hp-light: #e2453a;
+  --hp-dark: #8f1a14;
+  --mana-light: #5b9bff;
+  --mana-dark: #1f4aa8;
+  --xp-light: #b48cff;
+  --xp-dark: #5d3aa8;
+
+  /* Shape */
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-panel: 0 10px 40px rgba(0, 0, 0, .65);
+  --focus-ring: 0 0 0 2px var(--bg-void), 0 0 0 4px var(--gold-bright);
+}
