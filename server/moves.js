@@ -109,6 +109,13 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A magic bolt that flies through walls (it still stops at the edge of the room).
+function createGhostBolt(damage, range){
+    return createOffensiveMove("ghostbolt", 2, 100, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP)]);
+}
+
 function createFireball(damage, range){
     return createOffensiveMove("fireball", FIRE_BALL_COST, 65, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
@@ -326,6 +333,7 @@ function createArmageddon(damage){
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
+        ghostbolt: createGhostBolt(1, 20),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),

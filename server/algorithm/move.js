@@ -11,6 +11,7 @@ module.exports = {
     inFront,
     createStateBounds,
     checkMove,
+    checkBounds,
     oppositeDirection,
     readyToMove,
     move,

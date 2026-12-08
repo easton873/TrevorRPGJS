@@ -263,7 +263,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
 const { handleObstacles } = require('./obstacles.js');
 const { handleEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -291,8 +291,11 @@ function moveCollectionOfProjectiles(state, collection){
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
         moveProjectile(currProj);
-        if (checkProjFinished(state, currProj) || 
-        !checkMove(currProj.pos, bounds, state.obstacles)){
+        // a projectile that passes through walls is only stopped by the edge of the room
+        const canMove = currProj.passesThroughWalls
+            ? checkBounds(currProj.pos, bounds)
+            : checkMove(currProj.pos, bounds, state.obstacles);
+        if (checkProjFinished(state, currProj) || !canMove){
             collection.splice(i, 1);
             --i;
         }
@@ -695,6 +698,13 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A magic bolt that flies through walls (it still stops at the edge of the room).
+function createGhostBolt(damage, range){
+    return createOffensiveMove("ghostbolt", 2, 100, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP)]);
+}
+
 function createFireball(damage, range){
     return createOffensiveMove("fireball", FIRE_BALL_COST, 65, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
@@ -912,6 +922,7 @@ function createArmageddon(damage){
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
+        ghostbolt: createGhostBolt(1, 20),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
@@ -1057,6 +1068,10 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "ghostbolt":
+            let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+            ghostbolt.passesThroughWalls = true;
+            return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
         case "shadowball":
@@ -1389,6 +1404,7 @@ module.exports = {
     inFront,
     createStateBounds,
     checkMove,
+    checkBounds,
     oppositeDirection,
     readyToMove,
     move,
