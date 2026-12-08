@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR, PLAYER_COLORS, HERO_ANIMATIONS } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, PROJ_IMAGE_DIR, NPC_IMAGE_DIR, PLAYER_COLORS, HERO_ANIMATIONS } from '../config.js';
 
 const images = {};
 
@@ -85,7 +85,7 @@ export function loadAllImages(gameState){
 export function preloadMoveImages(moves){
     for (var key in moves){
         if (moves[key].type == "projectile"){
-            loadDirectionalImage(PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES[key] || key);
+            loadDirectionalImage(PROJ_IMAGE_DIR, key);
         }
     }
 }
