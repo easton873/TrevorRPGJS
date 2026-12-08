@@ -109,6 +109,21 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A slow glowing orb that fires a magic bolt every time it moves, turning clockwise: up, right,
+// down, left, and around again. The orb hurts what it touches but keeps going. Both the orb and
+// its bolts can be upgraded (damage/range are the orb's, boltDamage/boltRange the bolts').
+function createMagicOrb(damage, range, boltDamage, boltRange){
+    let move = createOffensiveMove("magicorb", 5, 250, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP),
+    createUpgrade("boltDamage", 10, "linear", 2, UP),
+    createUpgrade("boltRange", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    move.boltDamage = boltDamage;
+    move.boltRange = boltRange;
+    return move;
+}
+
 // A magic bolt that flies through walls (it still stops at the edge of the room).
 function createGhostBolt(damage, range){
     return createOffensiveMove("ghostbolt", 2, 100, damage, range,
@@ -342,6 +357,7 @@ function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
         ghostbolt: createGhostBolt(1, 20),
+        magicorb: createMagicOrb(1, 10, 1, 6),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),

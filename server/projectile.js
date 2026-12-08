@@ -14,6 +14,32 @@ module.exports = {
     directionlessShot,
 }
 
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
+// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
+
+function moveOrb(proj, state){
+    proj.ticks += 1;
+    if (proj.ticks % 2 == 0){
+        proj.range += 1;
+        return;
+    }
+    moveStraight(proj);
+    fireOrbBolt(proj, state);
+}
+
+function fireOrbBolt(orb, state){
+    const direction = ORB_SHOT_DIRECTIONS[orb.shots % ORB_SHOT_DIRECTIONS.length];
+    orb.shots += 1;
+    let bolt = normalProj(orb.shooter, createPos(orb.pos.x, orb.pos.y, direction), orb.targetTeam,
+        "magicbolt", moveStraight, checkSingleCollision, singleOnCollision);
+    bolt.damage = orb.boltDamage;
+    bolt.range = orb.boltRange;
+    bolt.numUses = 1;
+    bolt.xpName = "magicorb"; // its hits level up the orb spell, not magic bolt
+    state.projectiles.push(bolt);
+}
+
 function returnTargetsProxy(state, proj){
     return returnTargets(state, proj.targetTeam);
 }
@@ -111,6 +137,15 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "magicorb":
+            // Handled like the area spells: it hurts whatever it overlaps on every collision check and
+            // is never used up (numUses stays 1).
+            let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkSingleCollision, singleAreaOnCollision);
+            orb.ticks = 0;          // frames since it was cast; it moves on every other one
+            orb.shots = 0;          // bolts fired so far, which picks the next direction
+            orb.boltDamage = move.boltDamage;
+            orb.boltRange = move.boltRange;
+            return orb;
         case "ghostbolt":
             let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
             ghostbolt.passesThroughWalls = true;

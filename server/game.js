@@ -16,8 +16,8 @@ module.exports = {
     resetPlayerlessState,
 }
 
-function moveProjectile(proj){
-    proj.moveFunc(proj);
+function moveProjectile(state, proj){
+    proj.moveFunc(proj, state); // most move functions ignore the room; the magic orb needs it to fire bolts
     proj.range -= 1;
 }
 
@@ -32,7 +32,7 @@ function moveCollectionOfProjectiles(state, collection){
     bounds = createStateBounds(state.gridsize);
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
-        moveProjectile(currProj);
+        moveProjectile(state, currProj);
         // a projectile that passes through walls is only stopped by the edge of the room
         const canMove = currProj.passesThroughWalls
             ? checkBounds(currProj.pos, bounds)
@@ -53,8 +53,8 @@ function checkProjectileCollisions(state){
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
-                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.type]){
-                    xpBusiness(proj.shooter.moves[proj.type]);
+                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.xpName || proj.type]){
+                    xpBusiness(proj.shooter.moves[proj.xpName || proj.type]);
                 }
                 proj.onCollision(proj, collidedGuy, state);
             }
