@@ -112,92 +112,112 @@
     <!-- Trainer -->
     <section id="trainerScreen" class="screen" data-screen="trainer" hidden>
       <div class="panel npc">
-        <h2 class="panel__title">Trainer</h2>
-        <ul class="shop-list">
-          <li class="shop-row">
-            <span class="shop-row__name">Health</span>
-            <span class="shop-row__value" id="trainerCurrHealth"></span>
-            <span class="shop-row__cost"><span id="trainerHealthCost"></span> gold</span>
-            <button id="trainerHealthUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
-          </li>
-          <li class="shop-row">
-            <span class="shop-row__name">Mana</span>
-            <span class="shop-row__value" id="trainerCurrMana"></span>
-            <span class="shop-row__cost"><span id="trainerManaCost"></span> gold</span>
-            <button id="trainerManaUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
-          </li>
-          <li class="shop-row">
-            <span class="shop-row__name">Mana Regeneration</span>
-            <span class="shop-row__value" id="trainerCurrRegen"></span>
-            <span class="shop-row__cost"><span id="trainerRegenCost"></span> gold</span>
-            <button id="trainerRegenUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
-          </li>
-        </ul>
-        <footer class="npc__footer">
-          <div class="gold">Gold <strong id="trainerGold" class="gold__amount"></strong></div>
-          <button id="trainerDoneBtn" class="btn btn--primary" type="button">Done</button>
-        </footer>
+        <figure class="npc__portrait">
+          <img src="res/npc/trainer_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Trainer</figcaption>
+        </figure>
+        <div class="npc__body">
+          <ul class="shop-list">
+            <li class="shop-row">
+              <span class="shop-row__name">Health</span>
+              <span class="shop-row__value" id="trainerCurrHealth"></span>
+              <span class="shop-row__cost"><span id="trainerHealthCost"></span> gold</span>
+              <button id="trainerHealthUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+            </li>
+            <li class="shop-row">
+              <span class="shop-row__name">Mana</span>
+              <span class="shop-row__value" id="trainerCurrMana"></span>
+              <span class="shop-row__cost"><span id="trainerManaCost"></span> gold</span>
+              <button id="trainerManaUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+            </li>
+            <li class="shop-row">
+              <span class="shop-row__name">Mana Regeneration</span>
+              <span class="shop-row__value" id="trainerCurrRegen"></span>
+              <span class="shop-row__cost"><span id="trainerRegenCost"></span> gold</span>
+              <button id="trainerRegenUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+            </li>
+          </ul>
+          <footer class="npc__footer">
+            <div class="gold">Gold <strong id="trainerGold" class="gold__amount"></strong></div>
+            <button id="trainerDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
       </div>
     </section>
 
     <!-- Teacher -->
     <section id="teacherScreen" class="screen" data-screen="teacher" hidden>
       <div class="panel npc npc--wide">
-        <h2 class="panel__title">Teacher</h2>
+        <figure class="npc__portrait">
+          <img src="res/npc/teacher_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Teacher</figcaption>
+        </figure>
+        <div class="npc__body">
 
-        <div id="teacherMenu" class="teacher-menu">
-          <button id="teacherBuyBtn" class="btn btn--lg" type="button">Buy spells</button>
-          <button id="teacherRearrangeBtn" class="btn btn--lg" type="button">Rearrange spells</button>
-        </div>
-
-        <div id="teacherShop" hidden>
-          <ul id="moveDiv" class="shop-list"></ul>
-        </div>
-
-        <!-- Which spells are on hot keys 1-9 and 0 (js/ui/inventory.js) -->
-        <div id="teacherRearrange" hidden>
-          <h3 class="inventory__heading">Hot keys</h3>
-          <ol id="inventorySlots" class="hotkeys"></ol>
-          <p id="inventoryHint" class="inventory__hint" role="status"></p>
-          <button id="inventoryClearBtn" class="btn btn--sm" type="button">Unequip selected slot</button>
-          <h3 class="inventory__heading">Your spells</h3>
-          <ul id="inventorySpells" class="shop-list"></ul>
-        </div>
-
-        <footer class="npc__footer">
-          <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
-          <div class="npc__actions">
-            <button id="teacherBackBtn" class="btn" type="button" hidden>Back</button>
-            <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
+          <div id="teacherMenu" class="teacher-menu">
+            <button id="teacherBuyBtn" class="btn btn--lg" type="button">Buy spells</button>
+            <button id="teacherRearrangeBtn" class="btn btn--lg" type="button">Rearrange spells</button>
           </div>
-        </footer>
+
+          <div id="teacherShop" hidden>
+            <ul id="moveDiv" class="shop-list"></ul>
+          </div>
+
+          <!-- Which spells are on hot keys 1-9 and 0 (js/ui/inventory.js) -->
+          <div id="teacherRearrange" hidden>
+            <h3 class="inventory__heading">Hot keys</h3>
+            <ol id="inventorySlots" class="hotkeys"></ol>
+            <p id="inventoryHint" class="inventory__hint" role="status"></p>
+            <button id="inventoryClearBtn" class="btn btn--sm" type="button">Unequip selected slot</button>
+            <h3 class="inventory__heading">Your spells</h3>
+            <ul id="inventorySpells" class="shop-list"></ul>
+          </div>
+
+          <footer class="npc__footer">
+            <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
+            <div class="npc__actions">
+              <button id="teacherBackBtn" class="btn" type="button" hidden>Back</button>
+              <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
+            </div>
+          </footer>
+        </div>
       </div>
     </section>
 
     <!-- Upgrader -->
     <section id="upgraderScreen" class="screen" data-screen="upgrader" hidden>
       <div class="panel npc npc--wide">
-        <h2 class="panel__title">Upgrader</h2>
-        <div id="upgradeDiv" class="upgrade-list"></div>
-        <footer class="npc__footer">
-          <div class="gold">Gold <strong id="upgraderGold" class="gold__amount"></strong></div>
-          <button id="upgraderDoneBtn" class="btn btn--primary" type="button">Done</button>
-        </footer>
+        <figure class="npc__portrait">
+          <img src="res/npc/upgrader_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Upgrader</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div id="upgradeDiv" class="upgrade-list"></div>
+          <footer class="npc__footer">
+            <div class="gold">Gold <strong id="upgraderGold" class="gold__amount"></strong></div>
+            <button id="upgraderDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
       </div>
     </section>
 
     <!-- Banker -->
     <section id="bankerScreen" class="screen" data-screen="banker" hidden>
       <div class="panel npc">
-        <h2 class="panel__title">Banker</h2>
-        <div class="bank-balances">
-          <div class="gold">Gold <strong id="bankerGold" class="gold__amount"></strong></div>
-          <div class="gold gold--savings">Savings <strong id="bankerSavings" class="gold__amount"></strong></div>
+        <figure class="npc__portrait">
+          <img src="res/npc/banker_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Banker</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="bankerGold" class="gold__amount"></strong></div>
+            <div class="gold gold--savings">Savings <strong id="bankerSavings" class="gold__amount"></strong></div>
+          </div>
+          <div id="bankerDiv" class="bank-actions"></div>
+          <footer class="npc__footer npc__footer--end">
+            <button id="bankerDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
         </div>
-        <div id="bankerDiv" class="bank-actions"></div>
-        <footer class="npc__footer npc__footer--end">
-          <button id="bankerDoneBtn" class="btn btn--primary" type="button">Done</button>
-        </footer>
       </div>
     </section>
 

@@ -128,13 +128,46 @@
 
 /* ---------- NPC screens ---------- */
 .npc {
-  width: min(100%, 520px);
+  width: min(100%, 700px);
   max-height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
   overflow-y: auto;
 }
-.npc--wide { width: min(100%, 820px); }
+.npc--wide { width: min(100%, 980px); }
+.npc__body { display: flex; flex-direction: column; min-width: 0; }
+/* Who you are talking to: their picture and name, down the left side. */
+.npc__portrait {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  gap: 12px;
+  padding-top: 4px;
+}
+.npc__portrait img {
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+.npc__name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(217, 164, 65, .35);
+}
+@media (max-width: 620px) {
+  .npc { grid-template-columns: 1fr; gap: 12px; }
+  .npc__portrait { flex-direction: row; justify-content: center; align-self: auto; }
+  .npc__portrait img { width: 64px; height: 64px; }
+  .shop-row { flex-wrap: wrap; gap: 8px 14px; }
+}
 .npc__footer {
   display: flex;
   align-items: center;
