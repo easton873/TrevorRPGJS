@@ -181,7 +181,10 @@ function createEngine() {
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
-                resetState(currState);
+                // reset enemies only when all players have left
+                if (len(currState.players) == 0){
+                    resetState(currState);
+                }
                 send('changeRoom', gamePaint(game));
             }
         }
