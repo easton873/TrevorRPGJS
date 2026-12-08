@@ -143,7 +143,7 @@ function setupDoors(states){
      createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
     armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
     bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
-    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, firstPlace, 0));
+    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, firstPlace, 10));
 }
 
 const states = initStates();
