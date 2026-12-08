@@ -5,7 +5,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { createChain, getSpeed } = require('../server/chain.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, createSpeedBoostEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
 const { isTransparent } = require('../server/chain.js');
 
 describe('createChain', () => {
@@ -222,6 +222,87 @@ describe('speed effects', () => {
             getUpdatedPos(39, player, room);
         }
         assert.strictEqual(player.pos.x, x);
+    });
+});
+
+describe('speed boost', () => {
+    let room, player, ally;
+    const give = (guy, effect) => giveEffect(guy, effect);
+    const run = (ticks) => { room.all = [player, ally]; for (let i = 0; i < ticks; i++) handleEffects(room); };
+    beforeEach(() => {
+        room = w.rooms[w.BATTLE_ROOM];
+        w.resetRoom(room);
+        player = w.addPlayer(room, { x: 3, y: 3, moves: ['speedboost'], current: 'speedboost' }).player;
+        ally = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 6, y: 3, direction: w.RIGHT });
+        room.allies.push(ally);
+    });
+
+    it('makes an ally act faster, then wears off', () => {
+        assert.strictEqual(ally.speed, 4);
+        give(ally, createSpeedBoostEffect(ally, 10, 2));
+        run(1);
+        assert.strictEqual(getSpeed(ally), 2);
+        run(10);
+        assert.strictEqual(getSpeed(ally), 4);
+    });
+
+    it('never goes below 0 and does nothing for a player (whose wait is already 0)', () => {
+        give(player, createSpeedBoostEffect(player, 10, 2));
+        run(1);
+        assert.strictEqual(getSpeed(player), 0);
+        give(ally, createSpeedBoostEffect(ally, 10, 50));
+        run(1);
+        assert.strictEqual(getSpeed(ally), 0);
+    });
+
+    it('shadows a slow that was hit earlier, and the slow is back if the boost ends first', () => {
+        give(player, createSlowEffect(player, 30, 20));
+        run(1);
+        assert.strictEqual(getSpeed(player), 20);
+        give(player, createSpeedBoostEffect(player, 5, 2));
+        run(1);
+        assert.strictEqual(getSpeed(player), 0, 'the boost (newer) is in force, not the slow');
+        run(6);
+        assert.strictEqual(getSpeed(player), 20, 'boost over, slow again');
+        run(30);
+        assert.strictEqual(getSpeed(player), 0);
+    });
+
+    it('a slow hit after the boost wins instead', () => {
+        give(ally, createSpeedBoostEffect(ally, 30, 2));
+        run(1);
+        give(ally, createSlowEffect(ally, 30, 10));
+        run(1);
+        assert.strictEqual(getSpeed(ally), 4 * 2 + 10);
+    });
+
+    it('freeze still beats it', () => {
+        give(ally, createSpeedBoostEffect(ally, 30, 2));
+        give(ally, createFreezeEffect(ally, 5));
+        run(1);
+        assert.strictEqual(getSpeed(ally), Infinity);
+        run(6);
+        assert.strictEqual(getSpeed(ally), 2);
+    });
+
+    it('is a spell: cast at an ally, it hits the ally and speeds it up', () => {
+        assert.strictEqual(w.createAll().speedboost.type, 'projectile');
+        w.shootProjectile(room, Object.keys(room.players)[0]);
+        w.tick(3);
+        assert.ok(hasEffect(ally, 'speedboost'), 'the ally got the boost');
+        assert.strictEqual(getSpeed(ally), 2);
+        assert.strictEqual(hasEffect(player, 'speedboost'), false, 'the caster did not');
+    });
+
+    it('does not hit enemies', () => {
+        const dummy = require('../server/enemy.js').createDummy(6, 5);
+        dummy.hp = dummy.totalHp = 100;
+        room.enemies = [dummy];
+        room.allies.length = 0;
+        player.pos = { x: 3, y: 5, direction: w.RIGHT };
+        w.shootProjectile(room, Object.keys(room.players)[0]);
+        w.tick(5);
+        assert.strictEqual(hasEffect(dummy, 'speedboost'), false);
     });
 });
 

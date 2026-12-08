@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -164,6 +164,8 @@ function createProjectile(state, player, targets, startPos){
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, slowOnCollision);
+        case "speedboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, speedBoostOnCollision);
         case "heal":
             return simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "freeze":
@@ -361,6 +363,11 @@ function addEffect(proj, enemy, effect){
 function slowOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createSlowEffect(enemy, proj.duration, proj.magnitude));
+}
+
+function speedBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createSpeedBoostEffect(ally, proj.duration, proj.magnitude));
 }
 
 function freezeOnCollision(proj, enemy, state){

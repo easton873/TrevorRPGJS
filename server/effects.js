@@ -5,6 +5,7 @@ module.exports = {
     handleEffects,
     createSlowEffect,
     createFreezeEffect,
+    createSpeedBoostEffect,
     createTransparentEffect,
     createRegenEffect,
     giveEffect,
@@ -51,6 +52,19 @@ function createSlowEffect(target, duration, magnitude){
     }]);
     slow.magnitude = magnitude;
     return slow;
+}
+
+// Shares slow's priority, so whichever of the two hit most recently is in force (a boost shadows a
+// slow, and the slow is back if the boost ends first). It shortens the wait between actions, but
+// never below 0, so it does nothing for players, whose base wait is already 0. Freeze still beats it.
+function createSpeedBoostEffect(target, duration, magnitude){
+    let boost = createEffect("speedboost", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        handler: (next, entity) => Math.max(0, next(entity) - boost.magnitude),
+    }]);
+    boost.magnitude = magnitude;
+    return boost;
 }
 
 function createFreezeEffect(target, duration){

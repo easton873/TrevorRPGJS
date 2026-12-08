@@ -185,6 +185,20 @@ function createChaosbolt(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
+// also overrides a slow that was hit at the same priority. It can't make players faster.
+function createSpeedBoost(range, duration, magnitude){
+    let move = createMove("speedboost", PROJ_TYPE, 3, 80);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createUpgrade("magnitude", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
+}
+
 function createSlow(range, duration, magnitude){
     let move = createMove("slow", PROJ_TYPE, 2, 15);
     move.range = range;
@@ -365,6 +379,7 @@ function createAll(){
         "skeleton wave": createSkeletonWave(),
         chaosbolt: createChaosbolt(2, 15),
         slow: createSlow(20, 30, 10),
+        speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),

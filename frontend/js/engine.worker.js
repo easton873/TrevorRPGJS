@@ -776,6 +776,20 @@ function createChaosbolt(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
+// also overrides a slow that was hit at the same priority. It can't make players faster.
+function createSpeedBoost(range, duration, magnitude){
+    let move = createMove("speedboost", PROJ_TYPE, 3, 80);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createUpgrade("magnitude", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
+}
+
 function createSlow(range, duration, magnitude){
     let move = createMove("slow", PROJ_TYPE, 2, 15);
     move.range = range;
@@ -956,6 +970,7 @@ function createAll(){
         "skeleton wave": createSkeletonWave(),
         chaosbolt: createChaosbolt(2, 15),
         slow: createSlow(20, 30, 10),
+        speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
@@ -988,7 +1003,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -1148,6 +1163,8 @@ function createProjectile(state, player, targets, startPos){
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, slowOnCollision);
+        case "speedboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, speedBoostOnCollision);
         case "heal":
             return simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "freeze":
@@ -1345,6 +1362,11 @@ function addEffect(proj, enemy, effect){
 function slowOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createSlowEffect(enemy, proj.duration, proj.magnitude));
+}
+
+function speedBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createSpeedBoostEffect(ally, proj.duration, proj.magnitude));
 }
 
 function freezeOnCollision(proj, enemy, state){
@@ -2533,6 +2555,7 @@ module.exports = {
     handleEffects,
     createSlowEffect,
     createFreezeEffect,
+    createSpeedBoostEffect,
     createTransparentEffect,
     createRegenEffect,
     giveEffect,
@@ -2579,6 +2602,19 @@ function createSlowEffect(target, duration, magnitude){
     }]);
     slow.magnitude = magnitude;
     return slow;
+}
+
+// Shares slow's priority, so whichever of the two hit most recently is in force (a boost shadows a
+// slow, and the slow is back if the boost ends first). It shortens the wait between actions, but
+// never below 0, so it does nothing for players, whose base wait is already 0. Freeze still beats it.
+function createSpeedBoostEffect(target, duration, magnitude){
+    let boost = createEffect("speedboost", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        handler: (next, entity) => Math.max(0, next(entity) - boost.magnitude),
+    }]);
+    boost.magnitude = magnitude;
+    return boost;
 }
 
 function createFreezeEffect(target, duration){
