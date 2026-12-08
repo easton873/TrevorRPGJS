@@ -18,8 +18,8 @@ frontend/
     game/session.js     server events: init, room change, per-frame paint
     render/             canvas drawing (board, entities, projectiles, images, colors)
     ui/                 DOM screens: hud, character-creation, death, fullscreen,
-                        mobile-controls, screens (show/hide), inventory (spell menu, press I),
-                        npc/ (trainer, teacher, upgrader, banker, nurse)
+                        mobile-controls, screens (show/hide), inventory (rearrange spells, shown by the
+                        teacher), npc/ (trainer, teacher, upgrader, banker, nurse)
 ```
 
 To restyle the UI, start with `css/tokens.css`.

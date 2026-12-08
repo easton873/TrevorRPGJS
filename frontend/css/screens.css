@@ -237,3 +237,7 @@
 .hotkey__key { font-family: var(--font-display); font-weight: 700; color: var(--gold); }
 .hotkey__name { font-size: .8rem; text-align: center; overflow-wrap: anywhere; }
 @media (max-width: 520px) { .hotkeys { grid-template-columns: repeat(2, 1fr); } }
+
+.teacher-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 20px 0 8px; }
+.npc__actions { display: flex; gap: 10px; }
+#inventoryClearBtn { margin-top: 10px; }

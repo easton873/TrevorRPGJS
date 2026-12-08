@@ -93,8 +93,6 @@
             <p id="inviteStatus" class="invite__status" role="status"></p>
           </div>
 
-          <button id="inventoryBtn" class="btn btn--sm" type="button">Spells (I)</button>
-
           <div id="moveView" class="moves"></div>
         </aside>
       </div>
@@ -108,22 +106,6 @@
         <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
         <button id="shootingBtn" class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
         <button id="interactBtn" class="interact-btn" type="button" hidden></button>
-      </div>
-    </section>
-
-    <!-- Spell inventory (press I) -->
-    <section id="inventoryScreen" class="screen" data-screen="inventory" hidden>
-      <div class="panel npc npc--wide">
-        <h2 class="panel__title">Spells</h2>
-        <h3 class="inventory__heading">Hot keys</h3>
-        <ol id="inventorySlots" class="hotkeys"></ol>
-        <p id="inventoryHint" class="inventory__hint" role="status"></p>
-        <h3 class="inventory__heading">Spellbook</h3>
-        <ul id="inventorySpells" class="shop-list"></ul>
-        <footer class="npc__footer">
-          <button id="inventoryClearBtn" class="btn btn--sm" type="button">Unequip selected slot</button>
-          <button id="inventoryDoneBtn" class="btn btn--primary" type="button">Done (I)</button>
-        </footer>
       </div>
     </section>
 
@@ -160,12 +142,34 @@
 
     <!-- Teacher -->
     <section id="teacherScreen" class="screen" data-screen="teacher" hidden>
-      <div class="panel npc">
+      <div class="panel npc npc--wide">
         <h2 class="panel__title">Teacher</h2>
-        <ul id="moveDiv" class="shop-list"></ul>
+
+        <div id="teacherMenu" class="teacher-menu">
+          <button id="teacherBuyBtn" class="btn btn--lg" type="button">Buy spells</button>
+          <button id="teacherRearrangeBtn" class="btn btn--lg" type="button">Rearrange spells</button>
+        </div>
+
+        <div id="teacherShop" hidden>
+          <ul id="moveDiv" class="shop-list"></ul>
+        </div>
+
+        <!-- Which spells are on hot keys 1-9 and 0 (js/ui/inventory.js) -->
+        <div id="teacherRearrange" hidden>
+          <h3 class="inventory__heading">Hot keys</h3>
+          <ol id="inventorySlots" class="hotkeys"></ol>
+          <p id="inventoryHint" class="inventory__hint" role="status"></p>
+          <button id="inventoryClearBtn" class="btn btn--sm" type="button">Unequip selected slot</button>
+          <h3 class="inventory__heading">Your spells</h3>
+          <ul id="inventorySpells" class="shop-list"></ul>
+        </div>
+
         <footer class="npc__footer">
           <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
-          <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
+          <div class="npc__actions">
+            <button id="teacherBackBtn" class="btn" type="button" hidden>Back</button>
+            <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </div>
         </footer>
       </div>
     </section>

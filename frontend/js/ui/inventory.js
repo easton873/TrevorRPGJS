@@ -1,16 +1,14 @@
-// The spell menu (press I): every spell you own, and the 10 hot keys they can be
-// equipped to. Rearranging is click-based: click a hot key slot to select it, then
-// click another slot to swap them, or a spell to put it there.
+// The "Rearrange spells" view of the teacher screen: every spell you own, and the
+// 10 hot keys they can be equipped to. Rearranging is click-based: click a hot key
+// slot to select it, then click another slot to swap them, or a spell to put it there.
 
 import { socket } from '../net/socket.js';
 import { byId, el } from './dom.js';
 import {
     clearSlot, equippedCount, firstEmptySlot, keyLabel, normalize, placeSpell, swapSlots
 } from './hotbar.js';
-import { showScreen } from './screens.js';
 import { showToast } from './toast.js';
 
-const screen = byId('inventoryScreen');
 const slotList = byId('inventorySlots');
 const spellList = byId('inventorySpells');
 const hint = byId('inventoryHint');
@@ -19,8 +17,7 @@ let player = null;        // newest copy of our player from the server
 let pending = null;       // the hotbar we just asked for, until the server confirms it
 let selectedSlot = null;
 let renderedKey = '';
-
-export const isInventoryOpen = () => !screen.hidden;
+let active = false;
 
 const sameHotbar = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
 const currentHotbar = () => pending || normalize(player.hotbar);
@@ -103,7 +100,7 @@ function render() {
                 type: 'button',
                 class: 'btn btn--sm',
                 onclick: () => onSpellClick(name),
-                text: slot >= 0 ? "Key " + keyLabel(slot) : (selectedSlot !== null ? "Use here" : "Equip"),
+                text: slot >= 0 ? "On key " + keyLabel(slot) : (selectedSlot !== null ? "Use here" : "Equip"),
             }),
         ]);
     }));
@@ -118,37 +115,31 @@ function render() {
     renderedKey = JSON.stringify([names, hotbar, selectedSlot]);
 }
 
-/** Called with every new frame: keeps an open menu in step with the server. */
+/** Called with every new frame: keeps the open view in step with the server. */
 export function refreshInventory(latest) {
     player = latest;
-    if (!isInventoryOpen()) return;
+    if (!active) return;
     if (pending && sameHotbar(pending, normalize(player.hotbar))) pending = null;
     const key = JSON.stringify([Object.keys(player.moves), currentHotbar(), selectedSlot]);
     if (key !== renderedKey) render();
 }
 
-export function openInventory() {
-    if (!player) return;
+/** Start showing the view (the caller reveals its container). */
+export function startRearranging() {
+    if (!player) return false;
+    active = true;
     pending = null;
     selectedSlot = null;
-    showScreen('inventory');
     render();
+    return true;
 }
 
-export function closeInventory() {
-    if (!isInventoryOpen()) return;
+export function stopRearranging() {
+    active = false;
     pending = null;
     selectedSlot = null;
-    showScreen('game');
-}
-
-export function toggleInventory() {
-    if (isInventoryOpen()) closeInventory();
-    else openInventory();
 }
 
 export function initInventory() {
-    byId('inventoryBtn').addEventListener('click', openInventory);
-    byId('inventoryDoneBtn').addEventListener('click', closeInventory);
     byId('inventoryClearBtn').addEventListener('click', onClear);
 }
