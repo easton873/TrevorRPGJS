@@ -6,6 +6,8 @@ const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeD
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
 const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
+const { hasEffect } = require('./effects.js');
+const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
 module.exports = {
@@ -262,7 +264,7 @@ function freezerMove(state, enemy){
     enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
     if (enemy.target){
         let maxRange = 0;
-        if (enemy.target.effects.freeze){
+        if (hasEffect(enemy.target, "freeze")){
             enemy.currentMove = "firewave";
             maxRange = Math.floor(enemy.moves[enemy.currentMove].range * .6);
         }
@@ -285,7 +287,7 @@ function freezerMove(state, enemy){
 
 function enemyDamage(goodGuys, enemy){
     goodGuys.forEach(function(goodGuy){
-        if (inVicinity(goodGuy.pos, enemy.pos) && !goodGuy.transparent){
+        if (inVicinity(goodGuy.pos, enemy.pos) && !isTransparent(goodGuy)){
             goodGuy.takeDamage(goodGuy, enemy.damage);
             enemy.action = true;
         }

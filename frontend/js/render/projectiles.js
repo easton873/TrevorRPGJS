@@ -128,6 +128,9 @@ export function drawProjectile(proj){
             case "seeker":
                 drawMagicbolt(proj, CYAN_COLOR);
                 break;
+            case "speedboost":
+                drawMagicbolt(proj, YELLOW_COLOR);
+                break;
             case "slow":
                 drawMagicbolt(proj, LIGHT_GRAY_COLOR);
                 break;

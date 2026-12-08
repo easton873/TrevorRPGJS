@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -14,17 +14,18 @@ module.exports = {
     directionlessShot,
 }
 
-// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
-// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), but it
+// fires a bolt every frame, turning clockwise: up first, then right, down and left.
 const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
 
 function moveOrb(proj, state){
     proj.ticks += 1;
     if (proj.ticks % 2 == 0){
         proj.range += 1;
-        return;
     }
-    moveStraight(proj);
+    else {
+        moveStraight(proj);
+    }
     fireOrbBolt(proj, state);
 }
 
@@ -164,6 +165,8 @@ function createProjectile(state, player, targets, startPos){
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, slowOnCollision);
+        case "speedboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, speedBoostOnCollision);
         case "heal":
             return simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "freeze":
@@ -181,12 +184,9 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
-            invincible.duration = move.duration;
-            return invincible;
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
-            let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
-            findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
+            let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
         case "firewall":
@@ -353,16 +353,9 @@ function fireballOnCollision(proj, enemy, state){
     proj.range = 1;
 }
 
+// Every hit is its own effect with its own timer; see effects.js for how they combine.
 function addEffect(proj, enemy, effect){
-    if (!enemy.effects){
-        return; // e.g. the boss: immune to status effects
-    }
-    if (enemy.effects[effect.name]){
-        enemy.effects[effect.name].duration += proj.duration;
-    }
-    else {
-        enemy.effects[effect.name] = effect;
-    }
+    giveEffect(enemy, effect);
 }
 
 function slowOnCollision(proj, enemy, state){
@@ -370,14 +363,19 @@ function slowOnCollision(proj, enemy, state){
     addEffect(proj, enemy, createSlowEffect(enemy, proj.duration, proj.magnitude));
 }
 
+function speedBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createSpeedBoostEffect(ally, proj.duration, proj.magnitude));
+}
+
 function freezeOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
 }
 
-function transparentOnCollision(proj, enemy, state){
-    normalOnCollision(proj, enemy, state);
-    addEffect(proj, enemy, createTransparentEffect(enemy, proj.duration));
+function invincibleOnCollision(proj, guy, state){
+    normalOnCollision(proj, guy, state);
+    addEffect(proj, guy, createInvincibleEffect(guy, proj.duration));
 }
 
 function regenOnCollision(proj, enemy, state){

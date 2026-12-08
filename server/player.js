@@ -1,5 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
 const { getDirStr } = require("./utils");
+const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
@@ -85,7 +86,7 @@ function createPlayer(state, id, color, name, playerClass){
 }
 
 function playerActionReady(player){
-    if (player.counter >= player.speed){
+    if (player.counter >= getSpeed(player)){
         player.counter = 0;
         return true;
     }
@@ -168,7 +169,7 @@ function regenMana(player){
 }
 
 function incActionCounter(player){
-    if (player.counter < player.speed){
+    if (player.counter < getSpeed(player)){
         player.counter++;
     }
 }

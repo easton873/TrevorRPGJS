@@ -185,6 +185,20 @@ function createChaosbolt(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
+// also overrides a slow that was hit at the same priority. It can't make players faster.
+function createSpeedBoost(range, duration, magnitude){
+    let move = createMove("speedboost", PROJ_TYPE, 3, 80);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createUpgrade("magnitude", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
+}
+
 function createSlow(range, duration, magnitude){
     let move = createMove("slow", PROJ_TYPE, 2, 15);
     move.range = range;
@@ -273,22 +287,29 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
+// still be healed).
 function createInvincible(range, duration){
-    // needs to call createMove()
-    return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
-    createUpgrade("numUses", 10, "exponential", 10, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    let move = createMove("invincible", PROJ_TYPE, 10, 150);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
+// Shot like heal: whichever ally or player it hits regains `damage` health every tick for
+// `duration` ticks.
 function createRegen(range, duration, damage){
-    // needs to call createMove()
-    return {name: "regen", type: "projectile", cost: 10, price: 100, range: range, duration: duration, damage: damage,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
+    let move = createMove("regen", PROJ_TYPE, 10, 100);
+    move.range = range;
+    move.duration = duration;
+    move.damage = damage;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
     createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
 function createFireWave(damage, range){
@@ -365,6 +386,7 @@ function createAll(){
         "skeleton wave": createSkeletonWave(),
         chaosbolt: createChaosbolt(2, 15),
         slow: createSlow(20, 30, 10),
+        speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
@@ -375,8 +397,8 @@ function createAll(){
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
-        //invincible: createInvincible(15, 30),
-        //regen: createRegen(15, 30, .1),
+        invincible: createInvincible(15, 30),
+        regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),

@@ -1,5 +1,6 @@
 const { posEqual, createPos, move } = require("./algorithm/move");
 const { xpBusiness } = require("./moves");
+const { createChain } = require("./chain");
 
 module.exports = {
     makeEntity,
@@ -20,7 +21,15 @@ function genericDeathFunc(state, collection, entity, i){
     return false;
 }
 
+// `speed` is the base value; read it through getSpeed() (chain.js) so effects apply. Effects
+// change a stat by adding a handler to one of the entity's chains (see chain.js), never the stat.
 function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team, targetTeam, collisionFunc, takeDamageFunc, deathFunc, color, image, animation){
+    const chains = {
+        speed: createChain((entity) => entity.speed),
+        takeDamage: createChain(takeDamageFunc),
+        transparent: createChain((entity) => entity.transparent === true),
+        regen: createChain(() => 0), // health back per tick
+    };
     return {
         pos: pos,
         totalHp: hp,
@@ -35,8 +44,9 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
         team: team,
         targetTeam: targetTeam,
         effects: {},
+        chains: chains,
         collisionFunc: collisionFunc,
-        takeDamage: takeDamageFunc,
+        takeDamage: chains.takeDamage, // call it as usual: entity.takeDamage(entity, damage)
         deathFunc: deathFunc,
         color: color,
         image: image,

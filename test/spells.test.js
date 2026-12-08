@@ -9,7 +9,7 @@ const battle = () => w.rooms[w.BATTLE_ROOM];
 
 describe('no spell crashes the game', () => {
     // Moves that exist in the projectile code but aren't sold by any teacher yet.
-    const unreleased = ['regen', 'invincible'];
+    const unreleased = [];
     const spells = Object.keys(catalog).concat(unreleased);
 
     for (const name of spells) {
@@ -126,7 +126,7 @@ describe('other repaired spells', () => {
         const { id, player } = caster('freeze');
         const enemy = w.placeEnemy(state, 6, 3);
         cast(id, player, 4);
-        assert.ok(enemy.effects.freeze);
+        assert.ok(require('../server/effects.js').hasEffect(enemy, 'freeze'));
     });
 
     it('firewave damages enemies in its path', () => {

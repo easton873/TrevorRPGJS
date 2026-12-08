@@ -1,126 +1,192 @@
 const { removeItem } = require("./utils");
+const { getRegen } = require("./chain");
 
 module.exports = {
     handleEffects,
     createSlowEffect,
     createFreezeEffect,
+    createSpeedBoostEffect,
+    createInvincibleEffect,
     createTransparentEffect,
     createRegenEffect,
+    giveEffect,
+    hasEffect,
     removeAllEffects,
 }
 
 
-function createEffect(name, target, effectFunc, duration, removeFunc){
+// An effect that changes a stat does it with `modifiers`: handlers it puts on one of the target's
+// chains (see chain.js) while it is active. It never writes to the stat itself, so there is
+// nothing to restore, and effects can overlap in any order.
+//
+// Every hit is its own effect, with its own id and timer, and its handlers go on the chain when it
+// starts and come off when it ends. How they combine comes from the chain: a higher priority
+// handler that doesn't call `next` has the last word (freeze beats slow), and at the same priority
+// the most recent hit is the one in force. So a second freeze while frozen just means the target
+// stays frozen until that newer one runs out, instead of the time adding up.
+const SLOW_PRIORITY = 5;
+const FREEZE_PRIORITY = 10;
+const TRANSPARENT_PRIORITY = 10;
+const REGEN_PRIORITY = 5;
+const INVINCIBLE_PRIORITY = 10;
+
+let nextEffectId = 1;
+
+function createEffect(name, target, effectFunc, duration, removeFunc, modifiers){
     return {
+        id: name + "#" + nextEffectId++,
         name: name,
         target: target,
         effectFunc: effectFunc,
         timer: 0,
         duration: duration,
         whenRemoved: removeFunc,
+        modifiers: modifiers || [],
     }
 }
 
 function createSlowEffect(target, duration, magnitude){
-    let slow = createEffect("slow", target, slowEffect, duration, restoreSpeed);
+    let slow = createEffect("slow", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        // twice as long between actions, plus the flat amount (players' base delay is 0)
+        handler: (next, entity) => next(entity) * 2 + slow.magnitude,
+    }]);
     slow.magnitude = magnitude;
     return slow;
 }
 
+// Shares slow's priority, so whichever of the two hit most recently is in force (a boost shadows a
+// slow, and the slow is back if the boost ends first). It shortens the wait between actions, but
+// never below 0, so it does nothing for players, whose base wait is already 0. Freeze still beats it.
+function createSpeedBoostEffect(target, duration, magnitude){
+    let boost = createEffect("speedboost", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        handler: (next, entity) => Math.max(0, next(entity) - boost.magnitude),
+    }]);
+    boost.magnitude = magnitude;
+    return boost;
+}
+
 function createFreezeEffect(target, duration){
-    return createEffect("freeze", target, freezeEffect, duration, restoreSpeed)
+    return createEffect("freeze", target, freezeEffect, duration, null, [{
+        chain: "speed",
+        priority: FREEZE_PRIORITY,
+        handler: () => Infinity, // never ready to act again until this is removed
+    }]);
+}
+
+// Damage does nothing while this is on. It sits at the top of the takeDamage chain and doesn't call
+// next for damage, so it beats armor and anything else beneath it. Healing (negative damage) still
+// goes through.
+function createInvincibleEffect(target, duration){
+    return createEffect("invincible", target, null, duration, null, [{
+        chain: "takeDamage",
+        priority: INVINCIBLE_PRIORITY,
+        handler: (next, entity, damage) => damage > 0 ? undefined : next(entity, damage),
+    }]);
 }
 
 function createTransparentEffect(target, duration){
-    return createEffect("transparent", target, transparentEffect, duration, removeTransparent);
+    return createEffect("transparent", target, null, duration, null, [{
+        chain: "transparent",
+        priority: TRANSPARENT_PRIORITY,
+        handler: () => true, // enemies ignore the target
+    }]);
 }
 
 function createRegenEffect(target, duration, damage){
-    let effect = createEffect("regen", target, regenEffect, duration, empytRemove);
-    effect.damage = damage;
-    return effect;
+    let regen = createEffect("regen", target, null, duration, null, [{
+        chain: "regen",
+        priority: REGEN_PRIORITY,
+        // health per tick; a newer regen at this priority replaces it rather than adding to it
+        handler: (next, entity) => next(entity) + regen.damage,
+    }]);
+    regen.damage = damage;
+    return regen;
 }
 
-// helpers
+// modifiers
 
-function getEffectAttribute(guy, attribute){
-    for (var key in guy.effects){
-        if (guy.effects[key][attribute]){
-            return guy.effects[key][attribute];
-        }
-    }
-    return guy[attribute];
+function addModifiers(effect){
+    effect.modifiers.forEach(function(modifier){
+        effect.target.chains[modifier.chain].add(effect.id, modifier.priority, modifier.handler);
+    });
+}
+
+function removeModifiers(effect){
+    effect.modifiers.forEach(function(modifier){
+        effect.target.chains[modifier.chain].remove(effect.id);
+    });
 }
 
 // effect funcs
 
-function slowEffect(effect){
-    if (!effect.used) {
-        effect.speed = getEffectAttribute(effect.target, "speed");
-        effect.target.speed += effect.magnitude + effect.speed;
-        effect.used = true;
-    }
-}
-
 function freezeEffect(effect){
-    if (!effect.used){
-        effect.speed = getEffectAttribute(effect.target, "speed");
-        effect.target.speed = 2;
-        effect.used = true;
-    }
+    // a frozen thing's action counter stays low, so it has to count up again after it thaws
     effect.target.counter = 1;
 }
 
-function transparentEffect(effect){
-    if (!effect.used){
-        effect.transparent = effect.target.transparent;
-        effect.target.transparent = true;
-        effect.used = true;
+function endEffect(effect){
+    removeModifiers(effect);
+    if (effect.whenRemoved){
+        effect.whenRemoved(effect);
     }
 }
 
-function regenEffect(effect){
-    guy = effect.target
-    if (guy.hp < guy.totalHp){
-        guy.hp += effect.damage;
+/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune. */
+function giveEffect(target, effect){
+    if (!target.effects){
+        return;
     }
+    target.effects[effect.id] = effect;
 }
 
-// remove funcs
-
-function empytRemove(effect){
-    return
-}
-
-function restoreSpeed(effect){
-    effect.target.speed = effect.speed;
-}
-
-function removeTransparent(effect){
-    if (effect.transparent){
-        effect.target.transparent = effect.transparent;
+function hasEffect(guy, name){
+    for (var key in guy.effects){
+        if (guy.effects[key].name == name){
+            return true;
+        }
     }
-    else {
-        effect.target.transparent = false;
-    }
+    return false;
 }
 
 function removeAllEffects(guy){
     for (var key in guy.effects){
-        let effect = guy.effects[key];
-        effect.whenRemoved(effect);
+        endEffect(guy.effects[key]);
     }
     guy.effects = {};
 }
 
 
 
+// Health back each tick: the regen chain's answer, never past full health.
+function regenerate(guy){
+    if (guy.hp < guy.totalHp){
+        const amount = getRegen(guy);
+        if (amount){
+            guy.hp = Math.min(guy.hp + amount, guy.totalHp);
+        }
+    }
+}
+
+function startEffect(effect){
+    if (!effect.started){
+        addModifiers(effect);
+        effect.started = true;
+    }
+}
+
 function doEffect(effect){
-    effect.effectFunc(effect);
+    startEffect(effect);
+    if (effect.effectFunc){
+        effect.effectFunc(effect);
+    }
     effect.timer += 1;
     if (effect.timer >= effect.duration){
-        effect.whenRemoved(effect);
-        delete effect.target.effects[effect.name];
+        endEffect(effect);
+        delete effect.target.effects[effect.id];
     }
 }
 
@@ -129,6 +195,11 @@ function doEffect(effect){
 
 function handleEffects(state){
     state.all.forEach(function(guy){
+        // everything starts first, so an effect's handlers count on its first and last ticks
+        for (var key in guy.effects){
+            startEffect(guy.effects[key]);
+        }
+        regenerate(guy);
         for (var key in guy.effects){
             doEffect(guy.effects[key]);
         }

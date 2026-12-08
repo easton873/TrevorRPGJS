@@ -7,7 +7,7 @@ const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
 const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
 const { handleObstacles } = require('./obstacles.js');
-const { handleEffects } = require('./effects.js');
+const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
 
 module.exports = {
@@ -82,9 +82,10 @@ function gameLoop(states) {
                 handleEffects(state);
             }
             else if (state.type == SAFE_PLACE){
-                // TODO, make this more effecient
+                // town cleanses you: effects only tick down in battle rooms, so one that came
+                // along (slow, freeze...) would otherwise last until you went back out
                 for (var key in state.players){
-                    state.players[key].speed = 0;
+                    removeAllEffects(state.players[key]);
                 }
             }
         }

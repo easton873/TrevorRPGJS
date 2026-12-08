@@ -179,6 +179,8 @@ function createEngine() {
             if (!player || player.hp > 0) return;
             player.hp = player.totalHp;
             player.mana = player.totalMana;
+            // whatever was on you when you died (frozen, slowed...) doesn't follow you back
+            removeAllEffects(player);
             // this if statement is here in case you respawn where you die, or if the
             // signal is emitted more than once, which happens if you aren't looking
             // at your screen when you die.
@@ -187,7 +189,6 @@ function createEngine() {
                 let gridsizeRatio = nextState.gridsize / currState.gridsize;
                 player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
                 player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
-                removeAllEffects(player);
                 player.gold = 0;
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
@@ -265,7 +266,7 @@ const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
 const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
 const { handleObstacles } = require('./obstacles.js');
-const { handleEffects } = require('./effects.js');
+const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
 
 module.exports = {
@@ -340,9 +341,10 @@ function gameLoop(states) {
                 handleEffects(state);
             }
             else if (state.type == SAFE_PLACE){
-                // TODO, make this more effecient
+                // town cleanses you: effects only tick down in battle rooms, so one that came
+                // along (slow, freeze...) would otherwise last until you went back out
                 for (var key in state.players){
-                    state.players[key].speed = 0;
+                    removeAllEffects(state.players[key]);
                 }
             }
         }
@@ -774,6 +776,20 @@ function createChaosbolt(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
+// also overrides a slow that was hit at the same priority. It can't make players faster.
+function createSpeedBoost(range, duration, magnitude){
+    let move = createMove("speedboost", PROJ_TYPE, 3, 80);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createUpgrade("magnitude", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
+}
+
 function createSlow(range, duration, magnitude){
     let move = createMove("slow", PROJ_TYPE, 2, 15);
     move.range = range;
@@ -862,22 +878,29 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
+// still be healed).
 function createInvincible(range, duration){
-    // needs to call createMove()
-    return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
-    createUpgrade("numUses", 10, "exponential", 10, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    let move = createMove("invincible", PROJ_TYPE, 10, 150);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
+// Shot like heal: whichever ally or player it hits regains `damage` health every tick for
+// `duration` ticks.
 function createRegen(range, duration, damage){
-    // needs to call createMove()
-    return {name: "regen", type: "projectile", cost: 10, price: 100, range: range, duration: duration, damage: damage,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
+    let move = createMove("regen", PROJ_TYPE, 10, 100);
+    move.range = range;
+    move.duration = duration;
+    move.damage = damage;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
     createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
 function createFireWave(damage, range){
@@ -954,6 +977,7 @@ function createAll(){
         "skeleton wave": createSkeletonWave(),
         chaosbolt: createChaosbolt(2, 15),
         slow: createSlow(20, 30, 10),
+        speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
@@ -964,8 +988,8 @@ function createAll(){
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
-        //invincible: createInvincible(15, 30),
-        //regen: createRegen(15, 30, .1),
+        invincible: createInvincible(15, 30),
+        regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
@@ -986,7 +1010,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -996,17 +1020,18 @@ module.exports = {
     directionlessShot,
 }
 
-// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
-// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), but it
+// fires a bolt every frame, turning clockwise: up first, then right, down and left.
 const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
 
 function moveOrb(proj, state){
     proj.ticks += 1;
     if (proj.ticks % 2 == 0){
         proj.range += 1;
-        return;
     }
-    moveStraight(proj);
+    else {
+        moveStraight(proj);
+    }
     fireOrbBolt(proj, state);
 }
 
@@ -1146,6 +1171,8 @@ function createProjectile(state, player, targets, startPos){
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, slowOnCollision);
+        case "speedboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, speedBoostOnCollision);
         case "heal":
             return simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "freeze":
@@ -1163,12 +1190,9 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
-            invincible.duration = move.duration;
-            return invincible;
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
-            let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
-            findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
+            let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
         case "firewall":
@@ -1335,16 +1359,9 @@ function fireballOnCollision(proj, enemy, state){
     proj.range = 1;
 }
 
+// Every hit is its own effect with its own timer; see effects.js for how they combine.
 function addEffect(proj, enemy, effect){
-    if (!enemy.effects){
-        return; // e.g. the boss: immune to status effects
-    }
-    if (enemy.effects[effect.name]){
-        enemy.effects[effect.name].duration += proj.duration;
-    }
-    else {
-        enemy.effects[effect.name] = effect;
-    }
+    giveEffect(enemy, effect);
 }
 
 function slowOnCollision(proj, enemy, state){
@@ -1352,14 +1369,19 @@ function slowOnCollision(proj, enemy, state){
     addEffect(proj, enemy, createSlowEffect(enemy, proj.duration, proj.magnitude));
 }
 
+function speedBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createSpeedBoostEffect(ally, proj.duration, proj.magnitude));
+}
+
 function freezeOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
 }
 
-function transparentOnCollision(proj, enemy, state){
-    normalOnCollision(proj, enemy, state);
-    addEffect(proj, enemy, createTransparentEffect(enemy, proj.duration));
+function invincibleOnCollision(proj, guy, state){
+    normalOnCollision(proj, guy, state);
+    addEffect(proj, guy, createInvincibleEffect(guy, proj.duration));
 }
 
 function regenOnCollision(proj, enemy, state){
@@ -1455,7 +1477,7 @@ function mineCollision(proj, enemy, state){
     }
 }
 }},
-"server/algorithm/move.js": { deps: {"../constants":"server/constants.js","../obstacles":"server/obstacles.js","../utils":"server/utils.js","./projectile":"server/algorithm/projectile.js"}, fn: function (module, exports, require) {
+"server/algorithm/move.js": { deps: {"../constants":"server/constants.js","../obstacles":"server/obstacles.js","../chain":"server/chain.js","../utils":"server/utils.js","./projectile":"server/algorithm/projectile.js"}, fn: function (module, exports, require) {
 module.exports = {
     up,
     down,
@@ -1494,6 +1516,7 @@ module.exports = {
 
 const {UP, DOWN, LEFT, RIGHT, EVERYONE} = require("../constants");
 const { lookUpObstacle } = require("../obstacles");
+const { getSpeed } = require("../chain");
 const { getDistance, obstacleContains } = require("../utils");
 const { createPath } = require("./projectile");
 
@@ -1695,7 +1718,7 @@ function oppositeDirection(direction){
 }
 
 function readyToMove(guy){
-    if (guy.counter >= guy.speed){
+    if (guy.counter >= getSpeed(guy)){
         guy.counter = 0;
         return true;
     }
@@ -2141,6 +2164,89 @@ function handleObstacles(state){
     });
 }
 }},
+"server/chain.js": { deps: {}, fn: function (module, exports, require) {
+// A "chain" wraps a function so effects (slow, freeze, armor, invincible...) can change what it
+// returns without ever touching the underlying stat. Nothing is saved or restored: while an
+// effect is active it has a handler on the chain, and when it ends the handler is removed, so the
+// function simply goes back to its normal answer, whatever order effects came and went in.
+//
+//   const speed = createChain((entity) => entity.speed);
+//   speed.add("slow", 5, (next, entity) => next(entity) * 2);   // call the rest, then change it
+//   speed.add("freeze", 10, () => Infinity);                    // never calls next: has the last word
+//   speed(entity);   // freeze runs first (higher priority); it ends the chain, slow is never asked
+//   speed.remove("freeze");
+//   speed(entity);   // now slow runs, then the base function
+//
+// A handler is (next, ...args). `next(...newArgs)` runs the handlers below it and finally the base
+// function; `next()` with no arguments passes along the original ones. Not calling next stops the
+// chain there. Higher priority runs first.
+//
+// A priority is a slot: when several handlers share one, only the most recently added is active
+// (it shadows the older ones). If it is removed, the next most recent takes over again. So two
+// freezes don't stack, and a speed boost and a slow at the same priority fight it out by whichever
+// hit last. Adding a name that is already on the chain replaces that handler (as the newest).
+
+module.exports = {
+    createChain,
+    getSpeed,
+    isTransparent,
+    getRegen,
+};
+
+function createChain(base) {
+    const handlers = []; // { name, priority, fn }, highest priority first
+
+    function run(index, args) {
+        if (index >= handlers.length) return base(...args);
+        const current = handlers[index];
+        // older handlers at the same priority are shadowed by this one
+        let after = index + 1;
+        while (after < handlers.length && handlers[after].priority === current.priority) after++;
+        return current.fn((...passed) => run(after, passed.length ? passed : args), ...args);
+    }
+
+    function chain(...args) {
+        // the common case (nothing active) skips all the wrapping
+        return handlers.length === 0 ? base(...args) : run(0, args);
+    }
+
+    chain.add = function (name, priority, fn) {
+        chain.remove(name);
+        // before anything at the same priority: the newest comes first
+        let at = handlers.findIndex((handler) => handler.priority <= priority);
+        if (at < 0) at = handlers.length;
+        handlers.splice(at, 0, { name, priority, fn });
+    };
+
+    chain.remove = function (name) {
+        const at = handlers.findIndex((handler) => handler.name === name);
+        if (at >= 0) handlers.splice(at, 1);
+    };
+
+    chain.has = (name) => handlers.some((handler) => handler.name === name);
+
+    return chain;
+}
+
+/**
+ * How many ticks an entity waits between actions (bigger = slower), with effects applied.
+ * `entity.speed` is only the base value. Entities not made by makeEntity have no chains.
+ */
+function getSpeed(entity) {
+    return entity.chains ? entity.chains.speed(entity) : entity.speed;
+}
+
+/** Whether enemies ignore this entity, with effects applied. `entity.transparent` is the base value. */
+function isTransparent(entity) {
+    return entity.chains ? entity.chains.transparent(entity) : entity.transparent === true;
+}
+
+/** How much health an entity gets back each tick, with effects applied. The base is 0. */
+function getRegen(entity) {
+    return entity.chains ? entity.chains.regen(entity) : 0;
+}
+
+}},
 "server/utils.js": { deps: {"./constants":"server/constants.js"}, fn: function (module, exports, require) {
 module.exports = {
     combineStructures,
@@ -2446,130 +2552,196 @@ function createPath(startPos, endPos){
     }
 }
 }},
-"server/effects.js": { deps: {"./utils":"server/utils.js"}, fn: function (module, exports, require) {
+"server/effects.js": { deps: {"./utils":"server/utils.js","./chain":"server/chain.js"}, fn: function (module, exports, require) {
 const { removeItem } = require("./utils");
+const { getRegen } = require("./chain");
 
 module.exports = {
     handleEffects,
     createSlowEffect,
     createFreezeEffect,
+    createSpeedBoostEffect,
+    createInvincibleEffect,
     createTransparentEffect,
     createRegenEffect,
+    giveEffect,
+    hasEffect,
     removeAllEffects,
 }
 
 
-function createEffect(name, target, effectFunc, duration, removeFunc){
+// An effect that changes a stat does it with `modifiers`: handlers it puts on one of the target's
+// chains (see chain.js) while it is active. It never writes to the stat itself, so there is
+// nothing to restore, and effects can overlap in any order.
+//
+// Every hit is its own effect, with its own id and timer, and its handlers go on the chain when it
+// starts and come off when it ends. How they combine comes from the chain: a higher priority
+// handler that doesn't call `next` has the last word (freeze beats slow), and at the same priority
+// the most recent hit is the one in force. So a second freeze while frozen just means the target
+// stays frozen until that newer one runs out, instead of the time adding up.
+const SLOW_PRIORITY = 5;
+const FREEZE_PRIORITY = 10;
+const TRANSPARENT_PRIORITY = 10;
+const REGEN_PRIORITY = 5;
+const INVINCIBLE_PRIORITY = 10;
+
+let nextEffectId = 1;
+
+function createEffect(name, target, effectFunc, duration, removeFunc, modifiers){
     return {
+        id: name + "#" + nextEffectId++,
         name: name,
         target: target,
         effectFunc: effectFunc,
         timer: 0,
         duration: duration,
         whenRemoved: removeFunc,
+        modifiers: modifiers || [],
     }
 }
 
 function createSlowEffect(target, duration, magnitude){
-    let slow = createEffect("slow", target, slowEffect, duration, restoreSpeed);
+    let slow = createEffect("slow", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        // twice as long between actions, plus the flat amount (players' base delay is 0)
+        handler: (next, entity) => next(entity) * 2 + slow.magnitude,
+    }]);
     slow.magnitude = magnitude;
     return slow;
 }
 
+// Shares slow's priority, so whichever of the two hit most recently is in force (a boost shadows a
+// slow, and the slow is back if the boost ends first). It shortens the wait between actions, but
+// never below 0, so it does nothing for players, whose base wait is already 0. Freeze still beats it.
+function createSpeedBoostEffect(target, duration, magnitude){
+    let boost = createEffect("speedboost", target, null, duration, null, [{
+        chain: "speed",
+        priority: SLOW_PRIORITY,
+        handler: (next, entity) => Math.max(0, next(entity) - boost.magnitude),
+    }]);
+    boost.magnitude = magnitude;
+    return boost;
+}
+
 function createFreezeEffect(target, duration){
-    return createEffect("freeze", target, freezeEffect, duration, restoreSpeed)
+    return createEffect("freeze", target, freezeEffect, duration, null, [{
+        chain: "speed",
+        priority: FREEZE_PRIORITY,
+        handler: () => Infinity, // never ready to act again until this is removed
+    }]);
+}
+
+// Damage does nothing while this is on. It sits at the top of the takeDamage chain and doesn't call
+// next for damage, so it beats armor and anything else beneath it. Healing (negative damage) still
+// goes through.
+function createInvincibleEffect(target, duration){
+    return createEffect("invincible", target, null, duration, null, [{
+        chain: "takeDamage",
+        priority: INVINCIBLE_PRIORITY,
+        handler: (next, entity, damage) => damage > 0 ? undefined : next(entity, damage),
+    }]);
 }
 
 function createTransparentEffect(target, duration){
-    return createEffect("transparent", target, transparentEffect, duration, removeTransparent);
+    return createEffect("transparent", target, null, duration, null, [{
+        chain: "transparent",
+        priority: TRANSPARENT_PRIORITY,
+        handler: () => true, // enemies ignore the target
+    }]);
 }
 
 function createRegenEffect(target, duration, damage){
-    let effect = createEffect("regen", target, regenEffect, duration, empytRemove);
-    effect.damage = damage;
-    return effect;
+    let regen = createEffect("regen", target, null, duration, null, [{
+        chain: "regen",
+        priority: REGEN_PRIORITY,
+        // health per tick; a newer regen at this priority replaces it rather than adding to it
+        handler: (next, entity) => next(entity) + regen.damage,
+    }]);
+    regen.damage = damage;
+    return regen;
 }
 
-// helpers
+// modifiers
 
-function getEffectAttribute(guy, attribute){
-    for (var key in guy.effects){
-        if (guy.effects[key][attribute]){
-            return guy.effects[key][attribute];
-        }
-    }
-    return guy[attribute];
+function addModifiers(effect){
+    effect.modifiers.forEach(function(modifier){
+        effect.target.chains[modifier.chain].add(effect.id, modifier.priority, modifier.handler);
+    });
+}
+
+function removeModifiers(effect){
+    effect.modifiers.forEach(function(modifier){
+        effect.target.chains[modifier.chain].remove(effect.id);
+    });
 }
 
 // effect funcs
 
-function slowEffect(effect){
-    if (!effect.used) {
-        effect.speed = getEffectAttribute(effect.target, "speed");
-        effect.target.speed += effect.magnitude + effect.speed;
-        effect.used = true;
-    }
-}
-
 function freezeEffect(effect){
-    if (!effect.used){
-        effect.speed = getEffectAttribute(effect.target, "speed");
-        effect.target.speed = 2;
-        effect.used = true;
-    }
+    // a frozen thing's action counter stays low, so it has to count up again after it thaws
     effect.target.counter = 1;
 }
 
-function transparentEffect(effect){
-    if (!effect.used){
-        effect.transparent = effect.target.transparent;
-        effect.target.transparent = true;
-        effect.used = true;
+function endEffect(effect){
+    removeModifiers(effect);
+    if (effect.whenRemoved){
+        effect.whenRemoved(effect);
     }
 }
 
-function regenEffect(effect){
-    guy = effect.target
-    if (guy.hp < guy.totalHp){
-        guy.hp += effect.damage;
+/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune. */
+function giveEffect(target, effect){
+    if (!target.effects){
+        return;
     }
+    target.effects[effect.id] = effect;
 }
 
-// remove funcs
-
-function empytRemove(effect){
-    return
-}
-
-function restoreSpeed(effect){
-    effect.target.speed = effect.speed;
-}
-
-function removeTransparent(effect){
-    if (effect.transparent){
-        effect.target.transparent = effect.transparent;
+function hasEffect(guy, name){
+    for (var key in guy.effects){
+        if (guy.effects[key].name == name){
+            return true;
+        }
     }
-    else {
-        effect.target.transparent = false;
-    }
+    return false;
 }
 
 function removeAllEffects(guy){
     for (var key in guy.effects){
-        let effect = guy.effects[key];
-        effect.whenRemoved(effect);
+        endEffect(guy.effects[key]);
     }
     guy.effects = {};
 }
 
 
 
+// Health back each tick: the regen chain's answer, never past full health.
+function regenerate(guy){
+    if (guy.hp < guy.totalHp){
+        const amount = getRegen(guy);
+        if (amount){
+            guy.hp = Math.min(guy.hp + amount, guy.totalHp);
+        }
+    }
+}
+
+function startEffect(effect){
+    if (!effect.started){
+        addModifiers(effect);
+        effect.started = true;
+    }
+}
+
 function doEffect(effect){
-    effect.effectFunc(effect);
+    startEffect(effect);
+    if (effect.effectFunc){
+        effect.effectFunc(effect);
+    }
     effect.timer += 1;
     if (effect.timer >= effect.duration){
-        effect.whenRemoved(effect);
-        delete effect.target.effects[effect.name];
+        endEffect(effect);
+        delete effect.target.effects[effect.id];
     }
 }
 
@@ -2578,15 +2750,21 @@ function doEffect(effect){
 
 function handleEffects(state){
     state.all.forEach(function(guy){
+        // everything starts first, so an effect's handlers count on its first and last ticks
+        for (var key in guy.effects){
+            startEffect(guy.effects[key]);
+        }
+        regenerate(guy);
         for (var key in guy.effects){
             doEffect(guy.effects[key]);
         }
     });
 }
 }},
-"server/entity.js": { deps: {"./algorithm/move":"server/algorithm/move.js","./moves":"server/moves.js"}, fn: function (module, exports, require) {
+"server/entity.js": { deps: {"./algorithm/move":"server/algorithm/move.js","./moves":"server/moves.js","./chain":"server/chain.js"}, fn: function (module, exports, require) {
 const { posEqual, createPos, move } = require("./algorithm/move");
 const { xpBusiness } = require("./moves");
+const { createChain } = require("./chain");
 
 module.exports = {
     makeEntity,
@@ -2607,7 +2785,15 @@ function genericDeathFunc(state, collection, entity, i){
     return false;
 }
 
+// `speed` is the base value; read it through getSpeed() (chain.js) so effects apply. Effects
+// change a stat by adding a handler to one of the entity's chains (see chain.js), never the stat.
 function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team, targetTeam, collisionFunc, takeDamageFunc, deathFunc, color, image, animation){
+    const chains = {
+        speed: createChain((entity) => entity.speed),
+        takeDamage: createChain(takeDamageFunc),
+        transparent: createChain((entity) => entity.transparent === true),
+        regen: createChain(() => 0), // health back per tick
+    };
     return {
         pos: pos,
         totalHp: hp,
@@ -2622,8 +2808,9 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
         team: team,
         targetTeam: targetTeam,
         effects: {},
+        chains: chains,
         collisionFunc: collisionFunc,
-        takeDamage: takeDamageFunc,
+        takeDamage: chains.takeDamage, // call it as usual: entity.takeDamage(entity, damage)
         deathFunc: deathFunc,
         color: color,
         image: image,
@@ -2670,7 +2857,7 @@ function entitySegmentCollision(entity, projPos){
     projPos.y >= entityPos.y && projPos.y < entityPos.y + entity.dimensions.y ? entity : null;
 }
 }},
-"server/enemy.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./projectile.js":"server/projectile.js","./algorithm/move.js":"server/algorithm/move.js","./algorithm/projectile.js":"server/algorithm/projectile.js","./entity.js":"server/entity.js","./obstacles.js":"server/obstacles.js","./boss.js":"server/boss.js"}, fn: function (module, exports, require) {
+"server/enemy.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./projectile.js":"server/projectile.js","./algorithm/move.js":"server/algorithm/move.js","./algorithm/projectile.js":"server/algorithm/projectile.js","./entity.js":"server/entity.js","./obstacles.js":"server/obstacles.js","./effects.js":"server/effects.js","./chain.js":"server/chain.js","./boss.js":"server/boss.js"}, fn: function (module, exports, require) {
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
 const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball} = require('./moves.js');
@@ -2679,6 +2866,8 @@ const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeD
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
 const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
+const { hasEffect } = require('./effects.js');
+const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
 module.exports = {
@@ -2935,7 +3124,7 @@ function freezerMove(state, enemy){
     enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
     if (enemy.target){
         let maxRange = 0;
-        if (enemy.target.effects.freeze){
+        if (hasEffect(enemy.target, "freeze")){
             enemy.currentMove = "firewave";
             maxRange = Math.floor(enemy.moves[enemy.currentMove].range * .6);
         }
@@ -2958,7 +3147,7 @@ function freezerMove(state, enemy){
 
 function enemyDamage(goodGuys, enemy){
     goodGuys.forEach(function(goodGuy){
-        if (inVicinity(goodGuy.pos, enemy.pos) && !goodGuy.transparent){
+        if (inVicinity(goodGuy.pos, enemy.pos) && !isTransparent(goodGuy)){
             goodGuy.takeDamage(goodGuy, enemy.damage);
             enemy.action = true;
         }
@@ -3304,9 +3493,10 @@ function handleFriends(state){
     npcReset(state);
 }
 }},
-"server/player.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./algorithm/move.js":"server/algorithm/move.js","./entity.js":"server/entity.js","./animation.js":"server/animation.js"}, fn: function (module, exports, require) {
+"server/player.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./chain":"server/chain.js","./moves.js":"server/moves.js","./algorithm/move.js":"server/algorithm/move.js","./entity.js":"server/entity.js","./animation.js":"server/animation.js"}, fn: function (module, exports, require) {
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
 const { getDirStr } = require("./utils");
+const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
@@ -3392,7 +3582,7 @@ function createPlayer(state, id, color, name, playerClass){
 }
 
 function playerActionReady(player){
-    if (player.counter >= player.speed){
+    if (player.counter >= getSpeed(player)){
         player.counter = 0;
         return true;
     }
@@ -3475,7 +3665,7 @@ function regenMana(player){
 }
 
 function incActionCounter(player){
-    if (player.counter < player.speed){
+    if (player.counter < getSpeed(player)){
         player.counter++;
     }
 }
@@ -3784,7 +3974,12 @@ function makePaintableFriends(friends){
 
 // What the NPC screens (trainer, teacher, upgrader, banker, nurse) get when you talk to an NPC.
 function paintableNpcPlayer(player){
-    return Object.assign({}, player, { npc: withoutMoves(player.npc) });
+    // effects point back at the player they are on (a cycle JSON can't hold), and chains are just
+    // functions: neither is something the NPC screens use
+    const paintable = Object.assign({}, player, { npc: withoutMoves(player.npc) });
+    delete paintable.effects;
+    delete paintable.chains;
+    return paintable;
 }
 
 function makePaintablePlayers(players){
