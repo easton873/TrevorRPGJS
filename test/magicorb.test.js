@@ -40,20 +40,16 @@ describe('magic orb', () => {
         assert.strictEqual(orbs()[0].pos.y, 10);
     });
 
-    it('fires a bolt each time it moves: up, right, down, left', () => {
+    it('fires a bolt every frame, even resting ones: up, right, down, left', () => {
         cast();
         const directions = [];
         for (let i = 1; i <= 8; i++) {
             const shotsBefore = orbs()[0].shots;
             w.tick();
-            if (i % 2 === 1) {
-                assert.strictEqual(orbs()[0].shots, shotsBefore + 1, 'a bolt on the frame it moved');
-                directions.push(bolts()[bolts().length - 1].pos.direction); // the newest bolt is last
-            } else {
-                assert.strictEqual(orbs()[0].shots, shotsBefore, 'no new bolt on its resting frame');
-            }
+            assert.strictEqual(orbs()[0].shots, shotsBefore + 1, 'a bolt on frame ' + i);
+            directions.push(bolts()[bolts().length - 1].pos.direction); // the newest bolt is last
         }
-        assert.deepStrictEqual(directions, [w.UP, w.RIGHT, w.DOWN, w.LEFT]);
+        assert.deepStrictEqual(directions, [w.UP, w.RIGHT, w.DOWN, w.LEFT, w.UP, w.RIGHT, w.DOWN, w.LEFT]);
     });
 
     it('its bolts move once every frame', () => {

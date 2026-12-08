@@ -1020,17 +1020,18 @@ module.exports = {
     directionlessShot,
 }
 
-// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
-// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), but it
+// fires a bolt every frame, turning clockwise: up first, then right, down and left.
 const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
 
 function moveOrb(proj, state){
     proj.ticks += 1;
     if (proj.ticks % 2 == 0){
         proj.range += 1;
-        return;
     }
-    moveStraight(proj);
+    else {
+        moveStraight(proj);
+    }
     fireOrbBolt(proj, state);
 }
 
