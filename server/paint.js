@@ -95,7 +95,12 @@ function makePaintableFriends(friends){
 
 // What the NPC screens (trainer, teacher, upgrader, banker, nurse) get when you talk to an NPC.
 function paintableNpcPlayer(player){
-    return Object.assign({}, player, { npc: withoutMoves(player.npc) });
+    // effects point back at the player they are on (a cycle JSON can't hold), and chains are just
+    // functions: neither is something the NPC screens use
+    const paintable = Object.assign({}, player, { npc: withoutMoves(player.npc) });
+    delete paintable.effects;
+    delete paintable.chains;
+    return paintable;
 }
 
 function makePaintablePlayers(players){

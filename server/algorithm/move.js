@@ -36,6 +36,7 @@ module.exports = {
 
 const {UP, DOWN, LEFT, RIGHT, EVERYONE} = require("../constants");
 const { lookUpObstacle } = require("../obstacles");
+const { getSpeed } = require("../chain");
 const { getDistance, obstacleContains } = require("../utils");
 const { createPath } = require("./projectile");
 
@@ -237,7 +238,7 @@ function oppositeDirection(direction){
 }
 
 function readyToMove(guy){
-    if (guy.counter >= guy.speed){
+    if (guy.counter >= getSpeed(guy)){
         guy.counter = 0;
         return true;
     }

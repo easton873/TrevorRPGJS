@@ -125,6 +125,8 @@ function createEngine() {
             if (!player || player.hp > 0) return;
             player.hp = player.totalHp;
             player.mana = player.totalMana;
+            // whatever was on you when you died (frozen, slowed...) doesn't follow you back
+            removeAllEffects(player);
             // this if statement is here in case you respawn where you die, or if the
             // signal is emitted more than once, which happens if you aren't looking
             // at your screen when you die.
@@ -133,7 +135,6 @@ function createEngine() {
                 let gridsizeRatio = nextState.gridsize / currState.gridsize;
                 player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
                 player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
-                removeAllEffects(player);
                 player.gold = 0;
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];

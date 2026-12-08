@@ -42,6 +42,16 @@ so single player needs no backend. Open the page with `?server` to talk to `npm 
 **After changing anything in `server/`, run `npm run build`** and commit the regenerated
 `frontend/js/engine.worker.js` (GitHub Pages serves it as-is).
 
+## Effects and chains
+
+Effects (slow, freeze...) never overwrite a stat. Every entity made by `makeEntity` has `chains` (see
+`server/chain.js`): a function like `speed` or `takeDamage` wrapped in a list of handlers. An effect adds a
+handler when it starts and removes it when it ends, so the stat goes back to normal whatever order effects
+came and went in. Handlers have a priority (freeze 10 beats slow 5); a handler can call `next` to let the
+rest of the chain run and change the result (slow, armor), or not call it to have the last word (freeze,
+invincible). Read an entity's speed with `getSpeed(entity)`; `entity.speed` is only the base value.
+`entity.takeDamage(entity, damage)` is called as before and goes through its chain.
+
 ## Playing with friends
 
 Every page load hosts its own game, so solo play is just hosting with nobody connected. Once you're
