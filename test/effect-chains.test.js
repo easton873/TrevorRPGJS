@@ -5,7 +5,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { createChain, getSpeed } = require('../server/chain.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
 const { isTransparent } = require('../server/chain.js');
 
 describe('createChain', () => {
@@ -222,6 +222,50 @@ describe('speed effects', () => {
             getUpdatedPos(39, player, room);
         }
         assert.strictEqual(player.pos.x, x);
+    });
+});
+
+describe('regen effect', () => {
+    let room, guy;
+    const run = (ticks) => { room.all = [guy]; for (let i = 0; i < ticks; i++) handleEffects(room); };
+    beforeEach(() => {
+        room = w.rooms[w.BATTLE_ROOM];
+        w.resetRoom(room);
+        guy = w.addPlayer(room, { x: 3, y: 3 }).player;
+        guy.totalHp = 1000;
+        guy.hp = 500;
+    });
+
+    it('heals every tick it is on, exactly as many times as its duration, then stops', () => {
+        giveEffect(guy, createRegenEffect(guy, 10, 5));
+        run(10);
+        assert.strictEqual(guy.hp, 550);
+        run(5);
+        assert.strictEqual(guy.hp, 550);
+        assert.deepStrictEqual(Object.keys(guy.effects), []);
+    });
+
+    it('a second regen refreshes the first instead of healing twice per tick', () => {
+        giveEffect(guy, createRegenEffect(guy, 10, 5));
+        run(5);                                            // +25
+        giveEffect(guy, createRegenEffect(guy, 10, 5));
+        run(1);
+        assert.strictEqual(guy.hp, 530, 'one heal of 5 on that tick, not two');
+        run(30);
+        assert.strictEqual(guy.hp, 575, '25 from the first, then ten heals of 5 from the second, then it is over');
+        assert.strictEqual(getSpeed(guy), guy.speed);
+    });
+
+    it('never heals past full health', () => {
+        guy.hp = 998;
+        giveEffect(guy, createRegenEffect(guy, 10, 5));
+        run(10);
+        assert.strictEqual(guy.hp, 1000);
+    });
+
+    it('does nothing for something with no regen on it', () => {
+        run(10);
+        assert.strictEqual(guy.hp, 500);
     });
 });
 

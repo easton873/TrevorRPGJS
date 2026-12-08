@@ -2163,6 +2163,7 @@ module.exports = {
     createChain,
     getSpeed,
     isTransparent,
+    getRegen,
 };
 
 function createChain(base) {
@@ -2211,6 +2212,11 @@ function getSpeed(entity) {
 /** Whether enemies ignore this entity, with effects applied. `entity.transparent` is the base value. */
 function isTransparent(entity) {
     return entity.chains ? entity.chains.transparent(entity) : entity.transparent === true;
+}
+
+/** How much health an entity gets back each tick, with effects applied. The base is 0. */
+function getRegen(entity) {
+    return entity.chains ? entity.chains.regen(entity) : 0;
 }
 
 }},
@@ -2519,8 +2525,9 @@ function createPath(startPos, endPos){
     }
 }
 }},
-"server/effects.js": { deps: {"./utils":"server/utils.js"}, fn: function (module, exports, require) {
+"server/effects.js": { deps: {"./utils":"server/utils.js","./chain":"server/chain.js"}, fn: function (module, exports, require) {
 const { removeItem } = require("./utils");
+const { getRegen } = require("./chain");
 
 module.exports = {
     handleEffects,
@@ -2546,6 +2553,7 @@ module.exports = {
 const SLOW_PRIORITY = 5;
 const FREEZE_PRIORITY = 10;
 const TRANSPARENT_PRIORITY = 10;
+const REGEN_PRIORITY = 5;
 
 let nextEffectId = 1;
 
@@ -2590,9 +2598,14 @@ function createTransparentEffect(target, duration){
 }
 
 function createRegenEffect(target, duration, damage){
-    let effect = createEffect("regen", target, regenEffect, duration, null);
-    effect.damage = damage;
-    return effect;
+    let regen = createEffect("regen", target, null, duration, null, [{
+        chain: "regen",
+        priority: REGEN_PRIORITY,
+        // health per tick; a newer regen at this priority replaces it rather than adding to it
+        handler: (next, entity) => next(entity) + regen.damage,
+    }]);
+    regen.damage = damage;
+    return regen;
 }
 
 // modifiers
@@ -2614,13 +2627,6 @@ function removeModifiers(effect){
 function freezeEffect(effect){
     // a frozen thing's action counter stays low, so it has to count up again after it thaws
     effect.target.counter = 1;
-}
-
-function regenEffect(effect){
-    guy = effect.target
-    if (guy.hp < guy.totalHp){
-        guy.hp += effect.damage;
-    }
 }
 
 function endEffect(effect){
@@ -2656,11 +2662,25 @@ function removeAllEffects(guy){
 
 
 
-function doEffect(effect){
+// Health back each tick: the regen chain's answer, never past full health.
+function regenerate(guy){
+    if (guy.hp < guy.totalHp){
+        const amount = getRegen(guy);
+        if (amount){
+            guy.hp = Math.min(guy.hp + amount, guy.totalHp);
+        }
+    }
+}
+
+function startEffect(effect){
     if (!effect.started){
         addModifiers(effect);
         effect.started = true;
     }
+}
+
+function doEffect(effect){
+    startEffect(effect);
     if (effect.effectFunc){
         effect.effectFunc(effect);
     }
@@ -2676,6 +2696,11 @@ function doEffect(effect){
 
 function handleEffects(state){
     state.all.forEach(function(guy){
+        // everything starts first, so an effect's handlers count on its first and last ticks
+        for (var key in guy.effects){
+            startEffect(guy.effects[key]);
+        }
+        regenerate(guy);
         for (var key in guy.effects){
             doEffect(guy.effects[key]);
         }
@@ -2713,6 +2738,7 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
         speed: createChain((entity) => entity.speed),
         takeDamage: createChain(takeDamageFunc),
         transparent: createChain((entity) => entity.transparent === true),
+        regen: createChain(() => 0), // health back per tick
     };
     return {
         pos: pos,

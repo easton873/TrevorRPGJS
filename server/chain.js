@@ -23,6 +23,7 @@ module.exports = {
     createChain,
     getSpeed,
     isTransparent,
+    getRegen,
 };
 
 function createChain(base) {
@@ -71,4 +72,9 @@ function getSpeed(entity) {
 /** Whether enemies ignore this entity, with effects applied. `entity.transparent` is the base value. */
 function isTransparent(entity) {
     return entity.chains ? entity.chains.transparent(entity) : entity.transparent === true;
+}
+
+/** How much health an entity gets back each tick, with effects applied. The base is 0. */
+function getRegen(entity) {
+    return entity.chains ? entity.chains.regen(entity) : 0;
 }

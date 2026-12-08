@@ -28,6 +28,7 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
         speed: createChain((entity) => entity.speed),
         takeDamage: createChain(takeDamageFunc),
         transparent: createChain((entity) => entity.transparent === true),
+        regen: createChain(() => 0), // health back per tick
     };
     return {
         pos: pos,
