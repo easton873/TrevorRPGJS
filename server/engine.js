@@ -38,7 +38,7 @@ function createEngine() {
 
             joined.add(clientId);
             createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
-            send('init', gamePaint(game), clientId);
+            send('init', gamePaint(game, clientId), clientId);
         }
 
         function handleKeyDown(keyCode){
@@ -76,7 +76,7 @@ function createEngine() {
                         delete currState.players[clientId];
                         resetPlayerlessState(currState);
                         currentPlayer.door = null;
-                        send('changeRoom', gamePaint(game));
+                        send('changeRoom', gamePaint(game, clientId));
                     }
                 }
                 else if (keyCode == 72){ // 'h'
@@ -140,7 +140,7 @@ function createEngine() {
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
                 resetPlayerlessState(currState);
-                send('changeRoom', gamePaint(game));
+                send('changeRoom', gamePaint(game, clientId));
             }
         }
 
@@ -192,9 +192,8 @@ function createEngine() {
     function tick() {
         gameLoop(game.states);
         if (joined.size === 0) return;
-        const payload = JSON.stringify(gamePaint(game));
         for (const clientId of joined) {
-            sends.get(clientId)('gameState', payload);
+            sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));
         }
     }
 

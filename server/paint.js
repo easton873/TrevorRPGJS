@@ -138,10 +138,11 @@ function makePaintablePlayers(players){
     return paintablePlayers;
 }
 
-function makePaintableStates(states){
+function makePaintableStates(states, onlyRoom){
     let paintedStates = [];
     for (let i = 0; i < states.length; ++i){
         let currState = states[i];
+        if (onlyRoom !== undefined && i !== onlyRoom) continue;
         if (Object.keys(currState.players).length > 0){
             paintedStates[i] = {
                 players: makePaintablePlayers(currState.players),
@@ -160,9 +161,18 @@ function makePaintableStates(states){
     return paintedStates;
 }
 
-function gamePaint(gameState){
+// What one client is told: only the room they are in, and only which room that is.
+// (Without a clientId, every occupied room and everyone's room, which is for tests and tools.)
+function gamePaint(gameState, clientId){
+    if (clientId === undefined){
+        return {
+            states: makePaintableStates(gameState.states),
+            clientRooms: gameState.clientRooms
+        }
+    }
+    const room = gameState.clientRooms[clientId];
     return {
-        states: makePaintableStates(gameState.states),
-        clientRooms: gameState.clientRooms
+        states: makePaintableStates(gameState.states, room),
+        clientRooms: {[clientId]: room}
     }
 }

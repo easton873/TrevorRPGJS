@@ -25,7 +25,7 @@ describe('engine', () => {
         assert.deepStrictEqual(Object.keys(init.args[0].states[0].players), ['a']);
     });
 
-    it('broadcasts the same game frame to every joined client', () => {
+    it('sends every joined client a game frame', () => {
         const a = w.connect(engine, 'a');
         const b = w.connect(engine, 'b');
         const lurker = w.connect(engine, 'lurker'); // connected but never joined
@@ -38,8 +38,27 @@ describe('engine', () => {
         assert.strictEqual(lurker.all('gameState').length, 0);
         const frameA = a.last('gameState').args[0];
         assert.strictEqual(typeof frameA, 'string', 'frames are JSON text');
-        assert.strictEqual(frameA, b.last('gameState').args[0]);
         assert.deepStrictEqual(Object.keys(JSON.parse(frameA).states[0].players).sort(), ['a', 'b']);
+    });
+
+    it('only tells a client about the room they are in', () => {
+        const a = w.connect(engine, 'a');
+        const b = w.connect(engine, 'b');
+        a.handle('joinGame', 'red', 'Alice', 0);
+        b.handle('joinGame', 'blue', 'Bob', 1);
+        w.rooms[0].players.b.hp = 0;
+        b.handle('death', 1);             // b respawns in the battle room
+        engine.tick();
+
+        const frameA = JSON.parse(a.last('gameState').args[0]);
+        const frameB = JSON.parse(b.last('gameState').args[0]);
+        assert.deepStrictEqual(Object.keys(frameA.clientRooms), ['a']);
+        assert.deepStrictEqual(Object.keys(frameB.clientRooms), ['b']);
+        assert.deepStrictEqual(Object.keys(frameA.states[0].players), ['a']);
+        assert.ok(!frameA.states[1], 'a is not sent the battle room');
+        assert.deepStrictEqual(Object.keys(frameB.states[1].players), ['b']);
+        assert.ok(!frameB.states[0], 'b is not sent the town');
+        assert.deepStrictEqual(Object.keys(b.last('changeRoom').args[0].clientRooms), ['b']);
     });
 
     it('moves a player on keydown and switches moves on a number key', () => {
