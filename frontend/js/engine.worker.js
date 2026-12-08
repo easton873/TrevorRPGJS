@@ -335,9 +335,6 @@ function resetState(state){
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
-    if (state.spawner){
-        state.spawner.ticks = 0;
-    }
 }
 
 // Reset the room only if every player has left it.
@@ -2688,9 +2685,9 @@ function spawnRandomEnemy(){
 }
 
 // Config for a room that keeps producing enemies while players are in it:
-// one new enemy every `interval` ticks, never more than `max` alive at once.
-function createSpawner(interval, max){
-    return {interval: interval, max: max, ticks: 0};
+// one new enemy per tick, never more than `max` alive at once.
+function createSpawner(max){
+    return {max: max};
 }
 
 // `count` random enemies, keeping `margin` tiles clear of the left edge (where players arrive).
@@ -2724,10 +2721,6 @@ function spawnEnemies(state){
     if (!spawner){
         return;
     }
-    if (++spawner.ticks < spawner.interval){
-        return;
-    }
-    spawner.ticks = 0;
     if (state.enemies.length >= spawner.max){
         return;
     }
@@ -3532,13 +3525,13 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
-// Starts with 10 enemies; a new one arrives whenever fewer than 10 are alive.
+// Starts with 10 enemies; one new enemy per tick while fewer than 10 are alive.
 function initEndlessPlace(){
     const gridsize = 20;
     const MAX_ENEMIES = 10;
     let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6);
     let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
-    place.spawner = createSpawner(15, MAX_ENEMIES);
+    place.spawner = createSpawner(MAX_ENEMIES);
     return place;
 }
 

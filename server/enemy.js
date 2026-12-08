@@ -127,9 +127,9 @@ function spawnRandomEnemy(){
 }
 
 // Config for a room that keeps producing enemies while players are in it:
-// one new enemy every `interval` ticks, never more than `max` alive at once.
-function createSpawner(interval, max){
-    return {interval: interval, max: max, ticks: 0};
+// one new enemy per tick, never more than `max` alive at once.
+function createSpawner(max){
+    return {max: max};
 }
 
 // `count` random enemies, keeping `margin` tiles clear of the left edge (where players arrive).
@@ -163,10 +163,6 @@ function spawnEnemies(state){
     if (!spawner){
         return;
     }
-    if (++spawner.ticks < spawner.interval){
-        return;
-    }
-    spawner.ticks = 0;
     if (state.enemies.length >= spawner.max){
         return;
     }

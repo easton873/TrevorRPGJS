@@ -12,7 +12,6 @@ describe('endless spawn room', () => {
     beforeEach(() => {
         room = w.rooms[ENDLESS_ROOM];
         w.resetRoom(room);
-        room.spawner.ticks = 0;
     });
 
     it('starts with 10 enemies, clear of the entrance', () => {
@@ -21,18 +20,19 @@ describe('endless spawn room', () => {
         assert.ok(fresh.every((e) => e.pos.x >= 6));
     });
 
-    it('replaces enemies that die, keeping the room at 10', () => {
+    it('refills one enemy per tick up to 10', () => {
         w.addPlayer(room, { x: 1, y: 1 });
         room.enemies.length = 5;
-        w.tick(room.spawner.interval * 3);
-        assert.ok(room.enemies.length > 5, 'enemies kept arriving');
-        assert.ok(room.enemies.length <= 10);
+        w.tick();
+        assert.strictEqual(room.enemies.length, 6, 'one enemy per tick');
+        w.tick(10);
+        assert.strictEqual(room.enemies.length, 10, 'refilled to the cap');
     });
 
     it('never exceeds the cap', () => {
         w.addPlayer(room, { x: 1, y: 1 });
         room.enemies.length = 0;
-        w.tick(room.spawner.interval * (room.spawner.max + 10));
+        w.tick(room.spawner.max + 10);
         assert.ok(room.enemies.length <= room.spawner.max);
     });
 
@@ -40,7 +40,7 @@ describe('endless spawn room', () => {
         w.addPlayer(room, { x: 10, y: 10 });
         room.enemies.length = 0;
         let spawned = 0;
-        for (let i = 0; i < room.spawner.interval * 10; i++) {
+        for (let i = 0; i < 30; i++) {
             const before = room.enemies.length;
             w.tick();
             if (room.enemies.length > before) {
@@ -55,7 +55,7 @@ describe('endless spawn room', () => {
 
     it('does nothing while the room is empty', () => {
         room.enemies.length = 0;
-        w.tick(room.spawner.interval * 3);
+        w.tick(3);
         assert.strictEqual(room.enemies.length, 0);
     });
 });

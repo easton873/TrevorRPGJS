@@ -93,9 +93,6 @@ function resetState(state){
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
-    if (state.spawner){
-        state.spawner.ticks = 0;
-    }
 }
 
 // Reset the room only if every player has left it.

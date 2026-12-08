@@ -94,13 +94,13 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
-// Starts with 10 enemies; a new one arrives whenever fewer than 10 are alive.
+// Starts with 10 enemies; one new enemy per tick while fewer than 10 are alive.
 function initEndlessPlace(){
     const gridsize = 20;
     const MAX_ENEMIES = 10;
     let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6);
     let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
-    place.spawner = createSpawner(15, MAX_ENEMIES);
+    place.spawner = createSpawner(MAX_ENEMIES);
     return place;
 }
 
