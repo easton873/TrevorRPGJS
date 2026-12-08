@@ -1007,7 +1007,6 @@ function moveOrb(proj, state){
         return;
     }
     moveStraight(proj);
-    proj.hit = [];
     fireOrbBolt(proj, state);
 }
 
@@ -1021,23 +1020,6 @@ function fireOrbBolt(orb, state){
     bolt.numUses = 1;
     bolt.xpName = "magicorb"; // its hits level up the orb spell, not magic bolt
     state.projectiles.push(bolt);
-}
-
-// The orb is never used up. Like the area spells (collisions are checked twice a frame), it
-// hurts an enemy twice for each tile it lands on, however long it rests there.
-const ORB_HITS_PER_TILE = 2;
-
-function checkOrbCollision(proj, enemy, state){
-    if (proj.hit.filter((guy) => guy === enemy).length >= ORB_HITS_PER_TILE){
-        return null;
-    }
-    return checkSingleCollision(proj, enemy, state);
-}
-
-function orbOnCollision(proj, enemy, state){
-    proj.hit.push(enemy);
-    valifyHealth(enemy);
-    enemy.takeDamage(enemy, proj.damage);
 }
 
 function returnTargetsProxy(state, proj){
@@ -1138,10 +1120,11 @@ function createProjectile(state, player, targets, startPos){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "magicorb":
-            let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkOrbCollision, orbOnCollision);
+            // Handled like the area spells: it hurts whatever it overlaps on every collision check and
+            // is never used up (numUses stays 1).
+            let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkSingleCollision, singleAreaOnCollision);
             orb.ticks = 0;          // frames since it was cast; it moves on every other one
             orb.shots = 0;          // bolts fired so far, which picks the next direction
-            orb.hit = [];           // each hit on the tile it is on, so an enemy isn't hit more than twice
             orb.boltDamage = move.boltDamage;
             orb.boltRange = move.boltRange;
             return orb;

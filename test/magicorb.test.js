@@ -65,20 +65,20 @@ describe('magic orb', () => {
         assert.strictEqual(bolt.pos.y, y0 - 2);
     });
 
-    it('damages an enemy it touches twice, like an area spell, and keeps going', () => {
+    // No special handling: like the area spells it hurts what it overlaps on every collision check
+    // (the game makes two a frame), and it rests on each tile for two frames.
+    it('damages an enemy on every collision check while it overlaps it, and keeps going', () => {
         const dummy = createDummy(6, 10);
         dummy.hp = dummy.totalHp = 100;
         room.enemies = [dummy];
         cast();
-        w.tick(5);                      // the orb arrives on the dummy's tile (x=6): first hit
-        assert.strictEqual(dummy.hp, 95);
-        w.tick(1);                      // second hit, on the check before it would move
-        assert.strictEqual(dummy.hp, 90);
-        w.tick(1);                      // resting on the same tile must not keep hitting it
-        assert.strictEqual(dummy.hp, 90);
-        w.tick(1);                      // and it moves on instead of despawning
-        assert.strictEqual(orbs().length, 1);
-        assert.strictEqual(orbs()[0].pos.x, 7);
+        const hp = [];
+        for (let i = 1; i <= 9; i++) { w.tick(); hp.push(dummy.hp); }
+        // arrives on the dummy at frame 5 (one check), rests there through frame 6 (two more),
+        // and gets one last check at the start of frame 7 before moving on
+        assert.deepStrictEqual(hp, [100, 100, 100, 100, 95, 85, 80, 80, 80]);
+        assert.strictEqual(orbs().length, 1, 'never used up');
+        assert.strictEqual(orbs()[0].pos.x, 8);
     });
 
     it('its bolts use the bolt stats and level up the orb, not magic bolt', () => {
