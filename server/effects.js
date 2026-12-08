@@ -6,6 +6,7 @@ module.exports = {
     createSlowEffect,
     createFreezeEffect,
     createSpeedBoostEffect,
+    createInvincibleEffect,
     createTransparentEffect,
     createRegenEffect,
     giveEffect,
@@ -27,6 +28,7 @@ const SLOW_PRIORITY = 5;
 const FREEZE_PRIORITY = 10;
 const TRANSPARENT_PRIORITY = 10;
 const REGEN_PRIORITY = 5;
+const INVINCIBLE_PRIORITY = 10;
 
 let nextEffectId = 1;
 
@@ -72,6 +74,17 @@ function createFreezeEffect(target, duration){
         chain: "speed",
         priority: FREEZE_PRIORITY,
         handler: () => Infinity, // never ready to act again until this is removed
+    }]);
+}
+
+// Damage does nothing while this is on. It sits at the top of the takeDamage chain and doesn't call
+// next for damage, so it beats armor and anything else beneath it. Healing (negative damage) still
+// goes through.
+function createInvincibleEffect(target, duration){
+    return createEffect("invincible", target, null, duration, null, [{
+        chain: "takeDamage",
+        priority: INVINCIBLE_PRIORITY,
+        handler: (next, entity, damage) => damage > 0 ? undefined : next(entity, damage),
     }]);
 }
 

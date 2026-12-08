@@ -878,13 +878,14 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast on yourself: for `duration` ticks you can't take damage (you can still be healed).
 function createInvincible(range, duration){
-    // needs to call createMove()
-    return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
-    createUpgrade("numUses", 10, "exponential", 10, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    let move = createMove("invincible", PROJ_TYPE, 10, 150);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
 function createRegen(range, duration, damage){
@@ -981,7 +982,7 @@ function createAll(){
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
-        //invincible: createInvincible(15, 30),
+        invincible: createInvincible(15, 30),
         //regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
@@ -1003,7 +1004,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -1182,9 +1183,7 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
-            invincible.duration = move.duration;
-            return invincible;
+            return effectProj(playersPosPos, targets * -1, 1, moveStraight, checkSelfCollision, invincibleOnCollision);
         case "regen":
             let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
             findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
@@ -1374,9 +1373,14 @@ function freezeOnCollision(proj, enemy, state){
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
 }
 
-function transparentOnCollision(proj, enemy, state){
-    normalOnCollision(proj, enemy, state);
-    addEffect(proj, enemy, createTransparentEffect(enemy, proj.duration));
+// For spells you cast on yourself: the projectile starts on you and only ever hits you.
+function checkSelfCollision(proj, guy, state){
+    return guy === proj.shooter ? checkSingleCollision(proj, guy, state) : null;
+}
+
+function invincibleOnCollision(proj, guy, state){
+    normalOnCollision(proj, guy, state);
+    addEffect(proj, guy, createInvincibleEffect(guy, proj.duration));
 }
 
 function regenOnCollision(proj, enemy, state){
@@ -2556,6 +2560,7 @@ module.exports = {
     createSlowEffect,
     createFreezeEffect,
     createSpeedBoostEffect,
+    createInvincibleEffect,
     createTransparentEffect,
     createRegenEffect,
     giveEffect,
@@ -2577,6 +2582,7 @@ const SLOW_PRIORITY = 5;
 const FREEZE_PRIORITY = 10;
 const TRANSPARENT_PRIORITY = 10;
 const REGEN_PRIORITY = 5;
+const INVINCIBLE_PRIORITY = 10;
 
 let nextEffectId = 1;
 
@@ -2622,6 +2628,17 @@ function createFreezeEffect(target, duration){
         chain: "speed",
         priority: FREEZE_PRIORITY,
         handler: () => Infinity, // never ready to act again until this is removed
+    }]);
+}
+
+// Damage does nothing while this is on. It sits at the top of the takeDamage chain and doesn't call
+// next for damage, so it beats armor and anything else beneath it. Healing (negative damage) still
+// goes through.
+function createInvincibleEffect(target, duration){
+    return createEffect("invincible", target, null, duration, null, [{
+        chain: "takeDamage",
+        priority: INVINCIBLE_PRIORITY,
+        handler: (next, entity, damage) => damage > 0 ? undefined : next(entity, damage),
     }]);
 }
 

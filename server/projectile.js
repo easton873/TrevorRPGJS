@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -183,9 +183,7 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
-            invincible.duration = move.duration;
-            return invincible;
+            return effectProj(playersPosPos, targets * -1, 1, moveStraight, checkSelfCollision, invincibleOnCollision);
         case "regen":
             let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
             findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
@@ -375,9 +373,14 @@ function freezeOnCollision(proj, enemy, state){
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
 }
 
-function transparentOnCollision(proj, enemy, state){
-    normalOnCollision(proj, enemy, state);
-    addEffect(proj, enemy, createTransparentEffect(enemy, proj.duration));
+// For spells you cast on yourself: the projectile starts on you and only ever hits you.
+function checkSelfCollision(proj, guy, state){
+    return guy === proj.shooter ? checkSingleCollision(proj, guy, state) : null;
+}
+
+function invincibleOnCollision(proj, guy, state){
+    normalOnCollision(proj, guy, state);
+    addEffect(proj, guy, createInvincibleEffect(guy, proj.duration));
 }
 
 function regenOnCollision(proj, enemy, state){

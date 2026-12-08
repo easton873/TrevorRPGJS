@@ -287,13 +287,14 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// Cast on yourself: for `duration` ticks you can't take damage (you can still be healed).
 function createInvincible(range, duration){
-    // needs to call createMove()
-    return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
-    createUpgrade("numUses", 10, "exponential", 10, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    let move = createMove("invincible", PROJ_TYPE, 10, 150);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
 function createRegen(range, duration, damage){
@@ -390,7 +391,7 @@ function createAll(){
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
-        //invincible: createInvincible(15, 30),
+        invincible: createInvincible(15, 30),
         //regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),

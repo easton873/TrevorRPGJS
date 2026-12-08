@@ -5,7 +5,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { createChain, getSpeed } = require('../server/chain.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, createSpeedBoostEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, createSpeedBoostEffect, createInvincibleEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
 const { isTransparent } = require('../server/chain.js');
 
 describe('createChain', () => {
@@ -303,6 +303,88 @@ describe('speed boost', () => {
         w.shootProjectile(room, Object.keys(room.players)[0]);
         w.tick(5);
         assert.strictEqual(hasEffect(dummy, 'speedboost'), false);
+    });
+});
+
+describe('invincible', () => {
+    let room, player;
+    const run = (ticks) => { room.all = [player]; for (let i = 0; i < ticks; i++) handleEffects(room); };
+    beforeEach(() => {
+        room = w.rooms[w.BATTLE_ROOM];
+        w.resetRoom(room);
+        ({ player } = w.addPlayer(room, { x: 10, y: 10, moves: ['invincible'], current: 'invincible' }));
+        player.hp = player.totalHp = 100;
+    });
+
+    it('blocks damage while it lasts, then damage works again', () => {
+        giveEffect(player, createInvincibleEffect(player, 10));
+        run(1);
+        player.takeDamage(player, 30);
+        assert.strictEqual(player.hp, 100);
+        run(10);
+        player.takeDamage(player, 30);
+        assert.strictEqual(player.hp, 70);
+    });
+
+    it('still lets you be healed', () => {
+        player.hp = 50;
+        giveEffect(player, createInvincibleEffect(player, 10));
+        run(1);
+        player.takeDamage(player, -20);
+        assert.strictEqual(player.hp, 70);
+    });
+
+    it('beats armor, which sits beneath it on the chain', () => {
+        player.chains.takeDamage.add('armor', 5, (next, entity, damage) => next(entity, Math.max(0, damage - 1)));
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 91, 'armor alone takes a point off');
+        giveEffect(player, createInvincibleEffect(player, 10));
+        run(1);
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 91, 'invincible blocks it');
+        run(10);
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 82, 'and armor is back after it');
+    });
+
+    it('a second one refreshes instead of stacking', () => {
+        giveEffect(player, createInvincibleEffect(player, 10));
+        run(5);
+        giveEffect(player, createInvincibleEffect(player, 10));
+        run(9);
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 100, 'still protected 14 ticks after the first');
+        run(2);
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 90, 'over 15 ticks after the first');
+    });
+
+    it('is a spell you cast on yourself', () => {
+        assert.strictEqual(w.createAll().invincible.type, 'projectile');
+        w.shootProjectile(room, Object.keys(room.players)[0]);
+        w.tick(3);
+        assert.ok(hasEffect(player, 'invincible'));
+        player.takeDamage(player, 10);
+        assert.strictEqual(player.hp, 100);
+    });
+
+    it('only protects the caster, not an ally standing on the same tile', () => {
+        const skeleton = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 10, y: 10, direction: w.RIGHT });
+        room.allies.push(skeleton);
+        w.shootProjectile(room, Object.keys(room.players)[0]);
+        w.tick(3);
+        assert.ok(hasEffect(player, 'invincible'));
+        assert.strictEqual(hasEffect(skeleton, 'invincible'), false);
+    });
+
+    it('an enemy standing next to an invincible player cannot hurt them', () => {
+        const enemy = w.placeEnemy(room, 11, 10);
+        const pin = () => { enemy.pos.x = 11; enemy.pos.y = 10; };
+        w.shootProjectile(room, Object.keys(room.players)[0]);
+        for (let i = 0; i < 25; i++) { w.tick(1); pin(); }
+        assert.strictEqual(player.hp, 100, 'untouched for the 25 ticks it lasts');
+        for (let i = 0; i < 40; i++) { w.tick(1); pin(); }
+        assert.ok(player.hp < 100, 'hurt once it wore off');
     });
 });
 

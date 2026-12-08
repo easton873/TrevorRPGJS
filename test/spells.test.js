@@ -9,7 +9,7 @@ const battle = () => w.rooms[w.BATTLE_ROOM];
 
 describe('no spell crashes the game', () => {
     // Moves that exist in the projectile code but aren't sold by any teacher yet.
-    const unreleased = ['regen', 'invincible'];
+    const unreleased = ['regen'];
     const spells = Object.keys(catalog).concat(unreleased);
 
     for (const name of spells) {
