@@ -5,7 +5,7 @@ const { createProjectile, createExplosion, directionlessShot } = require('./proj
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
-const { addObstacle, createCorpse } = require('./obstacles.js');
+const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
 module.exports = {
@@ -16,6 +16,8 @@ module.exports = {
     createFreezer,
     createFireballGuy,
     createBoss,
+    createSpawner,
+    createRandomEnemies,
 }
 
 function createEnemy(pos, hp, damage, color, speed, moveFunc, gold){
@@ -122,6 +124,56 @@ function spawnRandomEnemy(){
         createKamakaze, createStagnentShooter, createChasingShooter,
         createFreezer, createFireballGuy];
     return enemies[Math.floor(Math.random() * enemies.length)];
+}
+
+// Config for a room that keeps producing enemies while players are in it:
+// one new enemy per tick, never more than `max` alive at once.
+function createSpawner(max){
+    return {max: max};
+}
+
+// `count` random enemies, keeping `margin` tiles clear of the left edge (where players arrive).
+function createRandomEnemies(count, gridsize, margin){
+    const enemies = [];
+    for (let i = 0; i < count; ++i){
+        const x = margin + Math.floor(Math.random() * (gridsize - margin));
+        const y = Math.floor(Math.random() * gridsize);
+        enemies.push(spawnRandomEnemy()(x, y));
+    }
+    return enemies;
+}
+
+const MIN_SPAWN_DISTANCE = 6;
+const SPAWN_ATTEMPTS = 20;
+
+function validSpawnPos(state, pos){
+    if (lookUpObstacle(pos, state.obstacles)){
+        return false;
+    }
+    for (const key in state.players){
+        if (getDistance(pos, state.players[key].pos) < MIN_SPAWN_DISTANCE){
+            return false;
+        }
+    }
+    return true;
+}
+
+function spawnEnemies(state){
+    const spawner = state.spawner;
+    if (!spawner){
+        return;
+    }
+    if (state.enemies.length >= spawner.max){
+        return;
+    }
+    for (let i = 0; i < SPAWN_ATTEMPTS; ++i){
+        const pos = createPos(Math.floor(Math.random() * state.gridsize),
+            Math.floor(Math.random() * state.gridsize));
+        if (validSpawnPos(state, pos)){
+            state.enemies.push(spawnRandomEnemy()(pos.x, pos.y));
+            return;
+        }
+    }
 }
 
 function inRange(area, gridsize){
@@ -280,6 +332,6 @@ function checkEnemies(state){
 
 function handleEnemies(state){
     checkEnemies(state);
-    //spawnEnemies(state);
+    spawnEnemies(state);
     doEnemyActions(state);
 }

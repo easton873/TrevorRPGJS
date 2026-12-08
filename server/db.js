@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
 
@@ -94,6 +94,16 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
+// Starts with 10 enemies; one new enemy per tick while fewer than 10 are alive.
+function initEndlessPlace(){
+    const gridsize = 20;
+    const MAX_ENEMIES = 10;
+    let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6);
+    let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    place.spawner = createSpawner(MAX_ENEMIES);
+    return place;
+}
+
 function initBossTest(){
     let gridsize = 30;
     let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
@@ -108,6 +118,7 @@ const firstPlace = initFirstPlace();
 const fireballHole = initFireballHole();
 const armyPlace = initArmyPlace();
 const bossPlace = initBossTest();
+const endlessPlace = initEndlessPlace();
 
 function initStates(){
     const states =  [
@@ -115,7 +126,8 @@ function initStates(){
         firstPlace,
         fireballHole,
         armyPlace,
-        bossPlace
+        bossPlace,
+        endlessPlace
     ];
     setupDoors(states);
     return states
@@ -125,11 +137,13 @@ function setupDoors(states){
     homePlace.friends.push(createTopDoor(states, homePlace.gridsize, firstPlace));
     firstPlace.friends.push(createBottomDoor(states, firstPlace.gridsize, homePlace),
      createTopDoor(states, firstPlace.gridsize, fireballHole, 2),
-     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0));
+     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0),
+     createRightDoor(states, firstPlace.gridsize, endlessPlace, 0));
     fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace),
      createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
     armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
     bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
+    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, firstPlace, 10));
 }
 
 const states = initStates();
