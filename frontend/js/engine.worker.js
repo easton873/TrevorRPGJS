@@ -2578,6 +2578,7 @@ module.exports = {
     createFireballGuy,
     createBoss,
     createSpawner,
+    createRandomEnemies,
 }
 
 function createEnemy(pos, hp, damage, color, speed, moveFunc, gold){
@@ -2690,6 +2691,23 @@ function spawnRandomEnemy(){
 // one new enemy every `interval` ticks, never more than `max` alive at once.
 function createSpawner(interval, max){
     return {interval: interval, max: max, ticks: 0};
+}
+
+// `count` random enemies on distinct tiles, keeping `margin` tiles clear of the
+// left edge (where players arrive).
+function createRandomEnemies(count, gridsize, margin){
+    const taken = new Set();
+    const enemies = [];
+    while (enemies.length < count){
+        const x = margin + Math.floor(Math.random() * (gridsize - margin));
+        const y = Math.floor(Math.random() * gridsize);
+        if (taken.has(x + "," + y)){
+            continue;
+        }
+        taken.add(x + "," + y);
+        enemies.push(spawnRandomEnemy()(x, y));
+    }
+    return enemies;
 }
 
 const MIN_SPAWN_DISTANCE = 6;
@@ -3429,7 +3447,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
 
@@ -3520,10 +3538,13 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
-// Enemies keep arriving for as long as anyone is in the room.
+// Starts with 10 enemies; a new one arrives whenever fewer than 10 are alive.
 function initEndlessPlace(){
-    let place = createBattlePlace(20, emptyList, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
-    place.spawner = createSpawner(15, 25);
+    const gridsize = 20;
+    const MAX_ENEMIES = 10;
+    let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6);
+    let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    place.spawner = createSpawner(15, MAX_ENEMIES);
     return place;
 }
 

@@ -17,6 +17,7 @@ module.exports = {
     createFireballGuy,
     createBoss,
     createSpawner,
+    createRandomEnemies,
 }
 
 function createEnemy(pos, hp, damage, color, speed, moveFunc, gold){
@@ -129,6 +130,23 @@ function spawnRandomEnemy(){
 // one new enemy every `interval` ticks, never more than `max` alive at once.
 function createSpawner(interval, max){
     return {interval: interval, max: max, ticks: 0};
+}
+
+// `count` random enemies on distinct tiles, keeping `margin` tiles clear of the
+// left edge (where players arrive).
+function createRandomEnemies(count, gridsize, margin){
+    const taken = new Set();
+    const enemies = [];
+    while (enemies.length < count){
+        const x = margin + Math.floor(Math.random() * (gridsize - margin));
+        const y = Math.floor(Math.random() * gridsize);
+        if (taken.has(x + "," + y)){
+            continue;
+        }
+        taken.add(x + "," + y);
+        enemies.push(spawnRandomEnemy()(x, y));
+    }
+    return enemies;
 }
 
 const MIN_SPAWN_DISTANCE = 6;
