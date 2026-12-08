@@ -287,7 +287,8 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
-// Cast on yourself: for `duration` ticks you can't take damage (you can still be healed).
+// Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
+// still be healed).
 function createInvincible(range, duration){
     let move = createMove("invincible", PROJ_TYPE, 10, 150);
     move.range = range;

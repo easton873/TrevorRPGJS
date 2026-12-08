@@ -183,7 +183,7 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            return effectProj(playersPosPos, targets * -1, 1, moveStraight, checkSelfCollision, invincibleOnCollision);
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
             let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
             findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
@@ -371,11 +371,6 @@ function speedBoostOnCollision(proj, ally, state){
 function freezeOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
-}
-
-// For spells you cast on yourself: the projectile starts on you and only ever hits you.
-function checkSelfCollision(proj, guy, state){
-    return guy === proj.shooter ? checkSingleCollision(proj, guy, state) : null;
 }
 
 function invincibleOnCollision(proj, guy, state){

@@ -359,30 +359,37 @@ describe('invincible', () => {
         assert.strictEqual(player.hp, 90, 'over 15 ticks after the first');
     });
 
-    it('is a spell you cast on yourself', () => {
+    it('is a spell: shot at an ally, it protects the ally and not the caster', () => {
         assert.strictEqual(w.createAll().invincible.type, 'projectile');
+        const skeleton = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 13, y: 5, direction: w.RIGHT });
+        skeleton.hp = skeleton.totalHp = 100;
+        room.allies.push(skeleton);
+        player.pos = { x: 10, y: 5, direction: w.RIGHT };
         w.shootProjectile(room, Object.keys(room.players)[0]);
-        w.tick(3);
-        assert.ok(hasEffect(player, 'invincible'));
-        player.takeDamage(player, 10);
-        assert.strictEqual(player.hp, 100);
+        w.tick(5);
+        assert.ok(hasEffect(skeleton, 'invincible'), 'the ally got it');
+        skeleton.takeDamage(skeleton, 10);
+        assert.strictEqual(skeleton.hp, 100);
+        assert.strictEqual(hasEffect(player, 'invincible'), false, 'the caster did not');
     });
 
-    it('only protects the caster, not an ally standing on the same tile', () => {
-        const skeleton = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 10, y: 10, direction: w.RIGHT });
+    it('hits the first friendly thing it reaches, and ignores enemies', () => {
+        const enemy = w.placeEnemy(room, 12, 5);
+        const skeleton = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 14, y: 5, direction: w.RIGHT });
         room.allies.push(skeleton);
+        player.pos = { x: 10, y: 5, direction: w.RIGHT };
         w.shootProjectile(room, Object.keys(room.players)[0]);
-        w.tick(3);
-        assert.ok(hasEffect(player, 'invincible'));
-        assert.strictEqual(hasEffect(skeleton, 'invincible'), false);
+        w.tick(8);
+        assert.strictEqual(hasEffect(enemy, 'invincible'), false, 'not the enemy');
+        assert.ok(hasEffect(skeleton, 'invincible'), 'the ally behind it still got it');
     });
 
     it('an enemy standing next to an invincible player cannot hurt them', () => {
         const enemy = w.placeEnemy(room, 11, 10);
         const pin = () => { enemy.pos.x = 11; enemy.pos.y = 10; };
-        w.shootProjectile(room, Object.keys(room.players)[0]);
-        for (let i = 0; i < 25; i++) { w.tick(1); pin(); }
-        assert.strictEqual(player.hp, 100, 'untouched for the 25 ticks it lasts');
+        giveEffect(player, createInvincibleEffect(player, 25));
+        for (let i = 0; i < 24; i++) { w.tick(1); pin(); }
+        assert.strictEqual(player.hp, 100, 'untouched while it lasts');
         for (let i = 0; i < 40; i++) { w.tick(1); pin(); }
         assert.ok(player.hp < 100, 'hurt once it wore off');
     });

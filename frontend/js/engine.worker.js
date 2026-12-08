@@ -878,7 +878,8 @@ function createGhostSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
-// Cast on yourself: for `duration` ticks you can't take damage (you can still be healed).
+// Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
+// still be healed).
 function createInvincible(range, duration){
     let move = createMove("invincible", PROJ_TYPE, 10, 150);
     move.range = range;
@@ -1183,7 +1184,7 @@ function createProjectile(state, player, targets, startPos){
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
-            return effectProj(playersPosPos, targets * -1, 1, moveStraight, checkSelfCollision, invincibleOnCollision);
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
             let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
             findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
@@ -1371,11 +1372,6 @@ function speedBoostOnCollision(proj, ally, state){
 function freezeOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     addEffect(proj, enemy, createFreezeEffect(enemy, proj.duration));
-}
-
-// For spells you cast on yourself: the projectile starts on you and only ever hits you.
-function checkSelfCollision(proj, guy, state){
-    return guy === proj.shooter ? checkSingleCollision(proj, guy, state) : null;
 }
 
 function invincibleOnCollision(proj, guy, state){
