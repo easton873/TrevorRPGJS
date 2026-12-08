@@ -5,6 +5,7 @@ import { preloadHeroFrames } from './render/images.js';
 import { initCharacterCreation } from './ui/character-creation.js';
 import { initDeathScreen } from './ui/death.js';
 import { initFullscreen } from './ui/fullscreen.js';
+import { initInventory } from './ui/inventory.js';
 import { initInvite } from './ui/invite.js';
 import { initMobileControls } from './ui/mobile-controls.js';
 import { handleNpcTransaction, initNpcScreens } from './ui/npc/index.js';
@@ -22,6 +23,7 @@ initMobileControls();
 initNpcScreens();
 initDeathScreen();
 initInvite();
+initInventory();
 
 socket.on('init', (...args) => {
     init(...args);

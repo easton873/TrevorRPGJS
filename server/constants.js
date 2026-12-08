@@ -1,6 +1,8 @@
 const FRAME_RATE = 10;
 const GRID_SIZE = 30;
 const BOARD_LIMIT = 600;
+// How many spells a player can have equipped at once (hot keys 1-9 and 0).
+const HOTBAR_SIZE = 10;
 
 const UP = 1;
 const RIGHT = 2;
@@ -36,6 +38,7 @@ module.exports = {
     DOWN,
     RIGHT,
     BOARD_LIMIT,
+    HOTBAR_SIZE,
     SAFE_PLACE,
     BATTLE_PLACE,
     GOOD,

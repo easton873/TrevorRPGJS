@@ -93,6 +93,8 @@
             <p id="inviteStatus" class="invite__status" role="status"></p>
           </div>
 
+          <button id="inventoryBtn" class="btn btn--sm" type="button">Spells (I)</button>
+
           <div id="moveView" class="moves"></div>
         </aside>
       </div>
@@ -106,6 +108,22 @@
         <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
         <button id="shootingBtn" class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
         <button id="interactBtn" class="interact-btn" type="button" hidden></button>
+      </div>
+    </section>
+
+    <!-- Spell inventory (press I) -->
+    <section id="inventoryScreen" class="screen" data-screen="inventory" hidden>
+      <div class="panel npc npc--wide">
+        <h2 class="panel__title">Spells</h2>
+        <h3 class="inventory__heading">Hot keys</h3>
+        <ol id="inventorySlots" class="hotkeys"></ol>
+        <p id="inventoryHint" class="inventory__hint" role="status"></p>
+        <h3 class="inventory__heading">Spellbook</h3>
+        <ul id="inventorySpells" class="shop-list"></ul>
+        <footer class="npc__footer">
+          <button id="inventoryClearBtn" class="btn btn--sm" type="button">Unequip selected slot</button>
+          <button id="inventoryDoneBtn" class="btn btn--primary" type="button">Done (I)</button>
+        </footer>
       </div>
     </section>
 

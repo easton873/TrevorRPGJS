@@ -37,6 +37,10 @@ export const KEY = {
     TOGGLE_MOVE: 81, // q
     INTERACT: 72,    // h
     TRAVEL: 84,      // t
+    INVENTORY: 73,   // i (handled in the browser; never sent to the engine)
 };
+
+// How many spells can be equipped at once, on keys 1-9 and 0 (must match server/constants.js)
+export const HOTBAR_SIZE = 10;
 
 export const RESPAWN_SECONDS = 9;
