@@ -92,7 +92,7 @@ function createEngine() {
 
             joined.add(clientId);
             createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
-            send('init', gamePaint(game), clientId);
+            send('init', gamePaint(game, clientId), clientId);
         }
 
         function handleKeyDown(keyCode){
@@ -130,7 +130,7 @@ function createEngine() {
                         delete currState.players[clientId];
                         resetPlayerlessState(currState);
                         currentPlayer.door = null;
-                        send('changeRoom', gamePaint(game));
+                        send('changeRoom', gamePaint(game, clientId));
                     }
                 }
                 else if (keyCode == 72){ // 'h'
@@ -194,7 +194,7 @@ function createEngine() {
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
                 resetPlayerlessState(currState);
-                send('changeRoom', gamePaint(game));
+                send('changeRoom', gamePaint(game, clientId));
             }
         }
 
@@ -246,9 +246,8 @@ function createEngine() {
     function tick() {
         gameLoop(game.states);
         if (joined.size === 0) return;
-        const payload = JSON.stringify(gamePaint(game));
         for (const clientId of joined) {
-            sends.get(clientId)('gameState', payload);
+            sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));
         }
     }
 
@@ -4017,10 +4016,11 @@ function makePaintablePlayers(players){
     return paintablePlayers;
 }
 
-function makePaintableStates(states){
+function makePaintableStates(states, onlyRoom){
     let paintedStates = [];
     for (let i = 0; i < states.length; ++i){
         let currState = states[i];
+        if (onlyRoom !== undefined && i !== onlyRoom) continue;
         if (Object.keys(currState.players).length > 0){
             paintedStates[i] = {
                 players: makePaintablePlayers(currState.players),
@@ -4039,10 +4039,19 @@ function makePaintableStates(states){
     return paintedStates;
 }
 
-function gamePaint(gameState){
+// What one client is told: only the room they are in, and only which room that is.
+// (Without a clientId, every occupied room and everyone's room, which is for tests and tools.)
+function gamePaint(gameState, clientId){
+    if (clientId === undefined){
+        return {
+            states: makePaintableStates(gameState.states),
+            clientRooms: gameState.clientRooms
+        }
+    }
+    const room = gameState.clientRooms[clientId];
     return {
-        states: makePaintableStates(gameState.states),
-        clientRooms: gameState.clientRooms
+        states: makePaintableStates(gameState.states, room),
+        clientRooms: {[clientId]: room}
     }
 }
 }},
