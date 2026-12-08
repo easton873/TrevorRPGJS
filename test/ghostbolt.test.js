@@ -6,7 +6,7 @@ const w = require('./helpers/world.js');
 const { createDummy } = require('../server/enemy.js');
 const { createObstacles, createWall } = require('../server/obstacles.js');
 
-describe('ghost bolt', () => {
+describe('ghost bolt and ghost seeker', () => {
     let room;
     beforeEach(() => {
         room = w.rooms[w.BATTLE_ROOM];
@@ -25,9 +25,11 @@ describe('ghost bolt', () => {
         return dummy;
     };
 
-    it('is for sale at the teacher', () => {
-        assert.ok(w.createAll().ghostbolt, 'in the teacher catalog');
-        assert.strictEqual(w.createAll().ghostbolt.type, 'projectile');
+    it('are for sale at the teacher', () => {
+        for (const name of ['ghostbolt', 'ghostseeker']) {
+            assert.ok(w.createAll()[name], name + ' in the teacher catalog');
+            assert.strictEqual(w.createAll()[name].type, 'projectile');
+        }
     });
 
     it('hits an enemy on the other side of a wall', () => {
@@ -44,5 +46,13 @@ describe('ghost bolt', () => {
         w.shootProjectile(room, id);
         w.tick(40);
         assert.strictEqual(room.projectiles.length, 0);
+    });
+
+    // The seeker needs a target to chase: it finds the closest enemy by itself, even one behind a wall.
+    it('a ghost seeker reaches an enemy behind a wall; a normal seeker does not', () => {
+        assert.ok(fire('ghostseeker').hp < 100);
+        w.resetRoom(room);
+        room.obstacles = createObstacles([createWall({ x: 6, y: 0 }, w.createDimensions(1, room.gridsize))]);
+        assert.strictEqual(fire('seeker').hp, 100);
     });
 });

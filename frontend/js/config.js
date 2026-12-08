@@ -22,6 +22,9 @@ export const PLAYER_CLASSES = [
     { id: 4, label: "Necromancer" },
 ];
 
+// Spells that borrow another spell's projectile sprite: spell name -> sprite name
+export const PROJ_SPRITE_ALIASES = { ghostseeker: "ghostbolt" };
+
 // Hero sprite animations: name -> frame count (must match server/animation.js)
 export const HERO_ANIMATIONS = { idle: 3, casting: 5 };
 
