@@ -237,7 +237,7 @@ function moveLine(state, enemy){
 }
 
 function chaserMove(state, enemy){
-    chaseTarget(enemy, state.goodGuys, enemy.range);
+    chaseTarget(enemy, state.goodGuys, enemy.range, state);
 }
 
 function kamakazeMove(state, enemy){
@@ -279,7 +279,7 @@ function freezerMove(state, enemy){
                 return;
             }
         }
-        lShapedSeek(enemy);
+        lShapedSeek(enemy, state);
     }
 }
 

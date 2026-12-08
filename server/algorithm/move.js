@@ -25,6 +25,7 @@ module.exports = {
     chainMove,
     moveXTowardsTarget,
     moveYTowardsTarget,
+    blockedByObstacles,
     seekerSeekTarget,
     seekTarget,
     lShapedSeek,
@@ -154,26 +155,32 @@ function inFront(pos, direction){
     }
 }
 
-function moveXTowardsTarget(seeker, target){
-    if (seeker.x < target.x){
-        seeker.x += 1;
-        seeker.direction = RIGHT;
+// `blocked` is optional: a function that says whether a position can't be stepped onto
+// (see blockedByObstacles). Without it nothing stops the move, which is what projectiles want.
+function moveXTowardsTarget(seeker, target, blocked){
+    const toRight = seeker.x < target.x;
+    seeker.direction = toRight ? RIGHT : LEFT;
+    const x = toRight ? seeker.x + 1 : seeker.x - 1;
+    if (blocked && blocked({x: x, y: seeker.y})){
+        return;
     }
-    else {
-        seeker.x -= 1;
-        seeker.direction = LEFT;
-    }
+    seeker.x = x;
 }
 
-function moveYTowardsTarget(seeker, target){
-    if (seeker.y < target.y){
-        seeker.y += 1;
-        seeker.direction = DOWN;
+function moveYTowardsTarget(seeker, target, blocked){
+    const toDown = seeker.y < target.y;
+    seeker.direction = toDown ? DOWN : UP;
+    const y = toDown ? seeker.y + 1 : seeker.y - 1;
+    if (blocked && blocked({x: seeker.x, y: y})){
+        return;
     }
-    else {
-        seeker.y -= 1;
-        seeker.direction = UP;
-    }
+    seeker.y = y;
+}
+
+// For units that walk toward a target: stepping into a wall (or off the board) just doesn't happen.
+function blockedByObstacles(state){
+    const bounds = createStateBounds(state.gridsize);
+    return (pos) => !checkMove(pos, bounds, state.obstacles);
 }
 
 function checkObstacles(pos, obstacles){
@@ -449,57 +456,60 @@ function seekerSeekTarget(seeker){
     seekTarget(seeker);
 }
 
-function seekTarget(seeker){
+// `state` is optional; pass it so the seeker is stopped by obstacles.
+function seekTarget(seeker, state){
     if (seeker.target == null){
         return;
     }
+    const blocked = state ? blockedByObstacles(state) : undefined;
     let seekerPos = seeker.pos;
     let targetPos = seeker.target.pos;
     if (seekerPos.x != targetPos.x && seekerPos.y != targetPos.y){
         if (Math.random() < .5){
-            moveXTowardsTarget(seekerPos, targetPos);
+            moveXTowardsTarget(seekerPos, targetPos, blocked);
         }
         else {
-            moveYTowardsTarget(seekerPos, targetPos);
+            moveYTowardsTarget(seekerPos, targetPos, blocked);
         }
     }
     else if (seekerPos.x != targetPos.x){
-        moveXTowardsTarget(seekerPos, targetPos);
+        moveXTowardsTarget(seekerPos, targetPos, blocked);
     }
     else if (seekerPos.y != targetPos.y) {
-        moveYTowardsTarget(seekerPos, targetPos);
+        moveYTowardsTarget(seekerPos, targetPos, blocked);
     }
 }
 
-function lShapedSeek(seeker){
+function lShapedSeek(seeker, state){
     if (seeker.target){
+        const blocked = state ? blockedByObstacles(state) : undefined;
         let seekerPos = seeker.pos;
         let targetPos = seeker.target.pos;
         if (!inVicinity(seekerPos, targetPos)){
             let xDiff = Math.abs(seekerPos.x - targetPos.x);
             let yDiff = Math.abs(seekerPos.y - targetPos.y);
             if (xDiff == 0){
-                moveYTowardsTarget(seekerPos, targetPos);
+                moveYTowardsTarget(seekerPos, targetPos, blocked);
             }
             else if (yDiff == 0){
-                moveXTowardsTarget(seekerPos, targetPos);
+                moveXTowardsTarget(seekerPos, targetPos, blocked);
             }
             else{
                 if (xDiff > yDiff){
-                    moveYTowardsTarget(seekerPos, targetPos);
+                    moveYTowardsTarget(seekerPos, targetPos, blocked);
                 }
                 else {
-                    moveXTowardsTarget(seekerPos, targetPos);
+                    moveXTowardsTarget(seekerPos, targetPos, blocked);
                 }
             }
         }
     }
 }
 
-function chaseTarget(chaser, collectionOfTargets, range){
+function chaseTarget(chaser, collectionOfTargets, range, state){
     chaser.target = findClosest(chaser, collectionOfTargets, range);
     if (chaser.target != null && !inVicinity(chaser.pos, chaser.target.pos)){
-        seekTarget(chaser);
+        seekTarget(chaser, state);
     }
 }
 

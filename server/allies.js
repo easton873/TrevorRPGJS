@@ -46,7 +46,7 @@ function createSkeleton(player, move, pos){
                 xpBusiness(ally.summoner.moves["summon skeleton"]);
             }
         });
-        chaseTarget(ally, state.enemies, state.gridsize * 2);
+        chaseTarget(ally, state.enemies, state.gridsize * 2, state);
     }
     let skeleton = createAlly(pos, "skeleton", move, "skeleton", skeletonMove, player);
     skeleton.damage = move.damage;
@@ -61,7 +61,7 @@ function createGhost(player, move, pos){
                 xpBusiness(ally.summoner.moves["summon ghost"]);
             }
         });
-        chaseTarget(ally, state.enemies, state.gridsize * 2);
+        chaseTarget(ally, state.enemies, state.gridsize * 2, state);
     }
     let ghost = createAlly(pos, "ghost", move, "ghost", ghostMove, player);
     ghost.damage = move.damage;
@@ -76,7 +76,7 @@ function createMage(player, move){
             state.projectiles.push(proj);
         }
         else{
-            chaseTarget(ally, state.enemies, state.gridsize * 2);
+            chaseTarget(ally, state.enemies, state.gridsize * 2, state);
         }
     }
         let mage = createAlly(player.pos, "mage", move, "hero", mageMove, player);
@@ -109,7 +109,7 @@ function createHealer(player, move){
             state.projectiles.push(proj);
         }
         else{
-            chaseTarget(ally, state.goodGuys, state.gridsize * 2);
+            chaseTarget(ally, state.goodGuys, state.gridsize * 2, state);
         }
     }
     let healer = createAlly(player.pos, "healer", move, "hero", healerMove, player);
