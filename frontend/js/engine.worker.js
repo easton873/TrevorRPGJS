@@ -274,8 +274,8 @@ module.exports = {
     resetPlayerlessState,
 }
 
-function moveProjectile(proj){
-    proj.moveFunc(proj);
+function moveProjectile(state, proj){
+    proj.moveFunc(proj, state); // most move functions ignore the room; the magic orb needs it to fire bolts
     proj.range -= 1;
 }
 
@@ -290,7 +290,7 @@ function moveCollectionOfProjectiles(state, collection){
     bounds = createStateBounds(state.gridsize);
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
-        moveProjectile(currProj);
+        moveProjectile(state, currProj);
         // a projectile that passes through walls is only stopped by the edge of the room
         const canMove = currProj.passesThroughWalls
             ? checkBounds(currProj.pos, bounds)
@@ -311,8 +311,8 @@ function checkProjectileCollisions(state){
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
-                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.type]){
-                    xpBusiness(proj.shooter.moves[proj.type]);
+                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.xpName || proj.type]){
+                    xpBusiness(proj.shooter.moves[proj.xpName || proj.type]);
                 }
                 proj.onCollision(proj, collidedGuy, state);
             }
@@ -698,6 +698,21 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A slow glowing orb that fires a magic bolt every time it moves, turning clockwise: up, right,
+// down, left, and around again. The orb hurts what it touches but keeps going. Both the orb and
+// its bolts can be upgraded (damage/range are the orb's, boltDamage/boltRange the bolts').
+function createMagicOrb(damage, range, boltDamage, boltRange){
+    let move = createOffensiveMove("magicorb", 5, 250, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP),
+    createUpgrade("boltDamage", 10, "linear", 2, UP),
+    createUpgrade("boltRange", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    move.boltDamage = boltDamage;
+    move.boltRange = boltRange;
+    return move;
+}
+
 // A magic bolt that flies through walls (it still stops at the edge of the room).
 function createGhostBolt(damage, range){
     return createOffensiveMove("ghostbolt", 2, 100, damage, range,
@@ -931,6 +946,7 @@ function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
         ghostbolt: createGhostBolt(1, 20),
+        magicorb: createMagicOrb(1, 10, 1, 6),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
@@ -978,6 +994,47 @@ module.exports = {
     createProjectile,
     createExplosion,
     directionlessShot,
+}
+
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
+// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
+
+function moveOrb(proj, state){
+    proj.ticks += 1;
+    if (proj.ticks % 2 == 0){
+        proj.range += 1;
+        return;
+    }
+    moveStraight(proj);
+    proj.hit = [];
+    fireOrbBolt(proj, state);
+}
+
+function fireOrbBolt(orb, state){
+    const direction = ORB_SHOT_DIRECTIONS[orb.shots % ORB_SHOT_DIRECTIONS.length];
+    orb.shots += 1;
+    let bolt = normalProj(orb.shooter, createPos(orb.pos.x, orb.pos.y, direction), orb.targetTeam,
+        "magicbolt", moveStraight, checkSingleCollision, singleOnCollision);
+    bolt.damage = orb.boltDamage;
+    bolt.range = orb.boltRange;
+    bolt.numUses = 1;
+    bolt.xpName = "magicorb"; // its hits level up the orb spell, not magic bolt
+    state.projectiles.push(bolt);
+}
+
+// The orb hurts each enemy once per tile and is never used up.
+function checkOrbCollision(proj, enemy, state){
+    if (proj.hit.includes(enemy)){
+        return null;
+    }
+    return checkSingleCollision(proj, enemy, state);
+}
+
+function orbOnCollision(proj, enemy, state){
+    proj.hit.push(enemy);
+    valifyHealth(enemy);
+    enemy.takeDamage(enemy, proj.damage);
 }
 
 function returnTargetsProxy(state, proj){
@@ -1077,6 +1134,14 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "magicorb":
+            let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkOrbCollision, orbOnCollision);
+            orb.ticks = 0;          // frames since it was cast; it moves on every other one
+            orb.shots = 0;          // bolts fired so far, which picks the next direction
+            orb.hit = [];           // what it has already hurt on the tile it is on
+            orb.boltDamage = move.boltDamage;
+            orb.boltRange = move.boltRange;
+            return orb;
         case "ghostbolt":
             let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
             ghostbolt.passesThroughWalls = true;
@@ -3858,7 +3923,7 @@ const MAX_NAME_LENGTH = 20;
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const MAX_MOVES = 30;
+const MAX_MOVES = 50;
 const MAX_NUMBER = 1e12;
 
 // Player fields a client may change when it leaves an NPC (trainer, banker, nurse...).

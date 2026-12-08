@@ -14,6 +14,47 @@ module.exports = {
     directionlessShot,
 }
 
+// Magic orb. It rests every other frame (range is handed back so only moves use it up), and each
+// time it moves it fires a bolt, turning clockwise: up first, then right, down and left.
+const ORB_SHOT_DIRECTIONS = [UP, RIGHT, DOWN, LEFT];
+
+function moveOrb(proj, state){
+    proj.ticks += 1;
+    if (proj.ticks % 2 == 0){
+        proj.range += 1;
+        return;
+    }
+    moveStraight(proj);
+    proj.hit = [];
+    fireOrbBolt(proj, state);
+}
+
+function fireOrbBolt(orb, state){
+    const direction = ORB_SHOT_DIRECTIONS[orb.shots % ORB_SHOT_DIRECTIONS.length];
+    orb.shots += 1;
+    let bolt = normalProj(orb.shooter, createPos(orb.pos.x, orb.pos.y, direction), orb.targetTeam,
+        "magicbolt", moveStraight, checkSingleCollision, singleOnCollision);
+    bolt.damage = orb.boltDamage;
+    bolt.range = orb.boltRange;
+    bolt.numUses = 1;
+    bolt.xpName = "magicorb"; // its hits level up the orb spell, not magic bolt
+    state.projectiles.push(bolt);
+}
+
+// The orb hurts each enemy once per tile and is never used up.
+function checkOrbCollision(proj, enemy, state){
+    if (proj.hit.includes(enemy)){
+        return null;
+    }
+    return checkSingleCollision(proj, enemy, state);
+}
+
+function orbOnCollision(proj, enemy, state){
+    proj.hit.push(enemy);
+    valifyHealth(enemy);
+    enemy.takeDamage(enemy, proj.damage);
+}
+
 function returnTargetsProxy(state, proj){
     return returnTargets(state, proj.targetTeam);
 }
@@ -111,6 +152,14 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "magicorb":
+            let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkOrbCollision, orbOnCollision);
+            orb.ticks = 0;          // frames since it was cast; it moves on every other one
+            orb.shots = 0;          // bolts fired so far, which picks the next direction
+            orb.hit = [];           // what it has already hurt on the tile it is on
+            orb.boltDamage = move.boltDamage;
+            orb.boltRange = move.boltRange;
+            return orb;
         case "ghostbolt":
             let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
             ghostbolt.passesThroughWalls = true;

@@ -20,7 +20,7 @@ const MAX_NAME_LENGTH = 20;
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const MAX_MOVES = 30;
+const MAX_MOVES = 50;
 const MAX_NUMBER = 1e12;
 
 // Player fields a client may change when it leaves an NPC (trainer, banker, nurse...).

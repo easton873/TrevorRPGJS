@@ -63,7 +63,7 @@ function createMoveCard(move) {
         });
         rows.push({ upgrade, current, button });
         list.append(el('li', { class: 'shop-row' }, [
-            el('span', { class: 'shop-row__name', text: upgrade.attribute.toUpperCase() }),
+            el('span', { class: 'shop-row__name', text: upgrade.attribute.replace(/([A-Z])/g, ' $1').toUpperCase() }),
             current,
             button,
         ]));
