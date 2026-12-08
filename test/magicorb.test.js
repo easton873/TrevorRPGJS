@@ -65,16 +65,18 @@ describe('magic orb', () => {
         assert.strictEqual(bolt.pos.y, y0 - 2);
     });
 
-    it('damages an enemy it touches, once, and keeps going', () => {
+    it('damages an enemy it touches twice, like an area spell, and keeps going', () => {
         const dummy = createDummy(6, 10);
         dummy.hp = dummy.totalHp = 100;
         room.enemies = [dummy];
         cast();
-        w.tick(5);                      // the orb arrives on the dummy's tile (x=6)
+        w.tick(5);                      // the orb arrives on the dummy's tile (x=6): first hit
         assert.strictEqual(dummy.hp, 95);
-        w.tick(1);                      // resting on the same tile must not hit it again
-        assert.strictEqual(dummy.hp, 95);
-        w.tick(2);                      // and it moves on instead of despawning
+        w.tick(1);                      // second hit, on the check before it would move
+        assert.strictEqual(dummy.hp, 90);
+        w.tick(1);                      // resting on the same tile must not keep hitting it
+        assert.strictEqual(dummy.hp, 90);
+        w.tick(1);                      // and it moves on instead of despawning
         assert.strictEqual(orbs().length, 1);
         assert.strictEqual(orbs()[0].pos.x, 7);
     });

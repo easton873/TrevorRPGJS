@@ -41,9 +41,12 @@ function fireOrbBolt(orb, state){
     state.projectiles.push(bolt);
 }
 
-// The orb hurts each enemy once per tile and is never used up.
+// The orb is never used up. Like the area spells (collisions are checked twice a frame), it
+// hurts an enemy twice for each tile it lands on, however long it rests there.
+const ORB_HITS_PER_TILE = 2;
+
 function checkOrbCollision(proj, enemy, state){
-    if (proj.hit.includes(enemy)){
+    if (proj.hit.filter((guy) => guy === enemy).length >= ORB_HITS_PER_TILE){
         return null;
     }
     return checkSingleCollision(proj, enemy, state);
@@ -156,7 +159,7 @@ function createProjectile(state, player, targets, startPos){
             let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkOrbCollision, orbOnCollision);
             orb.ticks = 0;          // frames since it was cast; it moves on every other one
             orb.shots = 0;          // bolts fired so far, which picks the next direction
-            orb.hit = [];           // what it has already hurt on the tile it is on
+            orb.hit = [];           // each hit on the tile it is on, so an enemy isn't hit more than twice
             orb.boltDamage = move.boltDamage;
             orb.boltRange = move.boltRange;
             return orb;
