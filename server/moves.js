@@ -357,7 +357,7 @@ function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
         ghostbolt: createGhostBolt(1, 20),
-        magicorb: createMagicOrb(1, 10, 1, 6),
+        magicorb: createMagicOrb(2, 10, 1, 6),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
