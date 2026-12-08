@@ -335,6 +335,9 @@ function resetState(state){
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
+    if (state.spawner){
+        state.spawner.ticks = 0;
+    }
 }
 
 // Reset the room only if every player has left it.
@@ -2563,7 +2566,7 @@ const { createProjectile, createExplosion, directionlessShot } = require('./proj
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
-const { addObstacle, createCorpse } = require('./obstacles.js');
+const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
 module.exports = {
@@ -2574,6 +2577,7 @@ module.exports = {
     createFreezer,
     createFireballGuy,
     createBoss,
+    createSpawner,
 }
 
 function createEnemy(pos, hp, damage, color, speed, moveFunc, gold){
@@ -2680,6 +2684,49 @@ function spawnRandomEnemy(){
         createKamakaze, createStagnentShooter, createChasingShooter,
         createFreezer, createFireballGuy];
     return enemies[Math.floor(Math.random() * enemies.length)];
+}
+
+// Config for a room that keeps producing enemies while players are in it:
+// one new enemy every `interval` ticks, never more than `max` alive at once.
+function createSpawner(interval, max){
+    return {interval: interval, max: max, ticks: 0};
+}
+
+const MIN_SPAWN_DISTANCE = 6;
+const SPAWN_ATTEMPTS = 20;
+
+function validSpawnPos(state, pos){
+    if (lookUpObstacle(pos, state.obstacles)){
+        return false;
+    }
+    for (const key in state.players){
+        if (getDistance(pos, state.players[key].pos) < MIN_SPAWN_DISTANCE){
+            return false;
+        }
+    }
+    return !state.enemies.some((enemy) => enemy.pos && enemy.pos.x == pos.x && enemy.pos.y == pos.y);
+}
+
+function spawnEnemies(state){
+    const spawner = state.spawner;
+    if (!spawner){
+        return;
+    }
+    if (++spawner.ticks < spawner.interval){
+        return;
+    }
+    spawner.ticks = 0;
+    if (state.enemies.length >= spawner.max){
+        return;
+    }
+    for (let i = 0; i < SPAWN_ATTEMPTS; ++i){
+        const pos = createPos(Math.floor(Math.random() * state.gridsize),
+            Math.floor(Math.random() * state.gridsize));
+        if (validSpawnPos(state, pos)){
+            state.enemies.push(spawnRandomEnemy()(pos.x, pos.y));
+            return;
+        }
+    }
 }
 
 function inRange(area, gridsize){
@@ -2838,7 +2885,7 @@ function checkEnemies(state){
 
 function handleEnemies(state){
     checkEnemies(state);
-    //spawnEnemies(state);
+    spawnEnemies(state);
     doEnemyActions(state);
 }
 }},
@@ -3382,7 +3429,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
 
@@ -3473,6 +3520,13 @@ function initArmyPlace(){
     return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
 }
 
+// Enemies keep arriving for as long as anyone is in the room.
+function initEndlessPlace(){
+    let place = createBattlePlace(20, emptyList, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    place.spawner = createSpawner(15, 25);
+    return place;
+}
+
 function initBossTest(){
     let gridsize = 30;
     let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
@@ -3487,6 +3541,7 @@ const firstPlace = initFirstPlace();
 const fireballHole = initFireballHole();
 const armyPlace = initArmyPlace();
 const bossPlace = initBossTest();
+const endlessPlace = initEndlessPlace();
 
 function initStates(){
     const states =  [
@@ -3494,7 +3549,8 @@ function initStates(){
         firstPlace,
         fireballHole,
         armyPlace,
-        bossPlace
+        bossPlace,
+        endlessPlace
     ];
     setupDoors(states);
     return states
@@ -3504,11 +3560,13 @@ function setupDoors(states){
     homePlace.friends.push(createTopDoor(states, homePlace.gridsize, firstPlace));
     firstPlace.friends.push(createBottomDoor(states, firstPlace.gridsize, homePlace),
      createTopDoor(states, firstPlace.gridsize, fireballHole, 2),
-     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0));
+     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0),
+     createRightDoor(states, firstPlace.gridsize, endlessPlace, 0));
     fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace),
      createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
     armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
     bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
+    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, firstPlace, 0));
 }
 
 const states = initStates();
