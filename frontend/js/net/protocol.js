@@ -5,7 +5,7 @@ export const MAX_GUESTS = 7;
 
 // Messages are JSON text: { e: eventName, a: [args...] }
 // Only these events are accepted, in each direction.
-export const GUEST_EVENTS = new Set(['joinGame', 'keydown', 'upgrade', 'death', 'static']);
+export const GUEST_EVENTS = new Set(['joinGame', 'keydown', 'upgrade', 'hotbar', 'death', 'static']);
 export const HOST_EVENTS = new Set(['init', 'changeRoom', 'gameState', 'gameOver', 'npcTransaction', 'changeMove', 'staticData', 'full']);
 
 export const MAX_GUEST_MESSAGE_CHARS = 200_000;

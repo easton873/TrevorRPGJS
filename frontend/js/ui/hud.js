@@ -1,4 +1,5 @@
 import { byId, el, setMeter } from './dom.js';
+import { keyLabel } from './hotbar.js';
 
 const playerInfo = byId('playerInfo');
 const levelBar = byId('levelBar');
@@ -49,28 +50,32 @@ function createMoveRow() {
     return { root, name, meta, meter };
 }
 
+// Only equipped spells are listed, in hot key order (1-9, then 0).
 export function renderMoves(player) {
-    const keys = Object.keys(player.moves);
+    const slots = [];
+    (player.hotbar || []).forEach((name, slot) => {
+        if (name && player.moves[name]) slots.push({ name, slot });
+    });
 
-    for (const [key, row] of moveRows) {
-        if (!keys.includes(key)) {
+    for (const [name, row] of moveRows) {
+        if (!slots.some((entry) => entry.name === name)) {
             row.root.remove();
-            moveRows.delete(key);
+            moveRows.delete(name);
         }
     }
 
-    keys.forEach((key, index) => {
-        const move = player.moves[key];
-        let row = moveRows.get(key);
+    slots.forEach(({ name, slot }, index) => {
+        const move = player.moves[name];
+        let row = moveRows.get(name);
         if (!row) {
             row = createMoveRow();
-            moveRows.set(key, row);
+            moveRows.set(name, row);
         }
         if (moveView.children[index] !== row.root) {
             moveView.insertBefore(row.root, moveView.children[index] || null);
         }
         row.root.classList.toggle('is-current', move.name == player.currentMove);
-        row.name.textContent = (index + 1) + ": " + move.name;
+        row.name.textContent = keyLabel(slot) + ": " + move.name;
         row.meta.textContent = "Lv " + move.level + " · " + move.skillPoints + " SP";
         setMeter(row.meter, move.xp - move.last, move.nextLevel - move.last, move.xp + "/" + move.nextLevel);
     });

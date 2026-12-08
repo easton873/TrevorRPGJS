@@ -1,5 +1,5 @@
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
-const { len, getDirStr } = require("./utils");
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
+const { getDirStr } = require("./utils");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
@@ -30,6 +30,12 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.npc = null;
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;
+    // player.moves is every spell the player owns; the hotbar is the (at most 10)
+    // spells equipped to hot keys 1-9 and 0, by name, with null for an empty slot.
+    player.hotbar = [];
+    for (let i = 0; i < HOTBAR_SIZE; ++i){
+        player.hotbar.push(Object.keys(moves)[i] || null);
+    }
     return player;
 }
 
@@ -98,44 +104,25 @@ function shootProjectile(state, playerId){
     }
 }
 
+// Next equipped spell after the current one, wrapping around.
 function cycleMove(state, id){
     let currentPlayer = state.players[id];
-    let found = false;
-    let firstMove = null;
-    let newMove = null;
-    for (var key in currentPlayer.moves){
-        let move = currentPlayer.moves[key];
-        if (!firstMove){
-            firstMove = move.name;
-        }
-        if (found){
-            newMove = move.name; 
-            break;
-        }
-        if (move.name == currentPlayer.currentMove){
-            found = true;
-        }
+    const equipped = currentPlayer.hotbar.filter((name) => name !== null);
+    if (equipped.length == 0){
+        return currentPlayer.currentMove;
     }
-    if (newMove) {
-        currentPlayer.currentMove = newMove;
-    }
-    else {
-        currentPlayer.currentMove = firstMove;
-    }
+    const next = equipped.indexOf(currentPlayer.currentMove) + 1;
+    currentPlayer.currentMove = equipped[next % equipped.length];
     return currentPlayer.currentMove;
 }
 
 function changeMove(state, id, key){
     let currentPlayer = state.players[id];
-    let index;
-    if (key > 0){
-        index = key - 1;
-    }
-    else if (key == 0){
-        index = 9;
-    }
-    if (index >= 0 && index < len(currentPlayer.moves)){
-        currentPlayer.currentMove = Object.keys(currentPlayer.moves)[index];
+    // keys 1-9 are slots 0-8 and key 0 is slot 9
+    const slot = key == 0 ? HOTBAR_SIZE - 1 : key - 1;
+    const name = currentPlayer.hotbar[slot];
+    if (name && currentPlayer.moves[name]){
+        currentPlayer.currentMove = name;
     }
     return currentPlayer.currentMove;
 }

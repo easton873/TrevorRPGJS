@@ -128,13 +128,46 @@
 
 /* ---------- NPC screens ---------- */
 .npc {
-  width: min(100%, 520px);
+  width: min(100%, 700px);
   max-height: 100%;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 24px;
   overflow-y: auto;
 }
-.npc--wide { width: min(100%, 820px); }
+.npc--wide { width: min(100%, 980px); }
+.npc__body { display: flex; flex-direction: column; min-width: 0; }
+/* Who you are talking to: their picture and name, down the left side. */
+.npc__portrait {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  align-self: start;
+  gap: 12px;
+  padding-top: 4px;
+}
+.npc__portrait img {
+  width: 128px;
+  height: 128px;
+  image-rendering: pixelated;
+  background: var(--bg-inset);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px;
+}
+.npc__name {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--gold-bright);
+  text-shadow: 0 0 18px rgba(217, 164, 65, .35);
+}
+@media (max-width: 620px) {
+  .npc { grid-template-columns: 1fr; gap: 12px; }
+  .npc__portrait { flex-direction: row; justify-content: center; align-self: auto; }
+  .npc__portrait img { width: 64px; height: 64px; }
+  .shop-row { flex-wrap: wrap; gap: 8px 14px; }
+}
 .npc__footer {
   display: flex;
   align-items: center;
@@ -200,3 +233,44 @@
 .notice-card { display: flex; flex-direction: column; align-items: center; gap: 20px; text-align: center; }
 .notice-title { font-size: clamp(2rem, 7vw, 4rem); letter-spacing: .1em; text-transform: uppercase; color: var(--gold-bright); }
 .notice-text { margin: 0; max-width: 36ch; color: var(--text-dim); }
+
+/* ---------- Spell inventory ---------- */
+.inventory__heading {
+  margin: 14px 0 8px;
+  font-family: var(--font-display);
+  font-size: .95rem;
+  color: var(--gold-bright);
+}
+.inventory__hint { margin: 8px 0 0; min-height: 1.3em; font-size: .85rem; color: var(--text-dim); }
+.hotkeys {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}
+.hotkey {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 4px;
+  background: var(--bg-inset);
+  border: 1px dashed var(--border-dim);
+  border-radius: var(--radius);
+  color: var(--text-faint);
+  font: inherit;
+  cursor: pointer;
+}
+.hotkey:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.hotkey.is-filled { border-style: solid; border-color: var(--border); color: var(--text); }
+.hotkey.is-selected { border-color: var(--gold-bright); background: var(--bg-raised); }
+.hotkey__key { font-family: var(--font-display); font-weight: 700; color: var(--gold); }
+.hotkey__name { font-size: .8rem; text-align: center; overflow-wrap: anywhere; }
+@media (max-width: 520px) { .hotkeys { grid-template-columns: repeat(2, 1fr); } }
+
+.teacher-menu { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; padding: 20px 0 8px; }
+.npc__actions { display: flex; gap: 10px; }
+#inventoryClearBtn { margin-top: 10px; }

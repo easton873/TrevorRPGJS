@@ -39,4 +39,7 @@ export const KEY = {
     TRAVEL: 84,      // t
 };
 
+// How many spells can be equipped at once, on keys 1-9 and 0 (must match server/constants.js)
+export const HOTBAR_SIZE = 10;
+
 export const RESPAWN_SECONDS = 9;

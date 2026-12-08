@@ -119,6 +119,7 @@ function makePaintablePlayers(players){
             counter: currPlayer.counter,
             color: currPlayer.color,
             moves: makePaintableMoves(currPlayer.moves),
+            hotbar: currPlayer.hotbar,
             currentMove: currPlayer.currentMove,
             door: currPlayer.door,
             npc: withoutMoves(currPlayer.npc),

@@ -66,7 +66,7 @@ const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, applyUpgrade } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -153,6 +153,21 @@ function createEngine() {
             applyUpgrade(currPlayer, player, teacherCatalog(game));
         }
 
+        // The player rearranged which spells are on their hot keys (inventory menu).
+        function handleHotbar(hotbar){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined) return;
+            const player = game.states[roomName].players[clientId];
+            if (!player) return;
+            const valid = validateHotbar(hotbar, player);
+            if (valid === null) return;
+            player.hotbar = valid;
+            // the spell in hand has to stay one of the equipped ones
+            if (!valid.includes(player.currentMove)){
+                player.currentMove = valid.find((name) => name !== null);
+            }
+        }
+
         function playerDeath(destination){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
@@ -194,6 +209,7 @@ function createEngine() {
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
             ['upgrade', handleUpgrade],
+            ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],
         ]);
@@ -507,6 +523,8 @@ function handleAllies(state){
 const FRAME_RATE = 10;
 const GRID_SIZE = 30;
 const BOARD_LIMIT = 600;
+// How many spells a player can have equipped at once (hot keys 1-9 and 0).
+const HOTBAR_SIZE = 10;
 
 const UP = 1;
 const RIGHT = 2;
@@ -542,6 +560,7 @@ module.exports = {
     DOWN,
     RIGHT,
     BOARD_LIMIT,
+    HOTBAR_SIZE,
     SAFE_PLACE,
     BATTLE_PLACE,
     GOOD,
@@ -3190,8 +3209,8 @@ function handleFriends(state){
 }
 }},
 "server/player.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./algorithm/move.js":"server/algorithm/move.js","./entity.js":"server/entity.js","./animation.js":"server/animation.js"}, fn: function (module, exports, require) {
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
-const { len, getDirStr } = require("./utils");
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
+const { getDirStr } = require("./utils");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
@@ -3222,6 +3241,12 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.npc = null;
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;
+    // player.moves is every spell the player owns; the hotbar is the (at most 10)
+    // spells equipped to hot keys 1-9 and 0, by name, with null for an empty slot.
+    player.hotbar = [];
+    for (let i = 0; i < HOTBAR_SIZE; ++i){
+        player.hotbar.push(Object.keys(moves)[i] || null);
+    }
     return player;
 }
 
@@ -3290,44 +3315,25 @@ function shootProjectile(state, playerId){
     }
 }
 
+// Next equipped spell after the current one, wrapping around.
 function cycleMove(state, id){
     let currentPlayer = state.players[id];
-    let found = false;
-    let firstMove = null;
-    let newMove = null;
-    for (var key in currentPlayer.moves){
-        let move = currentPlayer.moves[key];
-        if (!firstMove){
-            firstMove = move.name;
-        }
-        if (found){
-            newMove = move.name; 
-            break;
-        }
-        if (move.name == currentPlayer.currentMove){
-            found = true;
-        }
+    const equipped = currentPlayer.hotbar.filter((name) => name !== null);
+    if (equipped.length == 0){
+        return currentPlayer.currentMove;
     }
-    if (newMove) {
-        currentPlayer.currentMove = newMove;
-    }
-    else {
-        currentPlayer.currentMove = firstMove;
-    }
+    const next = equipped.indexOf(currentPlayer.currentMove) + 1;
+    currentPlayer.currentMove = equipped[next % equipped.length];
     return currentPlayer.currentMove;
 }
 
 function changeMove(state, id, key){
     let currentPlayer = state.players[id];
-    let index;
-    if (key > 0){
-        index = key - 1;
-    }
-    else if (key == 0){
-        index = 9;
-    }
-    if (index >= 0 && index < len(currentPlayer.moves)){
-        currentPlayer.currentMove = Object.keys(currentPlayer.moves)[index];
+    // keys 1-9 are slots 0-8 and key 0 is slot 9
+    const slot = key == 0 ? HOTBAR_SIZE - 1 : key - 1;
+    const name = currentPlayer.hotbar[slot];
+    if (name && currentPlayer.moves[name]){
+        currentPlayer.currentMove = name;
     }
     return currentPlayer.currentMove;
 }
@@ -3706,6 +3712,7 @@ function makePaintablePlayers(players){
             counter: currPlayer.counter,
             color: currPlayer.color,
             moves: makePaintableMoves(currPlayer.moves),
+            hotbar: currPlayer.hotbar,
             currentMove: currPlayer.currentMove,
             door: currPlayer.door,
             npc: withoutMoves(currPlayer.npc),
@@ -3788,13 +3795,14 @@ function createStaticRoutes(game){
 // guest's browser (or a socket.io client) may send anything at all, so the
 // engine only ever uses what comes out of these functions.
 
-const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS } = require('./constants.js');
+const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, HOTBAR_SIZE } = require('./constants.js');
 
 module.exports = {
     createRateLimiter,
     validateJoin,
     validateKeyCode,
     validateDeathDestination,
+    validateHotbar,
     applyUpgrade,
 };
 
@@ -3865,6 +3873,31 @@ function validateDeathDestination(destination, roomCount) {
 }
 
 /**
+ * Returns the hotbar a client asked for, or null if it isn't valid: exactly
+ * HOTBAR_SIZE slots, each empty (null) or the name of a spell the player owns,
+ * no spell twice, and at least one spell equipped.
+ */
+function validateHotbar(incoming, player) {
+    if (!Array.isArray(incoming) || incoming.length !== HOTBAR_SIZE) return null;
+    const seen = new Set();
+    for (const name of incoming) {
+        if (name === null) continue;
+        if (typeof name !== "string" || RESERVED_KEYS.has(name) || seen.has(name)) return null;
+        if (!Object.prototype.hasOwnProperty.call(player.moves, name)) return null;
+        seen.add(name);
+    }
+    return seen.size > 0 ? incoming.slice() : null;
+}
+
+// A newly bought spell takes the first empty hot key. With all of them taken it
+// stays in the inventory until the player rearranges their spells.
+function equipIfRoom(player, name) {
+    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
+    const slot = player.hotbar.indexOf(null);
+    if (slot >= 0) player.hotbar[slot] = name;
+}
+
+/**
  * Applies what a client sends when it leaves an NPC to the real player.
  * Only whitelisted numeric fields are copied, and moves are merged rather than
  * replaced: new moves must come from a teacher's catalog (we copy the server's
@@ -3899,6 +3932,7 @@ function mergeMoves(player, incomingMoves, catalog) {
             const forSale = Object.prototype.hasOwnProperty.call(catalog, name) ? catalog[name] : null;
             if (forSale) {
                 player.moves[name] = JSON.parse(JSON.stringify(forSale));
+                equipIfRoom(player, name);
             }
             continue;
         }

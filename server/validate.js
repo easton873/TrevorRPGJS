@@ -2,13 +2,14 @@
 // guest's browser (or a socket.io client) may send anything at all, so the
 // engine only ever uses what comes out of these functions.
 
-const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS } = require('./constants.js');
+const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, HOTBAR_SIZE } = require('./constants.js');
 
 module.exports = {
     createRateLimiter,
     validateJoin,
     validateKeyCode,
     validateDeathDestination,
+    validateHotbar,
     applyUpgrade,
 };
 
@@ -79,6 +80,31 @@ function validateDeathDestination(destination, roomCount) {
 }
 
 /**
+ * Returns the hotbar a client asked for, or null if it isn't valid: exactly
+ * HOTBAR_SIZE slots, each empty (null) or the name of a spell the player owns,
+ * no spell twice, and at least one spell equipped.
+ */
+function validateHotbar(incoming, player) {
+    if (!Array.isArray(incoming) || incoming.length !== HOTBAR_SIZE) return null;
+    const seen = new Set();
+    for (const name of incoming) {
+        if (name === null) continue;
+        if (typeof name !== "string" || RESERVED_KEYS.has(name) || seen.has(name)) return null;
+        if (!Object.prototype.hasOwnProperty.call(player.moves, name)) return null;
+        seen.add(name);
+    }
+    return seen.size > 0 ? incoming.slice() : null;
+}
+
+// A newly bought spell takes the first empty hot key. With all of them taken it
+// stays in the inventory until the player rearranges their spells.
+function equipIfRoom(player, name) {
+    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
+    const slot = player.hotbar.indexOf(null);
+    if (slot >= 0) player.hotbar[slot] = name;
+}
+
+/**
  * Applies what a client sends when it leaves an NPC to the real player.
  * Only whitelisted numeric fields are copied, and moves are merged rather than
  * replaced: new moves must come from a teacher's catalog (we copy the server's
@@ -113,6 +139,7 @@ function mergeMoves(player, incomingMoves, catalog) {
             const forSale = Object.prototype.hasOwnProperty.call(catalog, name) ? catalog[name] : null;
             if (forSale) {
                 player.moves[name] = JSON.parse(JSON.stringify(forSale));
+                equipIfRoom(player, name);
             }
             continue;
         }

@@ -12,7 +12,7 @@ const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, applyUpgrade } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -99,6 +99,21 @@ function createEngine() {
             applyUpgrade(currPlayer, player, teacherCatalog(game));
         }
 
+        // The player rearranged which spells are on their hot keys (inventory menu).
+        function handleHotbar(hotbar){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined) return;
+            const player = game.states[roomName].players[clientId];
+            if (!player) return;
+            const valid = validateHotbar(hotbar, player);
+            if (valid === null) return;
+            player.hotbar = valid;
+            // the spell in hand has to stay one of the equipped ones
+            if (!valid.includes(player.currentMove)){
+                player.currentMove = valid.find((name) => name !== null);
+            }
+        }
+
         function playerDeath(destination){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
@@ -140,6 +155,7 @@ function createEngine() {
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
             ['upgrade', handleUpgrade],
+            ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],
         ]);
