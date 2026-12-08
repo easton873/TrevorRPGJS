@@ -13,6 +13,7 @@ const { xpBusiness } = require('./moves.js');
 module.exports = {
     gameLoop,
     resetState,
+    resetPlayerlessState,
 }
 
 function moveProjectile(proj){
@@ -87,10 +88,16 @@ function gameLoop(states) {
     });
 }
 
-// Reset a room's enemies, allies and obstacles, but only once every player has left it.
+// Unconditionally reset a room's enemies, allies and obstacles.
 function resetState(state){
-    if (len(state.players) > 0) return;
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
+}
+
+// Reset the room only if every player has left it.
+function resetPlayerlessState(state){
+    if (len(state.players) == 0){
+        resetState(state);
+    }
 }
