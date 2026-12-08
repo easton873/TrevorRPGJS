@@ -51,7 +51,7 @@ onmessage = function (e) {
 setInterval(engine.tick, 1000 / FRAME_RATE);
 
 }},
-"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./utils.js":"server/utils.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
+"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
 // The game engine, independent of how clients are connected.
 //
 // Transports (socket.io in server.js, a Web Worker in the browser) call
@@ -62,7 +62,6 @@ setInterval(engine.tick, 1000 / FRAME_RATE);
 
 const {gameLoop, resetState} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {len} = require('./utils.js');
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
@@ -129,10 +128,7 @@ function createEngine() {
                         game.clientRooms[clientId] = newRoomIndex;
                         currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
                         delete currState.players[clientId];
-                        // reset enemies when all players have left
-                        if (len(currState.players) == 0){
-                            resetState(currState);
-                        }
+                        resetState(currState);
                         currentPlayer.door = null;
                         send('changeRoom', gamePaint(game));
                     }
@@ -181,10 +177,7 @@ function createEngine() {
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
-                // reset enemies only when all players have left
-                if (len(currState.players) == 0){
-                    resetState(currState);
-                }
+                resetState(currState);
                 send('changeRoom', gamePaint(game));
             }
         }
@@ -223,9 +216,7 @@ function createEngine() {
                 if (roomName || roomName == 0){
                     let state = game.states[roomName];
                     delete state.players[clientId];
-                    if (len(state.players) == 0){
-                        resetState(state);
-                    }
+                    resetState(state);
                 }
                 delete game.clientRooms[clientId];
                 joined.delete(clientId);
@@ -338,7 +329,9 @@ function gameLoop(states) {
     });
 }
 
+// Reset a room's enemies, allies and obstacles, but only once every player has left it.
 function resetState(state){
+    if (len(state.players) > 0) return;
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();

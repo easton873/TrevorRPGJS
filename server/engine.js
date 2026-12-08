@@ -8,7 +8,6 @@
 
 const {gameLoop, resetState} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {len} = require('./utils.js');
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
@@ -75,10 +74,7 @@ function createEngine() {
                         game.clientRooms[clientId] = newRoomIndex;
                         currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
                         delete currState.players[clientId];
-                        // reset enemies when all players have left
-                        if (len(currState.players) == 0){
-                            resetState(currState);
-                        }
+                        resetState(currState);
                         currentPlayer.door = null;
                         send('changeRoom', gamePaint(game));
                     }
@@ -127,10 +123,7 @@ function createEngine() {
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
-                // reset enemies only when all players have left
-                if (len(currState.players) == 0){
-                    resetState(currState);
-                }
+                resetState(currState);
                 send('changeRoom', gamePaint(game));
             }
         }
@@ -169,9 +162,7 @@ function createEngine() {
                 if (roomName || roomName == 0){
                     let state = game.states[roomName];
                     delete state.players[clientId];
-                    if (len(state.players) == 0){
-                        resetState(state);
-                    }
+                    resetState(state);
                 }
                 delete game.clientRooms[clientId];
                 joined.delete(clientId);

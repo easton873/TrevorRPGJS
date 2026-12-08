@@ -87,7 +87,9 @@ function gameLoop(states) {
     });
 }
 
+// Reset a room's enemies, allies and obstacles, but only once every player has left it.
 function resetState(state){
+    if (len(state.players) > 0) return;
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
