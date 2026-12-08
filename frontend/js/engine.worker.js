@@ -263,7 +263,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
 const { handleObstacles } = require('./obstacles.js');
 const { handleEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -291,8 +291,11 @@ function moveCollectionOfProjectiles(state, collection){
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
         moveProjectile(currProj);
-        if (checkProjFinished(state, currProj) || 
-        !checkMove(currProj.pos, bounds, state.obstacles)){
+        // a projectile that passes through walls is only stopped by the edge of the room
+        const canMove = currProj.passesThroughWalls
+            ? checkBounds(currProj.pos, bounds)
+            : checkMove(currProj.pos, bounds, state.obstacles);
+        if (checkProjFinished(state, currProj) || !canMove){
             collection.splice(i, 1);
             --i;
         }
@@ -410,7 +413,7 @@ function createSkeleton(player, move, pos){
                 xpBusiness(ally.summoner.moves["summon skeleton"]);
             }
         });
-        chaseTarget(ally, state.enemies, state.gridsize * 2);
+        chaseTarget(ally, state.enemies, state.gridsize * 2, state);
     }
     let skeleton = createAlly(pos, "skeleton", move, "skeleton", skeletonMove, player);
     skeleton.damage = move.damage;
@@ -425,9 +428,10 @@ function createGhost(player, move, pos){
                 xpBusiness(ally.summoner.moves["summon ghost"]);
             }
         });
-        chaseTarget(ally, state.enemies, state.gridsize * 2);
+        chaseTarget(ally, state.enemies, state.gridsize * 2, state);
     }
     let ghost = createAlly(pos, "ghost", move, "ghost", ghostMove, player);
+    ghost.passesThroughWalls = true;
     ghost.damage = move.damage;
     return ghost;
 }
@@ -440,7 +444,7 @@ function createMage(player, move){
             state.projectiles.push(proj);
         }
         else{
-            chaseTarget(ally, state.enemies, state.gridsize * 2);
+            chaseTarget(ally, state.enemies, state.gridsize * 2, state);
         }
     }
         let mage = createAlly(player.pos, "mage", move, "hero", mageMove, player);
@@ -473,7 +477,7 @@ function createHealer(player, move){
             state.projectiles.push(proj);
         }
         else{
-            chaseTarget(ally, state.goodGuys, state.gridsize * 2);
+            chaseTarget(ally, state.goodGuys, state.gridsize * 2, state);
         }
     }
     let healer = createAlly(player.pos, "healer", move, "hero", healerMove, player);
@@ -694,6 +698,13 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A magic bolt that flies through walls (it still stops at the edge of the room).
+function createGhostBolt(damage, range){
+    return createOffensiveMove("ghostbolt", 2, 100, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP)]);
+}
+
 function createFireball(damage, range){
     return createOffensiveMove("fireball", FIRE_BALL_COST, 65, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
@@ -828,6 +839,14 @@ function createSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// A seeker that flies through walls (it still stops at the edge of the room).
+function createGhostSeeker(damage, range){
+    return createOffensiveMove("ghostseeker", SEEKER_COST + 1, 200, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "exponential", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+}
+
 function createInvincible(range, duration){
     // needs to call createMove()
     return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
@@ -911,6 +930,7 @@ function createArmageddon(damage){
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
+        ghostbolt: createGhostBolt(1, 20),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
@@ -927,6 +947,7 @@ function createAll(){
         healwave: createHealwave(-5, 4),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
+        ghostseeker: createGhostSeeker(1, 14),
         //invincible: createInvincible(15, 30),
         //regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
@@ -1056,6 +1077,10 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "ghostbolt":
+            let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+            ghostbolt.passesThroughWalls = true;
+            return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
         case "shadowball":
@@ -1081,6 +1106,11 @@ function createProjectile(state, player, targets, startPos){
         case "seeker":
             return targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
             findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+        case "ghostseeker":
+            let ghostseeker = targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
+            findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+            ghostseeker.passesThroughWalls = true;
+            return ghostseeker;
         case "invincible":
             let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
             invincible.duration = move.duration;
@@ -1388,6 +1418,7 @@ module.exports = {
     inFront,
     createStateBounds,
     checkMove,
+    checkBounds,
     oppositeDirection,
     readyToMove,
     move,
@@ -1402,6 +1433,7 @@ module.exports = {
     chainMove,
     moveXTowardsTarget,
     moveYTowardsTarget,
+    blockedByObstacles,
     seekerSeekTarget,
     seekTarget,
     lShapedSeek,
@@ -1531,26 +1563,36 @@ function inFront(pos, direction){
     }
 }
 
-function moveXTowardsTarget(seeker, target){
-    if (seeker.x < target.x){
-        seeker.x += 1;
-        seeker.direction = RIGHT;
+// `blocked` is optional: a function that says whether a position can't be stepped onto
+// (see blockedByObstacles). Without it nothing stops the move, which is what projectiles want.
+function moveXTowardsTarget(seeker, target, blocked){
+    const toRight = seeker.x < target.x;
+    seeker.direction = toRight ? RIGHT : LEFT;
+    const x = toRight ? seeker.x + 1 : seeker.x - 1;
+    if (blocked && blocked({x: x, y: seeker.y})){
+        return;
     }
-    else {
-        seeker.x -= 1;
-        seeker.direction = LEFT;
-    }
+    seeker.x = x;
 }
 
-function moveYTowardsTarget(seeker, target){
-    if (seeker.y < target.y){
-        seeker.y += 1;
-        seeker.direction = DOWN;
+function moveYTowardsTarget(seeker, target, blocked){
+    const toDown = seeker.y < target.y;
+    seeker.direction = toDown ? DOWN : UP;
+    const y = toDown ? seeker.y + 1 : seeker.y - 1;
+    if (blocked && blocked({x: seeker.x, y: y})){
+        return;
     }
-    else {
-        seeker.y -= 1;
-        seeker.direction = UP;
+    seeker.y = y;
+}
+
+// For units that walk toward a target: stepping into a wall (or off the board) just doesn't happen.
+// A unit with `passesThroughWalls` set (a ghost) is only held in by the edge of the board.
+function blockedByObstacles(state, walker){
+    const bounds = createStateBounds(state.gridsize);
+    if (walker && walker.passesThroughWalls){
+        return (pos) => !checkBounds(pos, bounds);
     }
+    return (pos) => !checkMove(pos, bounds, state.obstacles);
 }
 
 function checkObstacles(pos, obstacles){
@@ -1826,57 +1868,60 @@ function seekerSeekTarget(seeker){
     seekTarget(seeker);
 }
 
-function seekTarget(seeker){
+// `state` is optional; pass it so the seeker is stopped by obstacles.
+function seekTarget(seeker, state){
     if (seeker.target == null){
         return;
     }
+    const blocked = state ? blockedByObstacles(state, seeker) : undefined;
     let seekerPos = seeker.pos;
     let targetPos = seeker.target.pos;
     if (seekerPos.x != targetPos.x && seekerPos.y != targetPos.y){
         if (Math.random() < .5){
-            moveXTowardsTarget(seekerPos, targetPos);
+            moveXTowardsTarget(seekerPos, targetPos, blocked);
         }
         else {
-            moveYTowardsTarget(seekerPos, targetPos);
+            moveYTowardsTarget(seekerPos, targetPos, blocked);
         }
     }
     else if (seekerPos.x != targetPos.x){
-        moveXTowardsTarget(seekerPos, targetPos);
+        moveXTowardsTarget(seekerPos, targetPos, blocked);
     }
     else if (seekerPos.y != targetPos.y) {
-        moveYTowardsTarget(seekerPos, targetPos);
+        moveYTowardsTarget(seekerPos, targetPos, blocked);
     }
 }
 
-function lShapedSeek(seeker){
+function lShapedSeek(seeker, state){
     if (seeker.target){
+        const blocked = state ? blockedByObstacles(state, seeker) : undefined;
         let seekerPos = seeker.pos;
         let targetPos = seeker.target.pos;
         if (!inVicinity(seekerPos, targetPos)){
             let xDiff = Math.abs(seekerPos.x - targetPos.x);
             let yDiff = Math.abs(seekerPos.y - targetPos.y);
             if (xDiff == 0){
-                moveYTowardsTarget(seekerPos, targetPos);
+                moveYTowardsTarget(seekerPos, targetPos, blocked);
             }
             else if (yDiff == 0){
-                moveXTowardsTarget(seekerPos, targetPos);
+                moveXTowardsTarget(seekerPos, targetPos, blocked);
             }
             else{
                 if (xDiff > yDiff){
-                    moveYTowardsTarget(seekerPos, targetPos);
+                    moveYTowardsTarget(seekerPos, targetPos, blocked);
                 }
                 else {
-                    moveXTowardsTarget(seekerPos, targetPos);
+                    moveXTowardsTarget(seekerPos, targetPos, blocked);
                 }
             }
         }
     }
 }
 
-function chaseTarget(chaser, collectionOfTargets, range){
+function chaseTarget(chaser, collectionOfTargets, range, state){
     chaser.target = findClosest(chaser, collectionOfTargets, range);
     if (chaser.target != null && !inVicinity(chaser.pos, chaser.target.pos)){
-        seekTarget(chaser);
+        seekTarget(chaser, state);
     }
 }
 
@@ -2814,7 +2859,7 @@ function moveLine(state, enemy){
 }
 
 function chaserMove(state, enemy){
-    chaseTarget(enemy, state.goodGuys, enemy.range);
+    chaseTarget(enemy, state.goodGuys, enemy.range, state);
 }
 
 function kamakazeMove(state, enemy){
@@ -2856,7 +2901,7 @@ function freezerMove(state, enemy){
                 return;
             }
         }
-        lShapedSeek(enemy);
+        lShapedSeek(enemy, state);
     }
 }
 

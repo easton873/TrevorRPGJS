@@ -109,6 +109,13 @@ function createMagicBolt(damage, range){
     createUpgrade("range", 10, "linear", 2, UP)]);
 }
 
+// A magic bolt that flies through walls (it still stops at the edge of the room).
+function createGhostBolt(damage, range){
+    return createOffensiveMove("ghostbolt", 2, 100, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP)]);
+}
+
 function createFireball(damage, range){
     return createOffensiveMove("fireball", FIRE_BALL_COST, 65, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
@@ -243,6 +250,14 @@ function createSeeker(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
 }
 
+// A seeker that flies through walls (it still stops at the edge of the room).
+function createGhostSeeker(damage, range){
+    return createOffensiveMove("ghostseeker", SEEKER_COST + 1, 200, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "exponential", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+}
+
 function createInvincible(range, duration){
     // needs to call createMove()
     return {name: "invincible", type: "projectile", cost: 10, price: 150, range: range, duration: duration,
@@ -326,6 +341,7 @@ function createArmageddon(damage){
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
+        ghostbolt: createGhostBolt(1, 20),
         fireball: createFireball(2, 10),
         shadowball: createShadowball(1, 5),
         "summon skeleton": createSummonSkeleton(),
@@ -342,6 +358,7 @@ function createAll(){
         healwave: createHealwave(-5, 4),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
+        ghostseeker: createGhostSeeker(1, 14),
         //invincible: createInvincible(15, 30),
         //regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),

@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES } from '../config.js';
 import { ctx, size, clientId } from '../state.js';
 import {
     RED_COLOR, BLUE_COLOR, YELLOW_COLOR, CYAN_COLOR, CHAOS_COLOR, OFF_WHITE_COLOR,
@@ -108,7 +108,8 @@ export function drawProjectile(proj){
     try{
         let x = proj.pos.x * size;
         let y = proj.pos.y * size;
-        let fileName = proj.pos.direction ? getDirectionInFileName(proj.pos, PROJ_IMAGE_DIR + proj.type) : PROJ_IMAGE_DIR + proj.type + ".png";
+        const sprite = PROJ_SPRITE_ALIASES[proj.type] || proj.type;
+        let fileName = proj.pos.direction ? getDirectionInFileName(proj.pos, PROJ_IMAGE_DIR + sprite) : PROJ_IMAGE_DIR + sprite + ".png";
         ctx.drawImage(createImage(fileName), x, y, size, size);
     } catch(error){
         switch(proj.type){

@@ -5,7 +5,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
 const { handleObstacles } = require('./obstacles.js');
 const { handleEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -33,8 +33,11 @@ function moveCollectionOfProjectiles(state, collection){
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
         moveProjectile(currProj);
-        if (checkProjFinished(state, currProj) || 
-        !checkMove(currProj.pos, bounds, state.obstacles)){
+        // a projectile that passes through walls is only stopped by the edge of the room
+        const canMove = currProj.passesThroughWalls
+            ? checkBounds(currProj.pos, bounds)
+            : checkMove(currProj.pos, bounds, state.obstacles);
+        if (checkProjFinished(state, currProj) || !canMove){
             collection.splice(i, 1);
             --i;
         }

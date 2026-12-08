@@ -111,6 +111,10 @@ function createProjectile(state, player, targets, startPos){
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+        case "ghostbolt":
+            let ghostbolt = simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
+            ghostbolt.passesThroughWalls = true;
+            return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
         case "shadowball":
@@ -136,6 +140,11 @@ function createProjectile(state, player, targets, startPos){
         case "seeker":
             return targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
             findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+        case "ghostseeker":
+            let ghostseeker = targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
+            findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+            ghostseeker.passesThroughWalls = true;
+            return ghostseeker;
         case "invincible":
             let invincible = simpleProj(playersPosPos, targets * -1, 1, moveStraight, checkSingleCollision, transparentOnCollision);
             invincible.duration = move.duration;
