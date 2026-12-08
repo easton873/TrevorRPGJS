@@ -132,18 +132,12 @@ function createSpawner(interval, max){
     return {interval: interval, max: max, ticks: 0};
 }
 
-// `count` random enemies on distinct tiles, keeping `margin` tiles clear of the
-// left edge (where players arrive).
+// `count` random enemies, keeping `margin` tiles clear of the left edge (where players arrive).
 function createRandomEnemies(count, gridsize, margin){
-    const taken = new Set();
     const enemies = [];
-    while (enemies.length < count){
+    for (let i = 0; i < count; ++i){
         const x = margin + Math.floor(Math.random() * (gridsize - margin));
         const y = Math.floor(Math.random() * gridsize);
-        if (taken.has(x + "," + y)){
-            continue;
-        }
-        taken.add(x + "," + y);
         enemies.push(spawnRandomEnemy()(x, y));
     }
     return enemies;
@@ -161,7 +155,7 @@ function validSpawnPos(state, pos){
             return false;
         }
     }
-    return !state.enemies.some((enemy) => enemy.pos && enemy.pos.x == pos.x && enemy.pos.y == pos.y);
+    return true;
 }
 
 function spawnEnemies(state){

@@ -15,10 +15,10 @@ describe('endless spawn room', () => {
         room.spawner.ticks = 0;
     });
 
-    it('starts with 10 enemies on distinct tiles', () => {
+    it('starts with 10 enemies, clear of the entrance', () => {
         const fresh = room.enemiesFunc();
         assert.strictEqual(fresh.length, 10);
-        assert.strictEqual(new Set(fresh.map((e) => e.pos.x + ',' + e.pos.y)).size, 10);
+        assert.ok(fresh.every((e) => e.pos.x >= 6));
     });
 
     it('replaces enemies that die, keeping the room at 10', () => {
