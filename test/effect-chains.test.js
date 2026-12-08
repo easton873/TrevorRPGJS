@@ -433,6 +433,52 @@ describe('regen effect', () => {
         assert.strictEqual(guy.hp, 1000);
     });
 
+    describe('the spell', () => {
+        let ally;
+        beforeEach(() => {
+            guy.moves.regen = w.createAll().regen;
+            guy.moves['summon skeleton'] = w.createAll()['summon skeleton']; // a skeleton credits its summoner when it fights
+            guy.currentMove = 'regen';
+            guy.pos = { x: 10, y: 5, direction: w.RIGHT };
+            ally = w.createSkeleton(guy, w.createAll()['summon skeleton'], { x: 13, y: 5, direction: w.RIGHT });
+            ally.totalHp = 100;
+            ally.hp = 50;
+            room.allies.push(ally);
+            room.enemies = []; // nothing to fight the ally, so its health only changes from the spell
+        });
+        const cast = () => w.shootProjectile(room, Object.keys(room.players)[0]);
+
+        it('is sold, is a proper spell (it levels up like the others), and heals the ally it hits over time', () => {
+            const move = w.createAll().regen;
+            assert.strictEqual(move.type, 'projectile');
+            assert.strictEqual(move.xp, 0);
+            assert.strictEqual(move.level, 1);
+            cast();
+            w.tick(3);
+            assert.ok(hasEffect(ally, 'regen'));
+            w.tick(40);
+            // 30 ticks of 0.1, give or take the ticks around the hit
+            assert.ok(ally.hp > 52 && ally.hp <= 53.1, 'healed about 3: ' + ally.hp);
+            const after = ally.hp;
+            w.tick(10);
+            assert.strictEqual(ally.hp, after, 'and stopped when it ran out');
+            assert.ok(guy.moves.regen.xp >= 1, 'the hit counted toward leveling the spell');
+        });
+
+        it('does not heal the caster or hit enemies', () => {
+            guy.hp = 500;
+            const enemy = require('../server/enemy.js').createDummy(12, 5);   // in front of the caster
+            enemy.hp = 5; enemy.totalHp = 10;
+            room.enemies = [enemy];
+            cast();
+            w.tick(10);
+            assert.strictEqual(hasEffect(enemy, 'regen'), false);
+            assert.ok(enemy.hp <= 5, 'not healed');
+            assert.strictEqual(hasEffect(guy, 'regen'), false);
+            assert.strictEqual(guy.hp, 500);
+        });
+    });
+
     it('does nothing for something with no regen on it', () => {
         run(10);
         assert.strictEqual(guy.hp, 500);

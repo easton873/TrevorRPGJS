@@ -889,13 +889,18 @@ function createInvincible(range, duration){
     return move;
 }
 
+// Shot like heal: whichever ally or player it hits regains `damage` health every tick for
+// `duration` ticks.
 function createRegen(range, duration, damage){
-    // needs to call createMove()
-    return {name: "regen", type: "projectile", cost: 10, price: 100, range: range, duration: duration, damage: damage,
-    upgrades: [createUpgrade("range", 10, "linear", 2, UP),
+    let move = createMove("regen", PROJ_TYPE, 10, 100);
+    move.range = range;
+    move.duration = duration;
+    move.damage = damage;
+    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
     createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]};
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    return move;
 }
 
 function createFireWave(damage, range){
@@ -984,7 +989,7 @@ function createAll(){
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
         invincible: createInvincible(15, 30),
-        //regen: createRegen(15, 30, .1),
+        regen: createRegen(15, 30, .1),
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
@@ -1186,8 +1191,7 @@ function createProjectile(state, player, targets, startPos){
         case "invincible":
             return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
-            let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
-            findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
+            let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
         case "firewall":

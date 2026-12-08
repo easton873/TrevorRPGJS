@@ -185,8 +185,7 @@ function createProjectile(state, player, targets, startPos){
         case "invincible":
             return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
         case "regen":
-            let regen = targetedProj(playersPosPos, targets * -1, 1, seekTarget,
-            findClosest(player, state.goodGuys, state.gridsize * 2), checkSingleCollision, regenOnCollision);
+            let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
         case "firewall":
