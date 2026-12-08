@@ -12,12 +12,17 @@
 //
 // A handler is (next, ...args). `next(...newArgs)` runs the handlers below it and finally the base
 // function; `next()` with no arguments passes along the original ones. Not calling next stops the
-// chain there. Higher priority runs first; handlers with the same priority run in the order they
-// were added; adding a name that is already on the chain replaces it.
+// chain there. Higher priority runs first.
+//
+// A priority is a slot: when several handlers share one, only the most recently added is active
+// (it shadows the older ones). If it is removed, the next most recent takes over again. So two
+// freezes don't stack, and a speed boost and a slow at the same priority fight it out by whichever
+// hit last. Adding a name that is already on the chain replaces that handler (as the newest).
 
 module.exports = {
     createChain,
     getSpeed,
+    isTransparent,
 };
 
 function createChain(base) {
@@ -25,7 +30,11 @@ function createChain(base) {
 
     function run(index, args) {
         if (index >= handlers.length) return base(...args);
-        return handlers[index].fn((...passed) => run(index + 1, passed.length ? passed : args), ...args);
+        const current = handlers[index];
+        // older handlers at the same priority are shadowed by this one
+        let after = index + 1;
+        while (after < handlers.length && handlers[after].priority === current.priority) after++;
+        return current.fn((...passed) => run(after, passed.length ? passed : args), ...args);
     }
 
     function chain(...args) {
@@ -35,7 +44,8 @@ function createChain(base) {
 
     chain.add = function (name, priority, fn) {
         chain.remove(name);
-        let at = handlers.findIndex((handler) => handler.priority < priority);
+        // before anything at the same priority: the newest comes first
+        let at = handlers.findIndex((handler) => handler.priority <= priority);
         if (at < 0) at = handlers.length;
         handlers.splice(at, 0, { name, priority, fn });
     };
@@ -56,4 +66,9 @@ function createChain(base) {
  */
 function getSpeed(entity) {
     return entity.chains ? entity.chains.speed(entity) : entity.speed;
+}
+
+/** Whether enemies ignore this entity, with effects applied. `entity.transparent` is the base value. */
+function isTransparent(entity) {
+    return entity.chains ? entity.chains.transparent(entity) : entity.transparent === true;
 }

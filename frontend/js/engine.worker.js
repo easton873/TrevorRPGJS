@@ -988,7 +988,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect } = require('./effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -1337,16 +1337,9 @@ function fireballOnCollision(proj, enemy, state){
     proj.range = 1;
 }
 
+// Every hit is its own effect with its own timer; see effects.js for how they combine.
 function addEffect(proj, enemy, effect){
-    if (!enemy.effects){
-        return; // e.g. the boss: immune to status effects
-    }
-    if (enemy.effects[effect.name]){
-        enemy.effects[effect.name].duration += proj.duration;
-    }
-    else {
-        enemy.effects[effect.name] = effect;
-    }
+    giveEffect(enemy, effect);
 }
 
 function slowOnCollision(proj, enemy, state){
@@ -2159,12 +2152,17 @@ function handleObstacles(state){
 //
 // A handler is (next, ...args). `next(...newArgs)` runs the handlers below it and finally the base
 // function; `next()` with no arguments passes along the original ones. Not calling next stops the
-// chain there. Higher priority runs first; handlers with the same priority run in the order they
-// were added; adding a name that is already on the chain replaces it.
+// chain there. Higher priority runs first.
+//
+// A priority is a slot: when several handlers share one, only the most recently added is active
+// (it shadows the older ones). If it is removed, the next most recent takes over again. So two
+// freezes don't stack, and a speed boost and a slow at the same priority fight it out by whichever
+// hit last. Adding a name that is already on the chain replaces that handler (as the newest).
 
 module.exports = {
     createChain,
     getSpeed,
+    isTransparent,
 };
 
 function createChain(base) {
@@ -2172,7 +2170,11 @@ function createChain(base) {
 
     function run(index, args) {
         if (index >= handlers.length) return base(...args);
-        return handlers[index].fn((...passed) => run(index + 1, passed.length ? passed : args), ...args);
+        const current = handlers[index];
+        // older handlers at the same priority are shadowed by this one
+        let after = index + 1;
+        while (after < handlers.length && handlers[after].priority === current.priority) after++;
+        return current.fn((...passed) => run(after, passed.length ? passed : args), ...args);
     }
 
     function chain(...args) {
@@ -2182,7 +2184,8 @@ function createChain(base) {
 
     chain.add = function (name, priority, fn) {
         chain.remove(name);
-        let at = handlers.findIndex((handler) => handler.priority < priority);
+        // before anything at the same priority: the newest comes first
+        let at = handlers.findIndex((handler) => handler.priority <= priority);
         if (at < 0) at = handlers.length;
         handlers.splice(at, 0, { name, priority, fn });
     };
@@ -2203,6 +2206,11 @@ function createChain(base) {
  */
 function getSpeed(entity) {
     return entity.chains ? entity.chains.speed(entity) : entity.speed;
+}
+
+/** Whether enemies ignore this entity, with effects applied. `entity.transparent` is the base value. */
+function isTransparent(entity) {
+    return entity.chains ? entity.chains.transparent(entity) : entity.transparent === true;
 }
 
 }},
@@ -2520,19 +2528,30 @@ module.exports = {
     createFreezeEffect,
     createTransparentEffect,
     createRegenEffect,
+    giveEffect,
+    hasEffect,
     removeAllEffects,
 }
 
 
 // An effect that changes a stat does it with `modifiers`: handlers it puts on one of the target's
 // chains (see chain.js) while it is active. It never writes to the stat itself, so there is
-// nothing to restore, and several effects can overlap in any order. When a higher priority modifier
-// doesn't call `next`, it has the last word (freeze beats slow).
+// nothing to restore, and effects can overlap in any order.
+//
+// Every hit is its own effect, with its own id and timer, and its handlers go on the chain when it
+// starts and come off when it ends. How they combine comes from the chain: a higher priority
+// handler that doesn't call `next` has the last word (freeze beats slow), and at the same priority
+// the most recent hit is the one in force. So a second freeze while frozen just means the target
+// stays frozen until that newer one runs out, instead of the time adding up.
 const SLOW_PRIORITY = 5;
 const FREEZE_PRIORITY = 10;
+const TRANSPARENT_PRIORITY = 10;
+
+let nextEffectId = 1;
 
 function createEffect(name, target, effectFunc, duration, removeFunc, modifiers){
     return {
+        id: name + "#" + nextEffectId++,
         name: name,
         target: target,
         effectFunc: effectFunc,
@@ -2563,7 +2582,11 @@ function createFreezeEffect(target, duration){
 }
 
 function createTransparentEffect(target, duration){
-    return createEffect("transparent", target, transparentEffect, duration, removeTransparent);
+    return createEffect("transparent", target, null, duration, null, [{
+        chain: "transparent",
+        priority: TRANSPARENT_PRIORITY,
+        handler: () => true, // enemies ignore the target
+    }]);
 }
 
 function createRegenEffect(target, duration, damage){
@@ -2576,13 +2599,13 @@ function createRegenEffect(target, duration, damage){
 
 function addModifiers(effect){
     effect.modifiers.forEach(function(modifier){
-        effect.target.chains[modifier.chain].add(effect.name, modifier.priority, modifier.handler);
+        effect.target.chains[modifier.chain].add(effect.id, modifier.priority, modifier.handler);
     });
 }
 
 function removeModifiers(effect){
     effect.modifiers.forEach(function(modifier){
-        effect.target.chains[modifier.chain].remove(effect.name);
+        effect.target.chains[modifier.chain].remove(effect.id);
     });
 }
 
@@ -2593,29 +2616,10 @@ function freezeEffect(effect){
     effect.target.counter = 1;
 }
 
-function transparentEffect(effect){
-    if (!effect.used){
-        effect.transparent = effect.target.transparent;
-        effect.target.transparent = true;
-        effect.used = true;
-    }
-}
-
 function regenEffect(effect){
     guy = effect.target
     if (guy.hp < guy.totalHp){
         guy.hp += effect.damage;
-    }
-}
-
-// remove funcs
-
-function removeTransparent(effect){
-    if (effect.transparent){
-        effect.target.transparent = effect.transparent;
-    }
-    else {
-        effect.target.transparent = false;
     }
 }
 
@@ -2624,6 +2628,23 @@ function endEffect(effect){
     if (effect.whenRemoved){
         effect.whenRemoved(effect);
     }
+}
+
+/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune. */
+function giveEffect(target, effect){
+    if (!target.effects){
+        return;
+    }
+    target.effects[effect.id] = effect;
+}
+
+function hasEffect(guy, name){
+    for (var key in guy.effects){
+        if (guy.effects[key].name == name){
+            return true;
+        }
+    }
+    return false;
 }
 
 function removeAllEffects(guy){
@@ -2646,7 +2667,7 @@ function doEffect(effect){
     effect.timer += 1;
     if (effect.timer >= effect.duration){
         endEffect(effect);
-        delete effect.target.effects[effect.name];
+        delete effect.target.effects[effect.id];
     }
 }
 
@@ -2691,6 +2712,7 @@ function makeEntity(pos, hp, mana, manaRecharge, moves, currentMove, speed, team
     const chains = {
         speed: createChain((entity) => entity.speed),
         takeDamage: createChain(takeDamageFunc),
+        transparent: createChain((entity) => entity.transparent === true),
     };
     return {
         pos: pos,
@@ -2755,7 +2777,7 @@ function entitySegmentCollision(entity, projPos){
     projPos.y >= entityPos.y && projPos.y < entityPos.y + entity.dimensions.y ? entity : null;
 }
 }},
-"server/enemy.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./projectile.js":"server/projectile.js","./algorithm/move.js":"server/algorithm/move.js","./algorithm/projectile.js":"server/algorithm/projectile.js","./entity.js":"server/entity.js","./obstacles.js":"server/obstacles.js","./boss.js":"server/boss.js"}, fn: function (module, exports, require) {
+"server/enemy.js": { deps: {"./constants.js":"server/constants.js","./utils":"server/utils.js","./moves.js":"server/moves.js","./projectile.js":"server/projectile.js","./algorithm/move.js":"server/algorithm/move.js","./algorithm/projectile.js":"server/algorithm/projectile.js","./entity.js":"server/entity.js","./obstacles.js":"server/obstacles.js","./effects.js":"server/effects.js","./chain.js":"server/chain.js","./boss.js":"server/boss.js"}, fn: function (module, exports, require) {
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
 const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball} = require('./moves.js');
@@ -2764,6 +2786,8 @@ const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeD
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
 const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
+const { hasEffect } = require('./effects.js');
+const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
 module.exports = {
@@ -3020,7 +3044,7 @@ function freezerMove(state, enemy){
     enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
     if (enemy.target){
         let maxRange = 0;
-        if (enemy.target.effects.freeze){
+        if (hasEffect(enemy.target, "freeze")){
             enemy.currentMove = "firewave";
             maxRange = Math.floor(enemy.moves[enemy.currentMove].range * .6);
         }
@@ -3043,7 +3067,7 @@ function freezerMove(state, enemy){
 
 function enemyDamage(goodGuys, enemy){
     goodGuys.forEach(function(goodGuy){
-        if (inVicinity(goodGuy.pos, enemy.pos) && !goodGuy.transparent){
+        if (inVicinity(goodGuy.pos, enemy.pos) && !isTransparent(goodGuy)){
             goodGuy.takeDamage(goodGuy, enemy.damage);
             enemy.action = true;
         }

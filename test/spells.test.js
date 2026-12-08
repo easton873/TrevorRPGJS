@@ -126,7 +126,7 @@ describe('other repaired spells', () => {
         const { id, player } = caster('freeze');
         const enemy = w.placeEnemy(state, 6, 3);
         cast(id, player, 4);
-        assert.ok(enemy.effects.freeze);
+        assert.ok(require('../server/effects.js').hasEffect(enemy, 'freeze'));
     });
 
     it('firewave damages enemies in its path', () => {

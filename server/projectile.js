@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect } = require('./effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -353,16 +353,9 @@ function fireballOnCollision(proj, enemy, state){
     proj.range = 1;
 }
 
+// Every hit is its own effect with its own timer; see effects.js for how they combine.
 function addEffect(proj, enemy, effect){
-    if (!enemy.effects){
-        return; // e.g. the boss: immune to status effects
-    }
-    if (enemy.effects[effect.name]){
-        enemy.effects[effect.name].duration += proj.duration;
-    }
-    else {
-        enemy.effects[effect.name] = effect;
-    }
+    giveEffect(enemy, effect);
 }
 
 function slowOnCollision(proj, enemy, state){

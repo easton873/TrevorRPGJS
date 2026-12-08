@@ -6,19 +6,30 @@ module.exports = {
     createFreezeEffect,
     createTransparentEffect,
     createRegenEffect,
+    giveEffect,
+    hasEffect,
     removeAllEffects,
 }
 
 
 // An effect that changes a stat does it with `modifiers`: handlers it puts on one of the target's
 // chains (see chain.js) while it is active. It never writes to the stat itself, so there is
-// nothing to restore, and several effects can overlap in any order. When a higher priority modifier
-// doesn't call `next`, it has the last word (freeze beats slow).
+// nothing to restore, and effects can overlap in any order.
+//
+// Every hit is its own effect, with its own id and timer, and its handlers go on the chain when it
+// starts and come off when it ends. How they combine comes from the chain: a higher priority
+// handler that doesn't call `next` has the last word (freeze beats slow), and at the same priority
+// the most recent hit is the one in force. So a second freeze while frozen just means the target
+// stays frozen until that newer one runs out, instead of the time adding up.
 const SLOW_PRIORITY = 5;
 const FREEZE_PRIORITY = 10;
+const TRANSPARENT_PRIORITY = 10;
+
+let nextEffectId = 1;
 
 function createEffect(name, target, effectFunc, duration, removeFunc, modifiers){
     return {
+        id: name + "#" + nextEffectId++,
         name: name,
         target: target,
         effectFunc: effectFunc,
@@ -49,7 +60,11 @@ function createFreezeEffect(target, duration){
 }
 
 function createTransparentEffect(target, duration){
-    return createEffect("transparent", target, transparentEffect, duration, removeTransparent);
+    return createEffect("transparent", target, null, duration, null, [{
+        chain: "transparent",
+        priority: TRANSPARENT_PRIORITY,
+        handler: () => true, // enemies ignore the target
+    }]);
 }
 
 function createRegenEffect(target, duration, damage){
@@ -62,13 +77,13 @@ function createRegenEffect(target, duration, damage){
 
 function addModifiers(effect){
     effect.modifiers.forEach(function(modifier){
-        effect.target.chains[modifier.chain].add(effect.name, modifier.priority, modifier.handler);
+        effect.target.chains[modifier.chain].add(effect.id, modifier.priority, modifier.handler);
     });
 }
 
 function removeModifiers(effect){
     effect.modifiers.forEach(function(modifier){
-        effect.target.chains[modifier.chain].remove(effect.name);
+        effect.target.chains[modifier.chain].remove(effect.id);
     });
 }
 
@@ -79,29 +94,10 @@ function freezeEffect(effect){
     effect.target.counter = 1;
 }
 
-function transparentEffect(effect){
-    if (!effect.used){
-        effect.transparent = effect.target.transparent;
-        effect.target.transparent = true;
-        effect.used = true;
-    }
-}
-
 function regenEffect(effect){
     guy = effect.target
     if (guy.hp < guy.totalHp){
         guy.hp += effect.damage;
-    }
-}
-
-// remove funcs
-
-function removeTransparent(effect){
-    if (effect.transparent){
-        effect.target.transparent = effect.transparent;
-    }
-    else {
-        effect.target.transparent = false;
     }
 }
 
@@ -110,6 +106,23 @@ function endEffect(effect){
     if (effect.whenRemoved){
         effect.whenRemoved(effect);
     }
+}
+
+/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune. */
+function giveEffect(target, effect){
+    if (!target.effects){
+        return;
+    }
+    target.effects[effect.id] = effect;
+}
+
+function hasEffect(guy, name){
+    for (var key in guy.effects){
+        if (guy.effects[key].name == name){
+            return true;
+        }
+    }
+    return false;
 }
 
 function removeAllEffects(guy){
@@ -132,7 +145,7 @@ function doEffect(effect){
     effect.timer += 1;
     if (effect.timer >= effect.duration){
         endEffect(effect);
-        delete effect.target.effects[effect.name];
+        delete effect.target.effects[effect.id];
     }
 }
 

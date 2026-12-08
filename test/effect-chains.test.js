@@ -5,7 +5,8 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { createChain, getSpeed } = require('../server/chain.js');
-const { createSlowEffect, createFreezeEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
+const { createSlowEffect, createFreezeEffect, createTransparentEffect, giveEffect, hasEffect, handleEffects, removeAllEffects } = require('../server/effects.js');
+const { isTransparent } = require('../server/chain.js');
 
 describe('createChain', () => {
     it('is just the base function when nothing is on it', () => {
@@ -37,18 +38,44 @@ describe('createChain', () => {
         assert.strictEqual(chain(7), 5);
     });
 
-    it('same priority runs in the order added; adding a name again replaces it', () => {
-        const order = [];
-        const chain = createChain(() => order.push('base'));
-        chain.add('a', 5, (next) => { order.push('a'); return next(); });
-        chain.add('b', 5, (next) => { order.push('b'); return next(); });
-        chain();
-        assert.deepStrictEqual(order, ['a', 'b', 'base']);
-        order.length = 0;
-        chain.add('a', 5, (next) => { order.push('a2'); return next(); });
-        chain();
-        assert.deepStrictEqual(order, ['b', 'a2', 'base']);
-        assert.ok(chain.has('a') && !chain.has('zzz'));
+    it('at the same priority only the most recently added handler is in force', () => {
+        const chain = createChain((x) => x);
+        chain.add('slow', 5, (next, x) => next(x) * 2);
+        assert.strictEqual(chain(10), 20);
+        chain.add('boost', 5, (next, x) => next(x) - 4);   // ties with slow, and is newer
+        assert.strictEqual(chain(10), 6, 'the boost, not the slow and not both');
+        chain.add('slow2', 5, (next, x) => next(x) * 3);   // newer still
+        assert.strictEqual(chain(10), 30);
+    });
+
+    it('when the newest one is removed, the one it was shadowing takes over again', () => {
+        const chain = createChain((x) => x);
+        chain.add('old', 5, (next, x) => next(x) * 2);
+        chain.add('new', 5, (next, x) => next(x) * 3);
+        chain.remove('new');
+        assert.strictEqual(chain(10), 20);
+        chain.remove('old');
+        assert.strictEqual(chain(10), 10);
+    });
+
+    it('different priorities all run, and a shadowed handler does not hide lower priorities', () => {
+        const chain = createChain((x) => x);
+        chain.add('a', 1, (next, x) => next(x) + 100);
+        chain.add('b', 5, (next, x) => next(x) * 2);
+        chain.add('c', 5, (next, x) => next(x) * 3);       // shadows b
+        chain.add('d', 9, (next, x) => next(x) + 1);
+        assert.strictEqual(chain(10), 331);                 // ((10 + 100) * 3) + 1
+    });
+
+    it('adding a name that is already there replaces it, as the newest', () => {
+        const chain = createChain((x) => x);
+        chain.add('a', 5, (next, x) => next(x) * 2);
+        chain.add('b', 5, (next, x) => next(x) * 3);
+        chain.add('a', 5, (next, x) => next(x) * 4);
+        assert.strictEqual(chain(10), 40);
+        chain.remove('a');
+        assert.strictEqual(chain(10), 30);
+        assert.ok(chain.has('b') && !chain.has('a'));
     });
 });
 
@@ -72,7 +99,7 @@ describe('speed effects', () => {
     for (const [who, make] of Object.entries(makers)) {
         describe(who, () => {
             let guy, base;
-            const give = (effect) => { guy.effects[effect.name] = effect; };
+            const give = (effect) => giveEffect(guy, effect);
             const run = (ticks) => { room.all = [guy]; for (let i = 0; i < ticks; i++) handleEffects(room); };
             beforeEach(() => { guy = make(); base = guy.speed; });
 
@@ -120,6 +147,36 @@ describe('speed effects', () => {
                 assert.strictEqual(getSpeed(guy), base * 2 + 20);
             });
 
+            it('a second freeze while frozen refreshes it instead of adding on to it', () => {
+                give(createFreezeEffect(guy, 10));
+                run(5);
+                give(createFreezeEffect(guy, 10));          // hit again halfway through
+                run(9);
+                assert.strictEqual(getSpeed(guy), Infinity, 'still frozen: 14 ticks since the first hit');
+                run(2);
+                assert.strictEqual(getSpeed(guy), base, 'thawed 15 ticks after the first hit, not 20');
+            });
+
+            it('two slows do not compound, and each wears off on its own timer', () => {
+                give(createSlowEffect(guy, 10, 20));
+                run(5);
+                give(createSlowEffect(guy, 10, 20));
+                run(1);
+                assert.strictEqual(getSpeed(guy), base * 2 + 20, 'one slow in force, not two');
+                run(10);
+                assert.strictEqual(getSpeed(guy), base);
+            });
+
+            it('the most recent of two things at the same priority wins, and the older comes back after', () => {
+                give(createSlowEffect(guy, 30, 20));
+                run(1);
+                // a speed boost that ties with slow, added later
+                guy.chains.speed.add('boost', 5, (next, entity) => Math.max(0, next(entity) - 3));
+                assert.strictEqual(getSpeed(guy), Math.max(0, base - 3), 'the boost, not the slow');
+                guy.chains.speed.remove('boost');
+                assert.strictEqual(getSpeed(guy), base * 2 + 20, 'the slow again');
+            });
+
             it('removeAllEffects puts everything back at once', () => {
                 give(createSlowEffect(guy, 100, 20));
                 give(createFreezeEffect(guy, 100));
@@ -130,9 +187,33 @@ describe('speed effects', () => {
         });
     }
 
+    it('transparent works the same way: overlapping hits end cleanly', () => {
+        const room2 = room;
+        const { player } = w.addPlayer(room2, { x: 3, y: 3 });
+        room2.all = [player];
+        giveEffect(player, createTransparentEffect(player, 10));
+        handleEffects(room2);
+        assert.strictEqual(isTransparent(player), true);
+        for (let i = 0; i < 5; i++) handleEffects(room2);
+        giveEffect(player, createTransparentEffect(player, 10));
+        for (let i = 0; i < 30; i++) handleEffects(room2);
+        assert.strictEqual(isTransparent(player), false, 'not left transparent');
+    });
+
+    it('allies that are transparent by nature stay transparent', () => {
+        const { player } = w.addPlayer(room, { x: 3, y: 3 });
+        const afterImage = w.createSkeleton(player, w.createAll()['summon skeleton'], { x: 4, y: 3, direction: 2 });
+        afterImage.transparent = true;
+        assert.strictEqual(isTransparent(afterImage), true);
+        room.all = [afterImage];
+        giveEffect(afterImage, createTransparentEffect(afterImage, 3));
+        for (let i = 0; i < 10; i++) handleEffects(room);
+        assert.strictEqual(isTransparent(afterImage), true);
+    });
+
     it('a frozen player cannot move until it thaws', () => {
         const { player } = w.addPlayer(room, { x: 3, y: 3 });
-        player.effects.freeze = createFreezeEffect(player, 20);
+        giveEffect(player, createFreezeEffect(player, 20));
         room.all = [player];
         const x = player.pos.x;
         for (let i = 0; i < 10; i++) {
@@ -155,8 +236,8 @@ describe('after dying and in town', () => {
 
     it('a player who dies frozen and slowed respawns at normal speed with no effects', () => {
         const player = w.rooms[0].players.p;
-        player.effects.freeze = createFreezeEffect(player, 1000);
-        player.effects.slow = createSlowEffect(player, 1000, 20);
+        giveEffect(player, createFreezeEffect(player, 1000));
+        giveEffect(player, createSlowEffect(player, 1000, 20));
         w.rooms[0].all = [player];
         handleEffects(w.rooms[0]);
         assert.strictEqual(getSpeed(player), Infinity);
@@ -168,7 +249,7 @@ describe('after dying and in town', () => {
 
     it('the town cleanses effects that came along', () => {
         const player = w.rooms[0].players.p;
-        player.effects.slow = createSlowEffect(player, 1000, 20);
+        giveEffect(player, createSlowEffect(player, 1000, 20));
         w.rooms[0].all = [player];
         handleEffects(w.rooms[0]);
         w.tick();
@@ -183,10 +264,10 @@ describe('talking to an NPC while an effect is on you', () => {
         const room = w.rooms[w.SAFE_ROOM];
         w.resetRoom(room);
         const { player } = w.addPlayer(room, {});
-        player.effects.slow = createSlowEffect(player, 10, 20);
-        player.effects.freeze = createFreezeEffect(player, 10);
+        giveEffect(player, createSlowEffect(player, 10, 20));
+        giveEffect(player, createFreezeEffect(player, 10));
         assert.doesNotThrow(() => JSON.stringify(paintableNpcPlayer(player)));
-        assert.ok(player.effects.slow, "the real player keeps its effects");
+        assert.ok(hasEffect(player, 'slow'), "the real player keeps its effects");
     });
 });
 
