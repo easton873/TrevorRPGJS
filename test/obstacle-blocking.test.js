@@ -51,4 +51,16 @@ describe('obstacles stop walking enemies and allies', () => {
         run(300, () => assert.notStrictEqual(skeleton.pos.x, WALL_X, 'stepped into the wall'));
         assert.strictEqual(skeleton.pos.x, WALL_X - 1);
     });
+
+    it('a ghost walks straight through walls', () => {
+        wallDownTheMiddle();
+        const { player } = w.addPlayer(room, { x: 2, y: 2, moves: ['summon ghost'] });
+        const target = require('../server/enemy.js').createDummy(12, 5);
+        target.hp = target.totalHp = 1000;
+        room.enemies.push(target);
+        const ghost = w.createGhost(player, w.createAll()['summon ghost'], { x: 2, y: 5, direction: w.RIGHT });
+        room.allies.push(ghost);
+        w.tick(300);
+        assert.ok(ghost.pos.x > WALL_X, 'went through the wall');
+    });
 });

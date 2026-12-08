@@ -16,7 +16,7 @@ const { createPlayer, shootProjectile } = require(server('player.js'));
 const { gameLoop } = require(server('game.js'));
 const { gamePaint } = require(server('paint.js'));
 const { createAll } = require(server('moves.js'));
-const { createSkeleton } = require(server('allies.js'));
+const { createSkeleton, createGhost } = require(server('allies.js'));
 const { addObstacle, createCorpse } = require(server('obstacles.js'));
 const { createDimensions } = require(server('utils.js'));
 const { RIGHT, UP, DOWN, LEFT } = require(server('constants.js'));
@@ -104,7 +104,7 @@ function connect(engine, id) {
 
 module.exports = {
     createEngine, db, rooms, createPlayer, shootProjectile, gameLoop, gamePaint, createAll,
-    createSkeleton, addObstacle, createCorpse, createDimensions,
+    createSkeleton, createGhost, addObstacle, createCorpse, createDimensions,
     RIGHT, UP, DOWN, LEFT,
     SAFE_ROOM, BATTLE_ROOM, BOSS_ROOM,
     resetRoom, addPlayer, placeEnemy, tick, paintedRoom, connect,

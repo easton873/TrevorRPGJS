@@ -178,8 +178,12 @@ function moveYTowardsTarget(seeker, target, blocked){
 }
 
 // For units that walk toward a target: stepping into a wall (or off the board) just doesn't happen.
-function blockedByObstacles(state){
+// A unit with `passesThroughWalls` set (a ghost) is only held in by the edge of the board.
+function blockedByObstacles(state, walker){
     const bounds = createStateBounds(state.gridsize);
+    if (walker && walker.passesThroughWalls){
+        return (pos) => !checkBounds(pos, bounds);
+    }
     return (pos) => !checkMove(pos, bounds, state.obstacles);
 }
 
@@ -461,7 +465,7 @@ function seekTarget(seeker, state){
     if (seeker.target == null){
         return;
     }
-    const blocked = state ? blockedByObstacles(state) : undefined;
+    const blocked = state ? blockedByObstacles(state, seeker) : undefined;
     let seekerPos = seeker.pos;
     let targetPos = seeker.target.pos;
     if (seekerPos.x != targetPos.x && seekerPos.y != targetPos.y){
@@ -482,7 +486,7 @@ function seekTarget(seeker, state){
 
 function lShapedSeek(seeker, state){
     if (seeker.target){
-        const blocked = state ? blockedByObstacles(state) : undefined;
+        const blocked = state ? blockedByObstacles(state, seeker) : undefined;
         let seekerPos = seeker.pos;
         let targetPos = seeker.target.pos;
         if (!inVicinity(seekerPos, targetPos)){

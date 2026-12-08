@@ -64,6 +64,7 @@ function createGhost(player, move, pos){
         chaseTarget(ally, state.enemies, state.gridsize * 2, state);
     }
     let ghost = createAlly(pos, "ghost", move, "ghost", ghostMove, player);
+    ghost.passesThroughWalls = true;
     ghost.damage = move.damage;
     return ghost;
 }
