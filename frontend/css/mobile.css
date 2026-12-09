@@ -25,6 +25,12 @@
 }
 
 .is-mobile .game-layout { padding: 2.5vh 8px; }
+/* Sit the map just right of the left-hand buttons, leaving the right side
+   free for the HUD and d-pad */
+.is-mobile .canvas-wrap {
+  justify-content: flex-start;
+  padding-left: calc(4vw + var(--btn) + 8px);
+}
 
 .is-mobile .hud {
   position: fixed;
