@@ -8,6 +8,7 @@ import { showScreen } from './screens.js';
 import { showToast } from './toast.js';
 
 const copyBtn = byId('copyLinkBtn');
+const shareBtn = byId('shareBtn');
 const inviteStatus = byId('inviteStatus');
 const joinBtn = byId('joinGameButton');
 const connectionNote = byId('connectionNote');
@@ -37,6 +38,20 @@ async function copyText(text) {
     }
 }
 
+// Mobile share icon: opens the native share sheet, falling back to copying.
+async function shareInviteLink() {
+    const link = currentInviteLink();
+    if (!link) return;
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: 'Join my game', url: link });
+        } catch (e) { /* share sheet dismissed */ }
+        shareBtn.blur();
+        return;
+    }
+    await copyInviteLink();
+}
+
 async function copyInviteLink() {
     const link = currentInviteLink();
     if (!link) return;
@@ -51,6 +66,7 @@ async function copyInviteLink() {
 function renderInvite(state) {
     const ready = currentInviteLink() !== null && (state.role !== 'host' || state.status === 'ready');
     copyBtn.disabled = !ready;
+    shareBtn.disabled = !ready;
     copyBtn.textContent = ready ? 'Copy invite link'
         : state.status === 'unavailable' ? 'Invites unavailable'
         : 'Setting up invite…';
@@ -96,6 +112,7 @@ function renderDisconnected(state) {
 
 export function initInvite() {
     copyBtn.addEventListener('click', copyInviteLink);
+    shareBtn.addEventListener('click', shareInviteLink);
     soloLink.href = location.pathname;
     byId('playSoloBtn').addEventListener('click', () => { location.href = location.pathname; });
     subscribeNetwork((state) => {

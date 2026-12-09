@@ -46,8 +46,51 @@
 .is-mobile .hud__stat { gap: 2px; }
 .is-mobile .hud__name { font-size: .9rem; }
 .is-mobile .moves { gap: 4px; padding-top: 8px; }
-.is-mobile .move-card:not(.is-current) { display: none; }
-.is-mobile .move-card .meter { display: none; }
+/* Phones: the spell list and invite button are dropped to keep the HUD short;
+   the current spell shows as a badge by the controls instead. */
+.is-mobile .moves,
+.is-mobile .invite { display: none; }
+
+.share-btn { display: none; }
+.is-mobile .share-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  color: var(--gold-bright);
+  background: rgba(27, 21, 16, .72);
+  border: 1px solid var(--border-gold);
+  border-radius: 50%;
+}
+.is-mobile .share-btn:disabled { opacity: .4; }
+.is-mobile .share-btn:active:not(:disabled) { background: rgba(217, 164, 65, .45); }
+.is-mobile .hud__name { padding-right: 36px; }
+
+.spell-badge { display: none; }
+.is-mobile .spell-badge {
+  display: block;
+  position: fixed;
+  /* same column as the buttons below it, so it never reaches the map */
+  left: calc(4vw - 4px);
+  width: calc(var(--btn) + 8px);
+  bottom: calc(6vh + (var(--btn) + 12px) * 2 + 4px);
+  padding: 2px 4px;
+  font-size: .7rem;
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+  color: var(--gold-bright);
+  background: rgba(27, 21, 16, .72);
+  border: 1px solid var(--border-gold);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.spell-badge:empty { display: none !important; }
 
 .is-mobile .touch-controls {
   display: block;
