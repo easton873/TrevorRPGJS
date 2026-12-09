@@ -83,3 +83,18 @@ describe('game frames stay small', () => {
         assert.ok(sent.moves.magicbolt.upgrades, 'the player\'s own moves keep their upgrade data');
     });
 });
+
+describe('spell class tags', () => {
+    it('tags every catalog spell, with misc (no tags) only where intended', () => {
+        const engine = w.createEngine();
+        const c = w.connect(engine, 'a');
+        c.handle('static', 'teacherMoves');
+        const catalog = c.last('staticData').args[1];
+        for (const move of Object.values(catalog)) {
+            assert.ok(Array.isArray(move.classes), move.name);
+        }
+        assert.deepStrictEqual(Object.values(catalog).filter((m) => m.classes.length === 0).map((m) => m.name), ['chaosbolt']);
+        assert.strictEqual(catalog.fireball.price, 130);
+        assert.deepStrictEqual(catalog['summon skeleton'].classes, [4]);
+    });
+});

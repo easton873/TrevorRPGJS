@@ -82,6 +82,7 @@ function createPlayer(state, id, color, name, playerClass){
             newPlayer = createNecroPlayer(state, id, color, name);
             break;
     }
+    newPlayer.playerClass = playerClass;
     state.players[id] = newPlayer;
 }
 
