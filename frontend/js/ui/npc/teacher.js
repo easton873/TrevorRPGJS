@@ -56,9 +56,6 @@ function showView(name) {
 }
 
 function openRearrange() {
-    // Spells bought so far are only on our local copy of the player. Send them now so
-    // the server owns (and auto-equips) them before they show up in the rearrange view.
-    socket.emit('upgrade', getPlayer());
     if (startRearranging()) showView('rearrange');
 }
 
@@ -83,6 +80,9 @@ function buy(move) {
     const player = getPlayer();
     const price = priceFor(move);
     if (player.gold >= price) {
+        // The server checks the price and the gold and does the real purchase. Our local copy
+        // is updated too so the screen reacts straight away.
+        socket.emit('buySpell', move.name);
         player.gold -= price;
         player.moves[move.name] = move;
     }

@@ -2,6 +2,7 @@
 // guest's browser (or a socket.io client) may send anything at all, so the
 // engine only ever uses what comes out of these functions.
 
+const { spellPrice } = require('./moves.js');
 const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, HOTBAR_SIZE } = require('./constants.js');
 
 module.exports = {
@@ -11,6 +12,7 @@ module.exports = {
     validateDeathDestination,
     validateHotbar,
     applyUpgrade,
+    purchaseSpell,
 };
 
 const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
@@ -105,10 +107,28 @@ function equipIfRoom(player, name) {
 }
 
 /**
+ * A spell purchase, decided entirely by the server: the player has to be standing at a teacher,
+ * the spell has to be in the teacher's catalog and not already owned, and they have to be able to
+ * afford the price for their class. Returns true if the purchase went through.
+ */
+function purchaseSpell(player, name, catalog) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!player.npc || player.npc.type !== "teacher") return false;
+    if (!Object.prototype.hasOwnProperty.call(catalog, name)) return false;
+    if (Object.prototype.hasOwnProperty.call(player.moves, name)) return false;
+    const forSale = catalog[name];
+    const price = spellPrice(forSale, player.playerClass);
+    if (!isSafeNumber(player.gold) || player.gold < price) return false;
+    player.gold -= price;
+    player.moves[name] = JSON.parse(JSON.stringify(forSale));
+    equipIfRoom(player, name);
+    return true;
+}
+
+/**
  * Applies what a client sends when it leaves an NPC to the real player.
  * Only whitelisted numeric fields are copied, and moves are merged rather than
- * replaced: new moves must come from a teacher's catalog (we copy the server's
- * version, not the client's), and existing moves only take their upgradable values.
+ * replaced: new moves are ignored (spells are bought with 'buySpell'), and existing moves only take their upgradable values.
  *
  * `catalog` is { moveName: move } built from the teachers in the game.
  */
@@ -133,16 +153,9 @@ function mergeMoves(player, incomingMoves, catalog) {
         const incoming = incomingMoves[name];
         if (!isPlainObject(incoming)) continue;
 
+        // New spells are never added here: they are bought with 'buySpell' (purchaseSpell).
         const existing = Object.prototype.hasOwnProperty.call(player.moves, name) ? player.moves[name] : null;
-        if (!existing) {
-            // A purchase: take the move from the teacher's catalog, never from the client.
-            const forSale = Object.prototype.hasOwnProperty.call(catalog, name) ? catalog[name] : null;
-            if (forSale) {
-                player.moves[name] = JSON.parse(JSON.stringify(forSale));
-                equipIfRoom(player, name);
-            }
-            continue;
-        }
+        if (!existing) continue;
 
         // An upgrade: only the values the upgrader is allowed to change.
         if (isSafeNumber(incoming.skillPoints) && incoming.skillPoints >= 0) {

@@ -12,7 +12,7 @@ const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade, purchaseSpell } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -99,6 +99,15 @@ function createEngine() {
             applyUpgrade(currPlayer, player, teacherCatalog(game));
         }
 
+        // The player bought a spell from a teacher. The server checks the price and the gold.
+        function handleBuySpell(name){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined) return;
+            const player = game.states[roomName].players[clientId];
+            if (!player) return;
+            purchaseSpell(player, name, teacherCatalog(game));
+        }
+
         // The player rearranged which spells are on their hot keys (inventory menu).
         function handleHotbar(hotbar){
             const roomName = game.clientRooms[clientId];
@@ -156,6 +165,7 @@ function createEngine() {
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
             ['upgrade', handleUpgrade],
+            ['buySpell', handleBuySpell],
             ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],

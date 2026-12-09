@@ -12,6 +12,7 @@ module.exports = {
     createFireball,
     createSummonSkeleton,
     createShadowball,
+    spellPrice,
 }
 
 // imports for the future
@@ -180,7 +181,7 @@ function createSkeletonWave(){
 }
 
 function createChaosbolt(damage, range){
-    return createOffensiveMove("chaosbolt", CHAOS_BOLT_COST, 30, damage, range, 
+    return createOffensiveMove("chaosbolt", CHAOS_BOLT_COST, 15, damage, range, 
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
@@ -409,6 +410,13 @@ const SPELL_CLASSES = {
     ghostbolt: [NECRO_CLASS],
     ghostseeker: [NECRO_CLASS],
 };
+
+// What a player of this class pays for a spell: half (rounded up) if the spell carries their
+// class tag, the full price otherwise. Misc spells (no tags) are never discounted.
+function spellPrice(move, playerClass){
+    const tags = move.classes || [];
+    return tags.includes(playerClass) ? Math.ceil(move.price / 2) : move.price;
+}
 
 function createAll(){
     const moves = createEveryMove();

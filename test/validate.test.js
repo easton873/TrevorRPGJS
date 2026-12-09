@@ -116,13 +116,65 @@ describe('validation of client messages', () => {
             assert.strictEqual(Object.keys(real('cl').moves).join(), before);
         });
 
-        it('copies a purchased move from the SERVER catalog, not from the client', () => {
+        it('does not add spells through an upgrade message (they must be bought)', () => {
             const name = Object.keys(catalog).find((n) => !(n in real('cl').moves));
             client.handle('upgrade', { moves: { [name]: { type: 'projectile', damage: 123456, price: 0 } } });
-            const bought = real('cl').moves[name];
-            assert.ok(bought, 'the purchase went through');
-            assert.notStrictEqual(bought.damage, 123456);
-            assert.strictEqual(bought.damage, catalog[name].damage);
+            assert.strictEqual(real('cl').moves[name], undefined);
+        });
+
+        describe('buySpell', () => {
+            const atTeacher = (p, gold) => { p.npc = { type: 'teacher' }; p.gold = gold; };
+            const priciest = () => Object.values(catalog).filter((m) => m.price > 0).sort((a, b) => a.price - b.price)[0];
+
+            it('charges the server-side price, copies the spell from the catalog and equips it', () => {
+                const p = real('cl');
+                const move = Object.values(catalog).find((m) => !(m.name in p.moves) && m.price > 0 && !m.classes.includes(p.playerClass));
+                atTeacher(p, move.price + 7);
+                client.handle('buySpell', move.name);
+                assert.strictEqual(p.gold, 7);
+                assert.strictEqual(p.moves[move.name].damage, move.damage);
+                assert.ok(p.hotbar.includes(move.name) || !p.hotbar.includes(null));
+            });
+
+            it('gives the half-price class discount, and none on misc spells', () => {
+                const p = real('cl');
+                const own = Object.values(catalog).find((m) => !(m.name in p.moves) && m.classes.includes(p.playerClass));
+                atTeacher(p, own.price);
+                client.handle('buySpell', own.name);
+                assert.strictEqual(p.gold, own.price - Math.ceil(own.price / 2));
+                const misc = catalog.chaosbolt;
+                atTeacher(p, misc.price);
+                client.handle('buySpell', 'chaosbolt');
+                assert.strictEqual(p.gold, 0);
+                assert.ok(p.moves.chaosbolt);
+            });
+
+            it('refuses when the player cannot afford it, is not at a teacher, or owns it', () => {
+                const p = real('cl');
+                const move = Object.values(catalog).find((m) => !(m.name in p.moves) && m.price > 2 && !m.classes.includes(p.playerClass));
+                atTeacher(p, move.price - 1);
+                client.handle('buySpell', move.name);
+                assert.strictEqual(p.moves[move.name], undefined);
+                assert.strictEqual(p.gold, move.price - 1);
+
+                p.npc = null; p.gold = 1e6;
+                client.handle('buySpell', move.name);
+                assert.strictEqual(p.moves[move.name], undefined);
+
+                atTeacher(p, 1e6);
+                client.handle('buySpell', move.name);
+                client.handle('buySpell', move.name);
+                assert.strictEqual(p.gold, 1e6 - move.price, 'charged once');
+            });
+
+            it('ignores hostile or unknown names', () => {
+                const p = real('cl');
+                atTeacher(p, 1e6);
+                const before = Object.keys(p.moves).join();
+                for (const bad of ['nope', '__proto__', 'constructor', {}, 5, null, undefined]) client.handle('buySpell', bad);
+                assert.strictEqual(Object.keys(p.moves).join(), before);
+                assert.strictEqual(p.gold, 1e6);
+            });
         });
 
         it('lets an existing move change only its upgradable values and skill points', () => {
