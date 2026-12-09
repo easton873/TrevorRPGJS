@@ -9,6 +9,21 @@
   --dpad-bottom: 4vh;
 }
 
+/* No double-tap zoom, pinch zoom, text selection or long-press callouts */
+.is-mobile,
+.is-mobile * {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.is-mobile input,
+.is-mobile textarea {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 .is-mobile .game-layout { padding: 2.5vh 8px; }
 
 .is-mobile .hud {
