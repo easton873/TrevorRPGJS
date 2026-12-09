@@ -8,6 +8,7 @@ const manaBar = byId('manaBar');
 const goldNum = byId('goldNum');
 const moveView = byId('moveView');
 const prompt = byId('currentText');
+const currentSpell = byId('currentSpell');
 
 // ---- Context prompt ("Press 'h' to talk to the trainer") ----
 
@@ -63,6 +64,11 @@ export function renderMoves(player) {
             moveRows.delete(name);
         }
     }
+
+    // Compact "current spell" badge for the mobile layout.
+    const active = slots.find((entry) => entry.name === player.currentMove);
+    const badgeText = active ? keyLabel(active.slot) + ": " + active.name : "";
+    if (currentSpell.textContent !== badgeText) currentSpell.textContent = badgeText;
 
     slots.forEach(({ name, slot }, index) => {
         const move = player.moves[name];

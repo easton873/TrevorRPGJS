@@ -42,7 +42,8 @@ export function init(game, id) {
 
     // Square canvas that fills the space reserved for it.
     const wrap = byId('canvasWrap');
-    const canvasDimension = Math.floor(Math.min(wrap.clientHeight, wrap.clientWidth));
+    const padLeft = parseFloat(getComputedStyle(wrap).paddingLeft) || 0;
+    const canvasDimension = Math.floor(Math.min(wrap.clientHeight, wrap.clientWidth - padLeft));
     canvas.width = canvasDimension;
     canvas.height = canvasDimension;
 

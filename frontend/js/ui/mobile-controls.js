@@ -5,16 +5,47 @@ import { byId } from './dom.js';
 
 const interactBtn = byId('interactBtn');
 
-function bind(id, keyCode) {
-    byId(id).addEventListener('click', () => sendKey(keyCode));
+// Mimic keyboard auto-repeat: fire once on press, then after a short delay
+// keep firing at a steady rate until the button is released.
+const REPEAT_DELAY_MS = 400;
+const REPEAT_INTERVAL_MS = 100;
+
+function bind(id, keyCode, { repeat = false } = {}) {
+    const btn = byId(id);
+    if (!repeat) {
+        btn.addEventListener('click', () => sendKey(keyCode));
+        return;
+    }
+
+    let delayTimer = null;
+    let repeatTimer = null;
+
+    const stop = () => {
+        clearTimeout(delayTimer);
+        clearInterval(repeatTimer);
+        delayTimer = repeatTimer = null;
+    };
+
+    btn.addEventListener('pointerdown', (e) => {
+        e.preventDefault();
+        stop();
+        sendKey(keyCode);
+        delayTimer = setTimeout(() => {
+            repeatTimer = setInterval(() => sendKey(keyCode), REPEAT_INTERVAL_MS);
+        }, REPEAT_DELAY_MS);
+    });
+    for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+        btn.addEventListener(type, stop);
+    }
+    btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 export function initMobileControls() {
-    bind('upBtn', KEY.UP);
-    bind('leftBtn', KEY.LEFT);
-    bind('rightBtn', KEY.RIGHT);
-    bind('downBtn', KEY.DOWN);
-    bind('shootingBtn', KEY.SHOOT);
+    bind('upBtn', KEY.UP, { repeat: true });
+    bind('leftBtn', KEY.LEFT, { repeat: true });
+    bind('rightBtn', KEY.RIGHT, { repeat: true });
+    bind('downBtn', KEY.DOWN, { repeat: true });
+    bind('shootingBtn', KEY.SHOOT, { repeat: true });
     bind('toggleMoveBtn', KEY.TOGGLE_MOVE);
 }
 

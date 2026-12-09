@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="theme-color" content="#0d0a08">
@@ -93,6 +93,10 @@
             <p id="inviteStatus" class="invite__status" role="status"></p>
           </div>
 
+          <button id="shareBtn" class="share-btn" type="button" aria-label="Share invite link" disabled>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          </button>
+
           <div id="moveView" class="moves"></div>
         </aside>
       </div>
@@ -104,7 +108,8 @@
         <button id="rightBtn" class="touch-btn touch-btn--dpad touch-btn--right" type="button" aria-label="Right">&#9654;</button>
         <button id="downBtn" class="touch-btn touch-btn--dpad touch-btn--down" type="button" aria-label="Down">&#9660;</button>
         <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
-        <button id="shootingBtn" class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
+        <div id="currentSpell" class="spell-badge" aria-live="polite"></div>
+        <button id="shootingBtn"class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
         <button id="interactBtn" class="interact-btn" type="button" hidden></button>
       </div>
     </section>
