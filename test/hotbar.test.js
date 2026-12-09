@@ -11,7 +11,7 @@ describe('spell hotbar (server)', () => {
     const buy = (...names) => {
         real().npc = { type: 'teacher' };
         real().gold = 1e9;
-        names.forEach((n) => client.handle('buySpell', n));
+        names.forEach((n) => client.handle('npc', 'buySpell', n));
     };
 
     beforeEach(() => {

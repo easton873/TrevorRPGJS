@@ -1,6 +1,6 @@
 import { DOWN, UP } from '../../config.js';
 import { byId, el } from '../dom.js';
-import { closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
+import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const upgradeList = byId('upgradeDiv');
 const goldView = byId('upgraderGold');
@@ -29,19 +29,6 @@ function canUpgrade(move, upgrade) {
     return false;
 }
 
-function applyUpgrade(move, upgrade) {
-    if (!canUpgrade(move, upgrade)) return;
-    const { amount } = limits(upgrade);
-    if (upgrade.direction == UP) {
-        move[upgrade.attribute] += amount;
-    } else {
-        move[upgrade.attribute] -= amount;
-    }
-    move.skillPoints -= 1;
-    upgrade.tier += 1;
-    move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 10) / 10;
-}
-
 function createMoveCard(move) {
     const points = el('span', { class: 'upgrade-card__points' });
     const rows = [];
@@ -55,11 +42,11 @@ function createMoveCard(move) {
     }
 
     const list = el('ul', { class: 'upgrade-card__list' });
-    (move.upgrades || []).forEach((upgrade) => {
+    (move.upgrades || []).forEach((upgrade, index) => {
         const current = el('span', { class: 'shop-row__value' });
         const button = el('button', {
             class: 'btn btn--sm', type: 'button', text: 'Upgrade',
-            onclick: () => { applyUpgrade(move, upgrade); refresh(); },
+            onclick: () => act('upgradeMove', move.name, index),
         });
         rows.push({ upgrade, current, button });
         list.append(el('li', { class: 'shop-row' }, [
@@ -88,12 +75,14 @@ export function initUpgrader() {
     byId('upgraderDoneBtn').addEventListener('click', close);
 }
 
-export function openUpgrader() {
-    openNpcScreen('upgrader');
+// Draws every spell's card from the newest copy of the player.
+function render() {
     const player = getPlayer();
     goldView.textContent = player.gold;
-    const moves = player.moves;
-    for (const key in moves) {
-        upgradeList.append(createMoveCard(moves[key]));
-    }
+    upgradeList.replaceChildren(...Object.values(player.moves).map(createMoveCard));
+}
+
+export function openUpgrader() {
+    openNpcScreen('upgrader', render);
+    render();
 }

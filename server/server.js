@@ -36,7 +36,7 @@ setInterval(engine.tick, 1000 / FRAME_RATE);
 io.on('connection', client => {
     const conn = engine.connect(client.id, (event, ...args) => client.emit(event, ...args));
 
-    for (const event of ['joinGame', 'keydown', 'upgrade', 'death', 'static']) {
+    for (const event of ['joinGame', 'keydown', 'npc', 'hotbar', 'death', 'static']) {
         client.on(event, (...args) => conn.handle(event, ...args));
     }
     client.on('disconnect', conn.disconnect);

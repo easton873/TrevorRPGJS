@@ -1,5 +1,5 @@
 import { byId, el } from '../dom.js';
-import { closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
+import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const bankerDiv = byId('bankerDiv');
 const goldView = byId('bankerGold');
@@ -17,36 +17,10 @@ function createControls() {
     });
     const amount = () => parseInt(amountInput.value);
 
-    const deposit = () => {
-        const player = getPlayer();
-        const money = amount();
-        if (money > 0 && player.gold >= money) {
-            player.gold -= money;
-            player.savings += money;
-        }
-        refresh();
-    };
-    const withdraw = () => {
-        const player = getPlayer();
-        const money = amount();
-        if (money > 0 && player.savings >= money) {
-            player.savings -= money;
-            player.gold += money;
-        }
-        refresh();
-    };
-    const depositAll = () => {
-        const player = getPlayer();
-        player.savings += player.gold;
-        player.gold = 0;
-        refresh();
-    };
-    const withdrawAll = () => {
-        const player = getPlayer();
-        player.gold += player.savings;
-        player.savings = 0;
-        refresh();
-    };
+    const deposit = () => { if (amount() > 0) act('deposit', amount()); };
+    const withdraw = () => { if (amount() > 0) act('withdraw', amount()); };
+    const depositAll = () => act('depositAll');
+    const withdrawAll = () => act('withdrawAll');
 
     const button = (text, onclick) => el('button', { class: 'btn btn--sm', type: 'button', text, onclick });
 
@@ -67,7 +41,7 @@ export function initBanker() {
 }
 
 export function openBanker() {
-    openNpcScreen('banker');
+    openNpcScreen('banker', refresh);
     createControls();
     refresh();
 }

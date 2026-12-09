@@ -75,119 +75,14 @@ describe('validation of client messages', () => {
         });
     });
 
-    describe('upgrade (leaving an NPC)', () => {
-        let client;
-        let catalog;
-        beforeEach(() => {
-            client = join('cl', 'Cheat', 'green', 0);
-            const probe = w.connect(engine, 'probe');
-            probe.handle('static', 'teacherMoves');
-            catalog = probe.last('staticData').args[1];
-        });
-
-        it('blocks prototype pollution', () => {
-            client.handle('upgrade', JSON.parse('{"__proto__": {"polluted": true}, "gold": 5, "constructor": 1}'));
-            assert.strictEqual(({}).polluted, undefined);
-            assert.strictEqual(Object.prototype.polluted, undefined);
-            assert.strictEqual(real('cl').gold, 5, 'whitelisted fields still apply');
-        });
-
-        it('ignores non-finite, negative, wrongly typed and non-whitelisted fields', () => {
-            client.handle('upgrade', { gold: 5 });
-            client.handle('upgrade', { gold: Infinity, hp: NaN, mana: -3, totalHp: '9', name: 'HACKED', id: 'x', pos: { x: 0, y: 0 }, isAdmin: true });
+    describe('upgrade (removed: the server no longer trusts a client\'s player)', () => {
+        it('ignores an old-style upgrade message completely', () => {
+            const c = join('cl', 'Cheat', 'green', 0);
             const p = real('cl');
-            assert.strictEqual(p.gold, 5);
-            assert.strictEqual(p.name, 'Cheat');
-            assert.strictEqual(p.id, 'cl');
-            assert.strictEqual(p.isAdmin, undefined);
-            assert.notStrictEqual(p.pos.x, 0);
-        });
-
-        it('ignores numeric fields that are not on the whitelist (level, xp, skill points, speed...)', () => {
-            const p = real('cl');
-            const before = { level: p.level, xp: p.xp, nextLevel: p.nextLevel, skillPoints: p.skillPoints, speed: p.speed };
-            client.handle('upgrade', { level: 99, xp: 99999, nextLevel: 1, skillPoints: 500, speed: 0 });
-            assert.deepStrictEqual({ level: p.level, xp: p.xp, nextLevel: p.nextLevel, skillPoints: p.skillPoints, speed: p.speed }, before);
-        });
-
-        it('rejects moves that no teacher sells', () => {
-            const before = Object.keys(real('cl').moves).join();
-            client.handle('upgrade', { moves: { totallyfake: { type: 'projectile', damage: 99999 }, ['__proto__']: { x: 1 } } });
-            assert.strictEqual(Object.keys(real('cl').moves).join(), before);
-        });
-
-        it('does not add spells through an upgrade message (they must be bought)', () => {
-            const name = Object.keys(catalog).find((n) => !(n in real('cl').moves));
-            client.handle('upgrade', { moves: { [name]: { type: 'projectile', damage: 123456, price: 0 } } });
-            assert.strictEqual(real('cl').moves[name], undefined);
-        });
-
-        describe('buySpell', () => {
-            const atTeacher = (p, gold) => { p.npc = { type: 'teacher' }; p.gold = gold; };
-            const priciest = () => Object.values(catalog).filter((m) => m.price > 0).sort((a, b) => a.price - b.price)[0];
-
-            it('charges the server-side price, copies the spell from the catalog and equips it', () => {
-                const p = real('cl');
-                const move = Object.values(catalog).find((m) => !(m.name in p.moves) && m.price > 0 && !m.classes.includes(p.playerClass));
-                atTeacher(p, move.price + 7);
-                client.handle('buySpell', move.name);
-                assert.strictEqual(p.gold, 7);
-                assert.strictEqual(p.moves[move.name].damage, move.damage);
-                assert.ok(p.hotbar.includes(move.name) || !p.hotbar.includes(null));
-            });
-
-            it('gives the half-price class discount, and none on misc spells', () => {
-                const p = real('cl');
-                const own = Object.values(catalog).find((m) => !(m.name in p.moves) && m.classes.includes(p.playerClass));
-                atTeacher(p, own.price);
-                client.handle('buySpell', own.name);
-                assert.strictEqual(p.gold, own.price - Math.ceil(own.price / 2));
-                const misc = catalog.chaosbolt;
-                atTeacher(p, misc.price);
-                client.handle('buySpell', 'chaosbolt');
-                assert.strictEqual(p.gold, 0);
-                assert.ok(p.moves.chaosbolt);
-            });
-
-            it('refuses when the player cannot afford it, is not at a teacher, or owns it', () => {
-                const p = real('cl');
-                const move = Object.values(catalog).find((m) => !(m.name in p.moves) && m.price > 2 && !m.classes.includes(p.playerClass));
-                atTeacher(p, move.price - 1);
-                client.handle('buySpell', move.name);
-                assert.strictEqual(p.moves[move.name], undefined);
-                assert.strictEqual(p.gold, move.price - 1);
-
-                p.npc = null; p.gold = 1e6;
-                client.handle('buySpell', move.name);
-                assert.strictEqual(p.moves[move.name], undefined);
-
-                atTeacher(p, 1e6);
-                client.handle('buySpell', move.name);
-                client.handle('buySpell', move.name);
-                assert.strictEqual(p.gold, 1e6 - move.price, 'charged once');
-            });
-
-            it('ignores hostile or unknown names', () => {
-                const p = real('cl');
-                atTeacher(p, 1e6);
-                const before = Object.keys(p.moves).join();
-                for (const bad of ['nope', '__proto__', 'constructor', {}, 5, null, undefined]) client.handle('buySpell', bad);
-                assert.strictEqual(Object.keys(p.moves).join(), before);
-                assert.strictEqual(p.gold, 1e6);
-            });
-        });
-
-        it('lets an existing move change only its upgradable values and skill points', () => {
-            const move = real('cl').moves.magicbolt;
-            const upgrade = move.upgrades[0];
-            const { xp, name } = move;
-            const value = move[upgrade.attribute];
-            client.handle('upgrade', { moves: { magicbolt: { [upgrade.attribute]: value + 1, skillPoints: 2, name: 'pwn', xp: 9999 } } });
-            const after = real('cl').moves.magicbolt;
-            assert.strictEqual(after[upgrade.attribute], value + 1);
-            assert.strictEqual(after.skillPoints, 2);
-            assert.strictEqual(after.name, name);
-            assert.strictEqual(after.xp, xp);
+            c.handle('upgrade', { gold: 1e9, savings: 1e9, hp: 1e9, totalHp: 1e9, moves: { fireball: {} } });
+            assert.strictEqual(p.gold, 0);
+            assert.strictEqual(p.savings, 0);
+            assert.notStrictEqual(p.hp, 1e9);
         });
     });
 

@@ -1,9 +1,8 @@
 import { PLAYER_CLASSES } from '../../config.js';
 import { fetchStatic } from '../../net/static-data.js';
-import { socket } from '../../net/socket.js';
 import { byId, el } from '../dom.js';
 import { startRearranging, stopRearranging } from '../inventory.js';
-import { closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
+import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const moveList = byId('moveDiv');
 const goldView = byId('teacherGold');
@@ -76,17 +75,9 @@ function refresh() {
     });
 }
 
+// The server checks the price and the gold and does the real purchase, then sends the player back.
 function buy(move) {
-    const player = getPlayer();
-    const price = priceFor(move);
-    if (player.gold >= price) {
-        // The server checks the price and the gold and does the real purchase. Our local copy
-        // is updated too so the screen reacts straight away.
-        socket.emit('buySpell', move.name);
-        player.gold -= price;
-        player.moves[move.name] = move;
-    }
-    refresh();
+    act('buySpell', move.name);
 }
 
 function createRow(move) {
@@ -128,7 +119,7 @@ export async function openTeacher() {
     const thisOpen = ++openCount;
     showView('menu');
     classFilter.value = ALL;
-    openNpcScreen('teacher');
+    openNpcScreen('teacher', refresh);
     refresh(); // shows gold straight away
     let moves;
     try {

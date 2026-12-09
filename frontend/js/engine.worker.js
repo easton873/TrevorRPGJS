@@ -51,7 +51,7 @@ onmessage = function (e) {
 setInterval(engine.tick, 1000 / FRAME_RATE);
 
 }},
-"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
+"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./npc.js":"server/npc.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
 // The game engine, independent of how clients are connected.
 //
 // Transports (socket.io in server.js, a Web Worker in the browser) call
@@ -65,8 +65,9 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
+const { npcAction, nurseHeal } = require('./npc.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade, purchaseSpell } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -135,7 +136,11 @@ function createEngine() {
                 }
                 else if (keyCode == 72){ // 'h'
                     if (currentPlayer.npc != null){
-                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        if (currentPlayer.npc.type == "nurse"){
+                            nurseHeal(currentPlayer); // the nurse has no screen: just heals
+                        } else {
+                            send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        }
                     }
                 }
                 else {
@@ -145,21 +150,18 @@ function createEngine() {
             }
         }
 
-        function handleUpgrade(player){
-            const roomName = game.clientRooms[clientId];
-            if (roomName === undefined) return;
-            let currPlayer = game.states[roomName].players[clientId];
-            if (!currPlayer) return;
-            applyUpgrade(currPlayer, player, teacherCatalog(game));
-        }
-
-        // The player bought a spell from a teacher. The server checks the price and the gold.
-        function handleBuySpell(name){
+        // Buying, training, banking and upgrading. The client only says what it wants; the
+        // server checks it against the NPC the player is standing at, then sends back the
+        // player as it really is so the NPC screen shows the truth.
+        function handleNpc(action, arg, extra){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
             const player = game.states[roomName].players[clientId];
-            if (!player) return;
-            purchaseSpell(player, name, teacherCatalog(game));
+            if (!player || typeof action !== "string") return;
+            npcAction(player, action, arg, extra, teacherCatalog(game));
+            if (player.npc != null){
+                send('npcTransaction', paintableNpcPlayer(player));
+            }
         }
 
         // The player rearranged which spells are on their hot keys (inventory menu).
@@ -218,8 +220,7 @@ function createEngine() {
         const handlers = new Map([
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
-            ['upgrade', handleUpgrade],
-            ['buySpell', handleBuySpell],
+            ['npc', handleNpc],
             ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],
@@ -4118,6 +4119,143 @@ function gamePaint(gameState, clientId){
     }
 }
 }},
+"server/npc.js": { deps: {"./constants.js":"server/constants.js","./moves.js":"server/moves.js"}, fn: function (module, exports, require) {
+// Everything an NPC can do for a player, decided by the server. A client only says what it
+// wants ("buy 1 health", "deposit 50"); the server checks the player is at the right NPC and can
+// afford it, and changes the real player. Each function returns true if it did something.
+
+const { UP, DOWN } = require('./constants.js');
+const { spellPrice } = require('./moves.js');
+
+module.exports = {
+    npcAction,
+    nurseHeal,
+};
+
+const HEALTH_COST = 10;
+const MANA_COST = 10;
+const REGEN_COST = 50;
+
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_NUMBER = 1e12;
+
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const isSafeNumber = (value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
+const isAmount = (value) => Number.isInteger(value) && value > 0 && value <= MAX_NUMBER;
+const isAt = (player, type) => !!player.npc && player.npc.type === type;
+
+/** Does what `action` asks of whichever NPC the player is standing at. */
+function npcAction(player, action, arg, extra, catalog) {
+    switch (action) {
+        case "buySpell": return purchaseSpell(player, arg, catalog);
+        case "trainHealth": return train(player, HEALTH_COST, () => { player.totalHp += 1; player.hp += 1; });
+        case "trainMana": return train(player, MANA_COST, () => { player.totalMana += 1; player.mana += 1; });
+        case "trainRegen": return train(player, REGEN_COST, () => {
+            player.manaRecharge = Math.round((player.manaRecharge + .1) * 10) / 10;
+        });
+        case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
+        case "withdraw": return isAmount(arg) && transfer(player, "savings", "gold", arg);
+        case "depositAll": return transfer(player, "gold", "savings", player.gold);
+        case "withdrawAll": return transfer(player, "savings", "gold", player.savings);
+        case "upgradeMove": return upgradeMove(player, arg, extra);
+    }
+    return false;
+}
+
+function train(player, cost, apply) {
+    if (!isAt(player, "trainer") || player.gold < cost) return false;
+    player.gold -= cost;
+    apply();
+    return true;
+}
+
+function transfer(player, from, to, amount) {
+    if (!isAt(player, "banker")) return false;
+    if (!isSafeNumber(player[from]) || amount <= 0 || player[from] < amount) return false;
+    player[from] -= amount;
+    player[to] += amount;
+    return true;
+}
+
+/**
+ * A spell purchase: the player has to be at a teacher, the spell has to be in the teacher's
+ * catalog and not already owned, and they have to afford the price for their class.
+ */
+function purchaseSpell(player, name, catalog) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!isAt(player, "teacher")) return false;
+    if (!hasOwn(catalog, name) || hasOwn(player.moves, name)) return false;
+    const forSale = catalog[name];
+    const price = spellPrice(forSale, player.playerClass);
+    if (!isSafeNumber(player.gold) || player.gold < price) return false;
+    player.gold -= price;
+    player.moves[name] = JSON.parse(JSON.stringify(forSale));
+    equipIfRoom(player, name);
+    return true;
+}
+
+// A newly bought spell takes the first empty hot key. With all of them taken it
+// stays in the inventory until the player rearranges their spells.
+function equipIfRoom(player, name) {
+    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
+    const slot = player.hotbar.indexOf(null);
+    if (slot >= 0) player.hotbar[slot] = name;
+}
+
+/** How far an upgrade may go, and how much each purchase changes it. */
+function limits(upgrade) {
+    let max = 10000; // default if there is no max
+    if (upgrade.direction == DOWN) max *= -1;
+    let amount = 1;
+    if (upgrade.max) max = upgrade.max;
+    if (upgrade.amount) amount = upgrade.amount;
+    return { max, amount };
+}
+
+function canUpgrade(move, upgrade) {
+    if (!(move.skillPoints > 0)) return false;
+    const { max } = limits(upgrade);
+    if (upgrade.direction == UP) return move[upgrade.attribute] < max;
+    if (upgrade.direction == DOWN) return move[upgrade.attribute] > max;
+    return false;
+}
+
+/** Spend one of a spell's skill points on one of its upgrades (by position in move.upgrades). */
+function upgradeMove(player, name, index) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!isAt(player, "upgrader")) return false;
+    if (!hasOwn(player.moves, name)) return false;
+    const move = player.moves[name];
+    if (!Array.isArray(move.upgrades) || !Number.isInteger(index)) return false;
+    const upgrade = move.upgrades[index];
+    if (!upgrade || RESERVED_KEYS.has(upgrade.attribute) || !canUpgrade(move, upgrade)) return false;
+    const { amount } = limits(upgrade);
+    move[upgrade.attribute] += upgrade.direction == UP ? amount : -amount;
+    move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 10) / 10;
+    move.skillPoints -= 1;
+    upgrade.tier += 1;
+    return true;
+}
+
+function nurseCost(player) {
+    return Math.floor(Math.sqrt(player.totalHp - player.hp));
+}
+
+/** Pressing 'h' next to a nurse: a full heal if you can pay, otherwise as much as your gold buys. */
+function nurseHeal(player) {
+    if (!isAt(player, "nurse") || player.hp <= 0) return false;
+    const cost = nurseCost(player);
+    if (player.gold >= cost) {
+        player.hp = player.totalHp;
+        player.gold -= cost;
+    } else {
+        player.hp += Math.pow(player.gold, 2);
+        player.gold = 0;
+    }
+    return true;
+}
+
+}},
 "server/static-data.js": { deps: {}, fn: function (module, exports, require) {
 // "Routes" for data that doesn't change while the game runs.
 //
@@ -4153,12 +4291,11 @@ function createStaticRoutes(game){
 }
 
 }},
-"server/validate.js": { deps: {"./moves.js":"server/moves.js","./constants.js":"server/constants.js"}, fn: function (module, exports, require) {
+"server/validate.js": { deps: {"./constants.js":"server/constants.js"}, fn: function (module, exports, require) {
 // Validation for everything a client can send. Clients are not trusted: a
 // guest's browser (or a socket.io client) may send anything at all, so the
 // engine only ever uses what comes out of these functions.
 
-const { spellPrice } = require('./moves.js');
 const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, HOTBAR_SIZE } = require('./constants.js');
 
 module.exports = {
@@ -4167,8 +4304,6 @@ module.exports = {
     validateKeyCode,
     validateDeathDestination,
     validateHotbar,
-    applyUpgrade,
-    purchaseSpell,
 };
 
 const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
@@ -4178,21 +4313,6 @@ const MAX_NAME_LENGTH = 20;
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const MAX_MOVES = 50;
-const MAX_NUMBER = 1e12;
-
-// Player fields a client may change when it leaves an NPC (trainer, banker, nurse...).
-const UPGRADE_NUMBER_FIELDS = ["gold", "savings", "hp", "totalHp", "mana", "totalMana", "manaRecharge"];
-
-function isPlainObject(value) {
-    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-    const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
-}
-
-function isSafeNumber(value) {
-    return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
-}
 
 /**
  * Token bucket: allows short bursts but caps the sustained message rate.
@@ -4252,84 +4372,6 @@ function validateHotbar(incoming, player) {
         seen.add(name);
     }
     return seen.size > 0 ? incoming.slice() : null;
-}
-
-// A newly bought spell takes the first empty hot key. With all of them taken it
-// stays in the inventory until the player rearranges their spells.
-function equipIfRoom(player, name) {
-    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
-    const slot = player.hotbar.indexOf(null);
-    if (slot >= 0) player.hotbar[slot] = name;
-}
-
-/**
- * A spell purchase, decided entirely by the server: the player has to be standing at a teacher,
- * the spell has to be in the teacher's catalog and not already owned, and they have to be able to
- * afford the price for their class. Returns true if the purchase went through.
- */
-function purchaseSpell(player, name, catalog) {
-    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
-    if (!player.npc || player.npc.type !== "teacher") return false;
-    if (!Object.prototype.hasOwnProperty.call(catalog, name)) return false;
-    if (Object.prototype.hasOwnProperty.call(player.moves, name)) return false;
-    const forSale = catalog[name];
-    const price = spellPrice(forSale, player.playerClass);
-    if (!isSafeNumber(player.gold) || player.gold < price) return false;
-    player.gold -= price;
-    player.moves[name] = JSON.parse(JSON.stringify(forSale));
-    equipIfRoom(player, name);
-    return true;
-}
-
-/**
- * Applies what a client sends when it leaves an NPC to the real player.
- * Only whitelisted numeric fields are copied, and moves are merged rather than
- * replaced: new moves are ignored (spells are bought with 'buySpell'), and existing moves only take their upgradable values.
- *
- * `catalog` is { moveName: move } built from the teachers in the game.
- */
-function applyUpgrade(player, incoming, catalog) {
-    if (!isPlainObject(incoming)) return;
-
-    for (const field of UPGRADE_NUMBER_FIELDS) {
-        if (isSafeNumber(incoming[field]) && incoming[field] >= 0) {
-            player[field] = incoming[field];
-        }
-    }
-
-    if (isPlainObject(incoming.moves)) {
-        mergeMoves(player, incoming.moves, catalog);
-    }
-}
-
-function mergeMoves(player, incomingMoves, catalog) {
-    const names = Object.keys(incomingMoves).slice(0, MAX_MOVES);
-    for (const name of names) {
-        if (RESERVED_KEYS.has(name)) continue;
-        const incoming = incomingMoves[name];
-        if (!isPlainObject(incoming)) continue;
-
-        // New spells are never added here: they are bought with 'buySpell' (purchaseSpell).
-        const existing = Object.prototype.hasOwnProperty.call(player.moves, name) ? player.moves[name] : null;
-        if (!existing) continue;
-
-        // An upgrade: only the values the upgrader is allowed to change.
-        if (isSafeNumber(incoming.skillPoints) && incoming.skillPoints >= 0) {
-            existing.skillPoints = incoming.skillPoints;
-        }
-        if (Array.isArray(existing.upgrades)) {
-            existing.upgrades.forEach((upgrade, i) => {
-                const attribute = upgrade.attribute;
-                if (typeof attribute === "string" && !RESERVED_KEYS.has(attribute) && isSafeNumber(incoming[attribute])) {
-                    existing[attribute] = incoming[attribute];
-                }
-                const incomingUpgrade = Array.isArray(incoming.upgrades) ? incoming.upgrades[i] : null;
-                if (isPlainObject(incomingUpgrade) && isSafeNumber(incomingUpgrade.tier)) {
-                    upgrade.tier = incomingUpgrade.tier;
-                }
-            });
-        }
-    }
 }
 
 }},

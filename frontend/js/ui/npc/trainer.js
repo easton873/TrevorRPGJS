@@ -1,5 +1,5 @@
 import { byId } from '../dom.js';
-import { closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
+import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const HEALTH_COST = 10;
 const MANA_COST = 10;
@@ -30,44 +30,14 @@ function refresh() {
     regenBtn.disabled = player.gold < REGEN_COST;
 }
 
-function increaseHealth() {
-    const player = getPlayer();
-    if (player.gold >= HEALTH_COST) {
-        player.gold -= HEALTH_COST;
-        player.totalHp += 1;
-        player.hp += 1;
-        refresh();
-    }
-}
-
-function increaseMana() {
-    const player = getPlayer();
-    if (player.gold >= MANA_COST) {
-        player.gold -= MANA_COST;
-        player.totalMana += 1;
-        player.mana += 1;
-        refresh();
-    }
-}
-
-function increaseRegen() {
-    const player = getPlayer();
-    if (player.gold >= REGEN_COST) {
-        player.gold -= REGEN_COST;
-        player.manaRecharge += .1;
-        player.manaRecharge = Math.round(player.manaRecharge * 10) / 10;
-        refresh();
-    }
-}
-
 export function initTrainer() {
     byId('trainerDoneBtn').addEventListener('click', closeNpcScreen);
-    healthBtn.addEventListener('click', increaseHealth);
-    manaBtn.addEventListener('click', increaseMana);
-    regenBtn.addEventListener('click', increaseRegen);
+    healthBtn.addEventListener('click', () => act('trainHealth'));
+    manaBtn.addEventListener('click', () => act('trainMana'));
+    regenBtn.addEventListener('click', () => act('trainRegen'));
 }
 
 export function openTrainer() {
-    openNpcScreen('trainer');
+    openNpcScreen('trainer', refresh);
     refresh();
 }
