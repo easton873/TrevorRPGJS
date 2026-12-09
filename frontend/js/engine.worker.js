@@ -984,6 +984,13 @@ function createArmageddon(damage){
     createMaxUpgrade("cost", 100, "linear", 2, DOWN, 1)]), CLASSIC_CLASS)
 }
 
+// What a player of this class pays for a spell: half (rounded up) if the spell carries their
+// class tag, the full price otherwise. Misc spells (no tags) are never discounted.
+function spellPrice(move, playerClass){
+    const tags = move.classes || [];
+    return tags.includes(playerClass) ? Math.ceil(move.price / 2) : move.price;
+}
+
 function createAll(){
     return {
         magicbolt: createMagicBolt(1, 20),
