@@ -53,8 +53,10 @@ function checkProjectileCollisions(state){
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
-                if (proj.shooter && proj.shooter != BAD && proj.shooter.moves && proj.shooter.moves[proj.xpName || proj.type]){
-                    xpBusiness(proj.shooter.moves[proj.xpName || proj.type]);
+                // whoever levels up: usually the shooter, but an ally's shots level its summoner's spell
+                const earner = proj.xpOwner || proj.shooter;
+                if (earner && earner != BAD && earner.moves && earner.moves[proj.xpName || proj.type]){
+                    xpBusiness(earner.moves[proj.xpName || proj.type]);
                 }
                 proj.onCollision(proj, collidedGuy, state);
             }
