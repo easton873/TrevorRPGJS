@@ -2,7 +2,7 @@
 const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
-const { createSkeleton, createGhost } = require('./allies.js');
+const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
@@ -161,6 +161,8 @@ function createProjectile(state, player, targets, startPos){
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, skeletonCorpseOnCollision);
         case "summon ghost":
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, ghostCorpseOnCollision);
+        case "summon lich":
+            return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
             return areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision);
         case "chaosbolt":
@@ -243,49 +245,20 @@ function createDud(){
     }
 }
 
-function createExplosion(x, y, damage, range){
-    return {
-        pos: createPos(x, y),
-        targetTeam: EVERYONE,
-        getTargets: returnTargetsProxy,
-        area: [],
-        radius: 1,
-        type: "explosion",
-        range: range,
-        damage: damage,
-        moveFunc: moveArea,
-        checkCollision: checkAreaCollision,
-        onCollision: singleAreaOnCollision
-    }
-}
-
-// The green blast a lichbolt leaves: one cell on the spot it hit, then a 3x3 square around it, then
-// gone. It only hurts the bolt's targets (unlike a fireball's blast, it never hurts the caster's side).
-const LICH_BLAST_STAGES = 2;
-const LICH_BLAST_RANGE = LICH_BLAST_STAGES + 1; // the game loop removes it on the move after the last stage
-
-function moveLichBlast(proj){
-    proj.stage += 1;
-    const reach = proj.stage - 1; // 0 = just the centre cell, 1 = the 3x3 square
-    proj.area = [];
-    for (let y = proj.pos.y - reach; y <= proj.pos.y + reach; ++y){
-        for (let x = proj.pos.x - reach; x <= proj.pos.x + reach; ++x){
-            proj.area.push(createPos(x, y));
-        }
-    }
-}
-
-function createLichBlast(x, y, damage, targetTeam){
+// An expanding ring that hurts whatever it touches. By default it hurts everyone and is drawn red
+// (type "explosion"); `type` picks another look and `targetTeam` limits who it hurts. A bigger
+// range makes a bigger blast: each tick the ring grows by one cell.
+function createExplosion(x, y, damage, range, { type = "explosion", targetTeam = EVERYONE } = {}){
     return {
         pos: createPos(x, y),
         targetTeam: targetTeam,
         getTargets: returnTargetsProxy,
-        area: [], // filled in by moveLichBlast, which runs on the first move after it is made
-        stage: 0,
-        type: "lichblast",
-        range: LICH_BLAST_RANGE,
+        area: [],
+        radius: 1,
+        type: type,
+        range: range,
         damage: damage,
-        moveFunc: moveLichBlast,
+        moveFunc: moveArea,
         checkCollision: checkAreaCollision,
         onCollision: singleAreaOnCollision
     }
@@ -376,21 +349,30 @@ function skeletonCorpseOnCollision(proj, corpse, state){
     necroOnCollision(proj, corpse, state, createSkeleton, "summon skeleton");
 }
 
+function lichCorpseOnCollision(proj, corpse, state){
+    necroOnCollision(proj, corpse, state, createLich, "summon lich");
+}
+
 function ghostCorpseOnCollision(proj, corpse, state){
     necroOnCollision(proj, corpse, state, createGhost, "summon ghost");
 }
 
-function fireballOnCollision(proj, enemy, state){
-    let pos = proj.pos
+// A projectile that hurts what it hits, sets off `explosion` right there and is used up.
+function burstOnCollision(proj, enemy, state, explosion){
     enemy.takeDamage(enemy, proj.damage);
-    state.projectiles.push(createExplosion(pos.x, pos.y, proj.damage / 2, 4));
+    state.projectiles.push(explosion);
     proj.range = 1;
 }
 
+function fireballOnCollision(proj, enemy, state){
+    burstOnCollision(proj, enemy, state, createExplosion(proj.pos.x, proj.pos.y, proj.damage / 2, 4));
+}
+
+// The lichbolt's blast is a fireball's blast, just smaller (range 2 = one ring, 3 cells across),
+// green, and it only hurts the bolt's targets.
 function lichboltOnCollision(proj, enemy, state){
-    enemy.takeDamage(enemy, proj.damage);
-    state.projectiles.push(createLichBlast(proj.pos.x, proj.pos.y, proj.damage / 2, proj.targetTeam));
-    proj.range = 1;
+    burstOnCollision(proj, enemy, state,
+        createExplosion(proj.pos.x, proj.pos.y, proj.damage / 2, 2, { type: "lichblast", targetTeam: proj.targetTeam }));
 }
 
 // Every hit is its own effect with its own timer; see effects.js for how they combine.

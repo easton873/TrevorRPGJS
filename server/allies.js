@@ -3,6 +3,7 @@ module.exports = {
     handleAllies,
     createSkeleton,
     createGhost,
+    createLich,
 }
 
 const {GOOD, BAD} = require('./constants');
@@ -16,8 +17,6 @@ function createSummon(state, player, move){
     switch(player.currentMove){
         case "summon mage":
             return createMage(player, move);
-        case "summon lich":
-            return createLich(player, move);
         case "summon turret":
             return createTurret(player, move);
         case "afterimage":
@@ -73,7 +72,7 @@ function createGhost(player, move, pos){
 
 // A mage and a lich are the same ally: it walks toward enemies and shoots when one is in line.
 // They only differ in the bolt they shoot.
-function createBoltCaster(player, move, type, image, bolt){
+function createBoltCaster(player, move, pos, type, image, bolt){
     function casterMove(state, ally){
         // add a random move around for when there are no targets
         let proj = createProjectile(state, ally, BAD);
@@ -84,19 +83,20 @@ function createBoltCaster(player, move, type, image, bolt){
             chaseTarget(ally, state.enemies, state.gridsize * 2, state);
         }
     }
-    let caster = createAlly(player.pos, type, move, image, casterMove, player);
+    let caster = createAlly(pos, type, move, image, casterMove, player);
     caster.moves = {[bolt.name]: bolt};
     caster.currentMove = bolt.name;
     return caster;
 }
 
 function createMage(player, move){
-    return createBoltCaster(player, move, "mage", "hero", createMagicBolt(move.damage, move.range));
+    return createBoltCaster(player, move, player.pos, "mage", "hero", createMagicBolt(move.damage, move.range));
 }
 
 // Like a mage, but its bolts are green and it has its own sprite (res/ally/lich_*.png).
-function createLich(player, move){
-    return createBoltCaster(player, move, "lich", "lich", createLichBolt(move.damage, move.range));
+// It is raised from a corpse (summon lich), so it appears where the corpse was.
+function createLich(player, move, pos){
+    return createBoltCaster(player, move, pos, "lich", "lich", createLichBolt(move.damage, move.range));
 }
 
 function createTurret(player, move){
