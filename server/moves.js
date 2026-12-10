@@ -3,6 +3,7 @@ module.exports = {
     doMove,
     xpBusiness,
     createMagicBolt,
+    createLichBolt,
     createFireball,
     createAfterImage,
     createHeal,
@@ -367,6 +368,26 @@ function createSummonMage(damage, range, speed, hp, duration){
     createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
 }
 
+// A bolt that bursts into a small green explosion where it hits (see lichbolt in projectile.js).
+// Players can learn it, and the summoned lich shoots it too.
+function createLichBolt(damage, range){
+    return tagClasses(createOffensiveMove("lichbolt", 3, 300, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), NECRO_CLASS);
+}
+
+// Summons a lich: just like a summon mage, but it shoots green bolts.
+function createSummonLich(damage, range, speed, hp, duration){
+    return tagClasses(createSummonMove("summon lich", 20, 700, damage, range, speed, hp, duration,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
+    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
+    createUpgrade("hp", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), NECRO_CLASS);
+}
+
 function createSummonHealer(damage, range, speed, hp, duration){
     return tagClasses(createSummonMove("summon healer", 25, 900, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, DOWN),
@@ -401,6 +422,7 @@ function createAll(){
         "summon ghost": createSummonGhost(),
         "skeleton wave": createSkeletonWave(),
         chaosbolt: createChaosbolt(2, 15),
+        lichbolt: createLichBolt(2, 10),
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
@@ -420,6 +442,7 @@ function createAll(){
         healaura: createHealAura(-.1, 1, 100),
         lightning: createLightning(15, 20),
         "summon mage": createSummonMage(1, 15, 6, 10, 300),
+        "summon lich": createSummonLich(1, 15, 6, 10, 300),
         "summon healer": createSummonHealer(-3, 15, 6, 10, 300),
         chainlightning: createChainLightning(10, 45),
         armageddon: createArmageddon(50)

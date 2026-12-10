@@ -157,13 +157,68 @@ describe('other repaired spells', () => {
         assert.ok(state.allies.some((a) => a.type === 'skeleton'));
     });
 
-    for (const spell of ['summon turret', 'summon mage']) {
+    for (const spell of ['summon turret', 'summon mage', 'summon lich']) {
         it(spell + ': its shots hitting enemies do not crash the game loop', () => {
             const { id, player } = caster(spell);
             w.placeEnemy(state, 6, 3);
             assert.doesNotThrow(() => cast(id, player, 15));
         });
     }
+
+    it('summon lich raises a lich that shoots lichbolts (and a mage still shoots magicbolts)', () => {
+        for (const [spell, type, bolt] of [['summon lich', 'lich', 'lichbolt'], ['summon mage', 'mage', 'magicbolt']]) {
+            w.resetRoom(state);
+            const { id, player } = caster(spell);
+            player.mana = 100;
+            cast(id, player, 1);
+            const ally = state.allies.find((a) => a.type === type);
+            assert.ok(ally, spell + ' made a ' + type);
+            assert.strictEqual(ally.currentMove, bolt);
+            assert.strictEqual(ally.image, type === 'lich' ? 'lich' : 'hero');
+            ally.pos.direction = w.RIGHT;
+            w.placeEnemy(state, ally.pos.x + 3, ally.pos.y);
+            let shot = false;
+            for (let i = 0; i < 15 && !shot; i++) {
+                w.tick(1, player);
+                shot = state.projectiles.some((pr) => pr.type === bolt);
+            }
+            assert.ok(shot, type + ' shot a ' + bolt);
+        }
+    });
+
+    it('lichbolt bursts into a green blast: one cell, then a 3x3 square, then gone', () => {
+        const { id, player } = caster('lichbolt');
+        const hit = w.placeEnemy(state, 6, 3);
+        const beside = w.placeEnemy(state, 6, 4, 1);
+        const far = w.placeEnemy(state, 6, 6, 2);
+        state.enemies.forEach((e) => { e.damage = 0; }); // so only the blast could hurt the bystander
+        const bystander = w.addPlayer(state, { x: 7, y: 2 }).player;
+        const bystanderHp = bystander.hp;
+        w.tick(1);
+        w.shootProjectile(state, id);
+        const sizes = [];
+        for (let i = 0; i < 8; i++) {
+            w.tick(1, player);
+            const blast = state.projectiles.find((pr) => pr.type === 'lichblast');
+            sizes.push(blast ? blast.area.length : 0);
+        }
+        const blastSizes = sizes.filter((n) => n > 0);
+        assert.deepStrictEqual(blastSizes, [1, 9], 'one cell, then 3x3, nothing after');
+        assert.ok(hit.hp < 1000, 'the enemy that was hit');
+        assert.ok(beside.hp < 1000, 'an enemy in the 3x3 square, hurt by the blast');
+        assert.strictEqual(far.hp, 1000, 'an enemy outside the square is untouched');
+        assert.strictEqual(bystander.hp, bystanderHp, 'the blast only hurts the bolt\'s targets');
+    });
+
+    it('lichbolt is a necro spell that players can buy', () => {
+        assert.deepStrictEqual(catalog.lichbolt.classes, [4]);
+        assert.ok(catalog.lichbolt.price > 0);
+    });
+
+    it('summon lich is a necro spell', () => {
+        assert.deepStrictEqual(catalog['summon lich'].classes, [4]);
+        assert.strictEqual(catalog['summon lich'].price, catalog['summon mage'].price);
+    });
 
     it('slow cast at the boss is ignored instead of crashing (the boss has no status effects)', () => {
         const boss = w.rooms[w.BOSS_ROOM];

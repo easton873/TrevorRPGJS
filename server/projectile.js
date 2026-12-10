@@ -153,6 +153,8 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "lichbolt":
+            return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
             return simpleProj(playersPosPos, targets, move.numUses, moveStraight, checkSingleCollision, singleOnCollision);
         case "summon skeleton":
@@ -257,6 +259,38 @@ function createExplosion(x, y, damage, range){
     }
 }
 
+// The green blast a lichbolt leaves: one cell on the spot it hit, then a 3x3 square around it, then
+// gone. It only hurts the bolt's targets (unlike a fireball's blast, it never hurts the caster's side).
+const LICH_BLAST_STAGES = 2;
+const LICH_BLAST_RANGE = LICH_BLAST_STAGES + 1; // the game loop removes it on the move after the last stage
+
+function moveLichBlast(proj){
+    proj.stage += 1;
+    const reach = proj.stage - 1; // 0 = just the centre cell, 1 = the 3x3 square
+    proj.area = [];
+    for (let y = proj.pos.y - reach; y <= proj.pos.y + reach; ++y){
+        for (let x = proj.pos.x - reach; x <= proj.pos.x + reach; ++x){
+            proj.area.push(createPos(x, y));
+        }
+    }
+}
+
+function createLichBlast(x, y, damage, targetTeam){
+    return {
+        pos: createPos(x, y),
+        targetTeam: targetTeam,
+        getTargets: returnTargetsProxy,
+        area: [], // filled in by moveLichBlast, which runs on the first move after it is made
+        stage: 0,
+        type: "lichblast",
+        range: LICH_BLAST_RANGE,
+        damage: damage,
+        moveFunc: moveLichBlast,
+        checkCollision: checkAreaCollision,
+        onCollision: singleAreaOnCollision
+    }
+}
+
 function fireProjectileInLine(state, shooter, dist){
     let proj = createProjectile(state, shooter, shooter.targetTeam);
     if (Math.abs(dist) < proj.range){
@@ -350,6 +384,12 @@ function fireballOnCollision(proj, enemy, state){
     let pos = proj.pos
     enemy.takeDamage(enemy, proj.damage);
     state.projectiles.push(createExplosion(pos.x, pos.y, proj.damage / 2, 4));
+    proj.range = 1;
+}
+
+function lichboltOnCollision(proj, enemy, state){
+    enemy.takeDamage(enemy, proj.damage);
+    state.projectiles.push(createLichBlast(proj.pos.x, proj.pos.y, proj.damage / 2, proj.targetTeam));
     proj.range = 1;
 }
 
