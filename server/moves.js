@@ -42,12 +42,20 @@ function basicXpFormula(lvl){
     return 10 * lvl + (lvl - 1) * (lvl - 1);
 }
 
+// Makes a spell take `multiplier` times as much experience to level up as normal (for spells that
+// earn experience very quickly, like the heal aura, which earns some every tick).
+function slowLevelling(move, multiplier){
+    move.xpMultiplier = multiplier;
+    move.nextLevel = basicXpFormula(1) * multiplier;
+    return move;
+}
+
 function xpBusiness(move){
     move.xp++;
     if (move.xp == move.nextLevel){
         move.level += 1;
         move.skillPoints += 1;
-        move.nextLevel = move.nextLevel + basicXpFormula(move.level);
+        move.nextLevel = move.nextLevel + basicXpFormula(move.level) * (move.xpMultiplier || 1);
         move.last = move.xp;
     }
 }
@@ -336,12 +344,16 @@ function createFireWave(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
+// The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
+const HEAL_AURA_XP_MULTIPLIER = 10;
+
 function createHealAura(damage, range, duration){
-    return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
+    let move = createAuraMove("healaura", 30, 1400, damage, range, duration,
     [createAmountUpgrade("damage", 10, .1, "exponential", 2, DOWN),
     createUpgrade("range", 10, "exponential", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]), HEAL_CLASS);
+    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]);
+    return tagClasses(slowLevelling(move, HEAL_AURA_XP_MULTIPLIER), HEAL_CLASS);
 }
 
 function createHealbeam(damage, range){
