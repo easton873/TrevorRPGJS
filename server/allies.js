@@ -6,7 +6,7 @@ module.exports = {
 }
 
 const {GOOD, BAD} = require('./constants');
-const { createMagicBolt, createHeal, createAll, xpBusiness } = require('./moves');
+const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
 const { chaseTarget, readyToMove, createPos, burnOut, inVicinity } = require('./algorithm/move');
@@ -16,6 +16,8 @@ function createSummon(state, player, move){
     switch(player.currentMove){
         case "summon mage":
             return createMage(player, move);
+        case "summon lich":
+            return createLich(player, move);
         case "summon turret":
             return createTurret(player, move);
         case "afterimage":
@@ -69,8 +71,10 @@ function createGhost(player, move, pos){
     return ghost;
 }
 
-function createMage(player, move){
-    function mageMove(state, ally){
+// A mage and a lich are the same ally: it walks toward enemies and shoots when one is in line.
+// They only differ in the bolt they shoot.
+function createBoltCaster(player, move, type, bolt){
+    function casterMove(state, ally){
         // add a random move around for when there are no targets
         let proj = createProjectile(state, ally, BAD);
         if (findTargetInLine(ally, state.enemies, proj.range) != null){
@@ -80,10 +84,19 @@ function createMage(player, move){
             chaseTarget(ally, state.enemies, state.gridsize * 2, state);
         }
     }
-        let mage = createAlly(player.pos, "mage", move, "hero", mageMove, player);
-        mage.moves = {magicbolt: createMagicBolt(move.damage, move.range)};
-        mage.currentMove = "magicbolt";
-        return mage;
+    let caster = createAlly(player.pos, type, move, "hero", casterMove, player);
+    caster.moves = {[bolt.name]: bolt};
+    caster.currentMove = bolt.name;
+    return caster;
+}
+
+function createMage(player, move){
+    return createBoltCaster(player, move, "mage", createMagicBolt(move.damage, move.range));
+}
+
+// Like a mage, but its bolts are green.
+function createLich(player, move){
+    return createBoltCaster(player, move, "lich", createLichBolt(move.damage, move.range));
 }
 
 function createTurret(player, move){

@@ -137,6 +137,7 @@ function createProjectile(state, player, targets, startPos){
 
     switch(move.name){
         case "magicbolt":
+        case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
         case "magicorb":
             // Handled like the area spells: it hurts whatever it overlaps on every collision check and

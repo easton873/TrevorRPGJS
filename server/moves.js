@@ -3,6 +3,7 @@ module.exports = {
     doMove,
     xpBusiness,
     createMagicBolt,
+    createLichBolt,
     createFireball,
     createAfterImage,
     createHeal,
@@ -367,6 +368,24 @@ function createSummonMage(damage, range, speed, hp, duration){
     createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
 }
 
+// The lich's shots: a magic bolt in every way, except it is drawn green (its own sprite).
+function createLichBolt(damage, range){
+    return createOffensiveMove("lichbolt", MAGIC_BOLT_COST, 0, damage, range,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP)]);
+}
+
+// Summons a lich: just like a summon mage, but it shoots green bolts.
+function createSummonLich(damage, range, speed, hp, duration){
+    return tagClasses(createSummonMove("summon lich", 20, 700, damage, range, speed, hp, duration,
+    [createUpgrade("damage", 10, "linear", 2, UP),
+    createUpgrade("range", 10, "linear", 2, UP),
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
+    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
+    createUpgrade("hp", 10, "linear", 2, UP),
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), NECRO_CLASS);
+}
+
 function createSummonHealer(damage, range, speed, hp, duration){
     return tagClasses(createSummonMove("summon healer", 25, 900, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, DOWN),
@@ -420,6 +439,7 @@ function createAll(){
         healaura: createHealAura(-.1, 1, 100),
         lightning: createLightning(15, 20),
         "summon mage": createSummonMage(1, 15, 6, 10, 300),
+        "summon lich": createSummonLich(1, 15, 6, 10, 300),
         "summon healer": createSummonHealer(-3, 15, 6, 10, 300),
         chainlightning: createChainLightning(10, 45),
         armageddon: createArmageddon(50)

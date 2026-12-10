@@ -25,6 +25,9 @@ export const PLAYER_CLASSES = [
 // Spells that borrow another spell's projectile sprite: spell name -> sprite name
 export const PROJ_SPRITE_ALIASES = { ghostseeker: "ghostbolt" };
 
+// Projectiles that only allies shoot, so no teacher spell shares their name: preloaded anyway.
+export const ALLY_PROJ_SPRITES = ["lichbolt"];
+
 // Hero sprite animations: name -> frame count (must match server/animation.js)
 export const HERO_ANIMATIONS = { idle: 3, casting: 5 };
 

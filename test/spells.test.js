@@ -157,13 +157,38 @@ describe('other repaired spells', () => {
         assert.ok(state.allies.some((a) => a.type === 'skeleton'));
     });
 
-    for (const spell of ['summon turret', 'summon mage']) {
+    for (const spell of ['summon turret', 'summon mage', 'summon lich']) {
         it(spell + ': its shots hitting enemies do not crash the game loop', () => {
             const { id, player } = caster(spell);
             w.placeEnemy(state, 6, 3);
             assert.doesNotThrow(() => cast(id, player, 15));
         });
     }
+
+    it('summon lich raises a lich that shoots lichbolts (and a mage still shoots magicbolts)', () => {
+        for (const [spell, type, bolt] of [['summon lich', 'lich', 'lichbolt'], ['summon mage', 'mage', 'magicbolt']]) {
+            w.resetRoom(state);
+            const { id, player } = caster(spell);
+            player.mana = 100;
+            cast(id, player, 1);
+            const ally = state.allies.find((a) => a.type === type);
+            assert.ok(ally, spell + ' made a ' + type);
+            assert.strictEqual(ally.currentMove, bolt);
+            ally.pos.direction = w.RIGHT;
+            w.placeEnemy(state, ally.pos.x + 3, ally.pos.y);
+            let shot = false;
+            for (let i = 0; i < 15 && !shot; i++) {
+                w.tick(1, player);
+                shot = state.projectiles.some((pr) => pr.type === bolt);
+            }
+            assert.ok(shot, type + ' shot a ' + bolt);
+        }
+    });
+
+    it('summon lich is a necro spell', () => {
+        assert.deepStrictEqual(catalog['summon lich'].classes, [4]);
+        assert.strictEqual(catalog['summon lich'].price, catalog['summon mage'].price);
+    });
 
     it('slow cast at the boss is ignored instead of crashing (the boss has no status effects)', () => {
         const boss = w.rooms[w.BOSS_ROOM];
