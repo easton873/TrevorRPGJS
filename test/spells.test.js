@@ -180,6 +180,24 @@ describe('other repaired spells', () => {
         assert.ok(!state.obstacles.content.some((o) => o.dead), 'the corpse was used up');
     });
 
+    it('a lich\'s and a mage\'s hits level up their summon spell, like a skeleton\'s do', () => {
+        for (const [spell, type] of [['summon lich', 'lich'], ['summon mage', 'mage']]) {
+            w.resetRoom(state);
+            const { id, player } = caster(spell, ['lichbolt', 'magicbolt']);
+            player.mana = 100;
+            if (type === 'lich') w.addObstacle(state, w.createCorpse({ x: 5, y: 3 }, w.createDimensions(1, 1)));
+            cast(id, player, 6);
+            const ally = state.allies.find((a) => a.type === type);
+            const xpBefore = player.moves[spell].xp;
+            const boltXp = player.moves.lichbolt.xp + player.moves.magicbolt.xp;
+            ally.pos.direction = w.RIGHT;
+            w.placeEnemy(state, ally.pos.x + 3, ally.pos.y);
+            for (let i = 0; i < 30; i++) w.tick(1, player);
+            assert.ok(player.moves[spell].xp > xpBefore, spell + ' gained experience from its ' + type + ' attacking');
+            assert.strictEqual(player.moves.lichbolt.xp + player.moves.magicbolt.xp, boltXp, 'the player\'s own bolt spells did not');
+        }
+    });
+
     it('a lich shoots lichbolts and a mage still shoots magicbolts', () => {
         for (const [spell, type, bolt] of [['summon lich', 'lich', 'lichbolt'], ['summon mage', 'mage', 'magicbolt']]) {
             w.resetRoom(state);
