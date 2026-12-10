@@ -11,6 +11,7 @@ export const CYAN_COLOR = "#00FFFF";
 export const CHAOS_COLOR = "#BA5e5e";
 export const OFF_WHITE_COLOR = "#FFFFcc";
 export const WHITE_COLOR = "#FFFFFF";
+export const OLIVE_COLOR = "#808000"; // the lich's green: matches res/proj/lichbolt_*.png
 export const LIME_COLOR = "#70FF7A";
 export const LIGHT_GRAY_COLOR = "#CBC8C8";
 export const ICE_BLUE = "#94F3FF";

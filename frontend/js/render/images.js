@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, ALLY_PROJ_SPRITES, NPC_IMAGE_DIR, PLAYER_COLORS, HERO_ANIMATIONS } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR, PLAYER_COLORS, HERO_ANIMATIONS } from '../config.js';
 
 const images = {};
 
@@ -88,5 +88,4 @@ export function preloadMoveImages(moves){
             loadDirectionalImage(PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES[key] || key);
         }
     }
-    ALLY_PROJ_SPRITES.forEach((sprite) => loadDirectionalImage(PROJ_IMAGE_DIR, sprite));
 }

@@ -2,7 +2,7 @@ import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES } from '../c
 import { ctx, size, clientId } from '../state.js';
 import {
     RED_COLOR, BLUE_COLOR, YELLOW_COLOR, CYAN_COLOR, CHAOS_COLOR, OFF_WHITE_COLOR,
-    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR
+    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR
 } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
 
@@ -90,6 +90,9 @@ export function drawArea(proj){
         case "shockwave":
             color = CYAN_COLOR;
             break;
+        case "lichblast":
+            color = OLIVE_COLOR;
+            break;
         case "healwave":
         case "healaura":
         case "skeleton wave":
@@ -166,6 +169,7 @@ export function drawProjectile(proj){
 export function paintProjectiles(proj){
     switch(proj.type){
         case "explosion":
+        case "lichblast":
         case "shockwave":
         case "healwave":
         case "firewave":
