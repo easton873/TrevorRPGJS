@@ -1,4 +1,4 @@
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
 const { getDirStr } = require("./utils");
 const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
@@ -83,7 +83,34 @@ function createPlayer(state, id, color, name, playerClass){
             break;
     }
     newPlayer.playerClass = playerClass;
+    if (name == DEBUG_NAME){
+        makeDebugPlayer(newPlayer);
+    }
     state.players[id] = newPlayer;
+}
+
+// Joining with exactly this name makes a character for testing: lots of health and mana, fast
+// mana regeneration, and every spell in the game (the first ten on the hot keys).
+const DEBUG_NAME = "test";
+const DEBUG_HP = 10000;
+const DEBUG_MANA = 5000;
+const DEBUG_MANA_PER_SECOND = 100;
+
+function makeDebugPlayer(player){
+    player.hp = player.totalHp = DEBUG_HP;
+    player.mana = player.totalMana = DEBUG_MANA;
+    player.manaRecharge = DEBUG_MANA_PER_SECOND / FRAME_RATE; // it is added once per frame
+    const all = createAll();
+    for (const name in all){
+        if (!(name in player.moves)){
+            player.moves[name] = all[name];
+        }
+    }
+    player.hotbar = [];
+    const names = Object.keys(player.moves);
+    for (let i = 0; i < HOTBAR_SIZE; ++i){
+        player.hotbar.push(names[i] || null);
+    }
 }
 
 function playerActionReady(player){
