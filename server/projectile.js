@@ -246,9 +246,10 @@ function createDud(){
 }
 
 // An expanding ring that hurts whatever it touches. By default it hurts everyone and is drawn red
-// (type "explosion"); `type` picks another look and `targetTeam` limits who it hurts. A bigger
-// range makes a bigger blast: each tick the ring grows by one cell.
-function createExplosion(x, y, damage, range, { type = "explosion", targetTeam = EVERYONE } = {}){
+// (type "explosion"); `type` picks another look and `targetTeam` limits who it hurts. It lasts
+// range - 1 ticks, and each tick the ring grows by one cell, up to `maxRadius` if one is given
+// (after that it just stays that big until it is over).
+function createExplosion(x, y, damage, range, { type = "explosion", targetTeam = EVERYONE, maxRadius = Infinity } = {}){
     return {
         pos: createPos(x, y),
         targetTeam: targetTeam,
@@ -258,7 +259,10 @@ function createExplosion(x, y, damage, range, { type = "explosion", targetTeam =
         type: type,
         range: range,
         damage: damage,
-        moveFunc: moveArea,
+        moveFunc: maxRadius === Infinity ? moveArea : (proj) => {
+            moveArea(proj);
+            proj.radius = Math.min(proj.radius, maxRadius);
+        },
         checkCollision: checkAreaCollision,
         onCollision: singleAreaOnCollision
     }
@@ -368,11 +372,11 @@ function fireballOnCollision(proj, enemy, state){
     burstOnCollision(proj, enemy, state, createExplosion(proj.pos.x, proj.pos.y, proj.damage / 2, 4));
 }
 
-// The lichbolt's blast is a fireball's blast, just smaller (range 2 = one ring, 3 cells across),
-// green, and it only hurts the bolt's targets.
+// The lichbolt's blast lasts as long as a fireball's (range 4 = 3 ticks) and is green, but it
+// stays one ring, 3 cells across, instead of growing. It only hurts the bolt's targets.
 function lichboltOnCollision(proj, enemy, state){
     burstOnCollision(proj, enemy, state,
-        createExplosion(proj.pos.x, proj.pos.y, proj.damage / 2, 2, { type: "lichblast", targetTeam: proj.targetTeam }));
+        createExplosion(proj.pos.x, proj.pos.y, proj.damage / 2, 4, { type: "lichblast", targetTeam: proj.targetTeam, maxRadius: 1 }));
 }
 
 // Every hit is its own effect with its own timer; see effects.js for how they combine.

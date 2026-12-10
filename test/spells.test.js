@@ -220,8 +220,8 @@ describe('other repaired spells', () => {
         assert.deepStrictEqual(blastSizes('fireball', 'explosion'), [8, 16, 24]);
     });
 
-    it('a lichbolt\'s blast is the same kind of ring, just smaller: one ring, 3x3 around the hit', () => {
-        assert.deepStrictEqual(blastSizes('lichbolt', 'lichblast'), [8]);
+    it('a lichbolt\'s blast lasts as long as a fireball\'s (3 ticks) but stays one 3x3 ring', () => {
+        assert.deepStrictEqual(blastSizes('lichbolt', 'lichblast'), [8, 8, 8]);
     });
 
     it('a lichbolt\'s blast hurts the bolt\'s targets next to the hit, but not others nearby', () => {
