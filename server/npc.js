@@ -57,13 +57,15 @@ function transfer(player, from, to, amount) {
 
 /**
  * A spell purchase: the player has to be at a teacher, the spell has to be in the teacher's
- * catalog and not already owned, and they have to afford the price for their class.
+ * catalog and not already owned, they have to own its prerequisite spell (if it has one), and they
+ * have to afford the price for their class.
  */
 function purchaseSpell(player, name, catalog) {
     if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
     if (!isAt(player, "teacher")) return false;
     if (!hasOwn(catalog, name) || hasOwn(player.moves, name)) return false;
     const forSale = catalog[name];
+    if (forSale.prerequisite && !hasOwn(player.moves, forSale.prerequisite)) return false;
     const price = spellPrice(forSale, player.playerClass);
     if (!isSafeNumber(player.gold) || player.gold < price) return false;
     player.gold -= price;
