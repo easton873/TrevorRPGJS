@@ -11,8 +11,9 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
+const { npcAction, nurseHeal } = require('./npc.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -81,7 +82,11 @@ function createEngine() {
                 }
                 else if (keyCode == 72){ // 'h'
                     if (currentPlayer.npc != null){
-                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        if (currentPlayer.npc.type == "nurse"){
+                            nurseHeal(currentPlayer); // the nurse has no screen: just heals
+                        } else {
+                            send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        }
                     }
                 }
                 else {
@@ -91,12 +96,18 @@ function createEngine() {
             }
         }
 
-        function handleUpgrade(player){
+        // Buying, training, banking and upgrading. The client only says what it wants; the
+        // server checks it against the NPC the player is standing at, then sends back the
+        // player as it really is so the NPC screen shows the truth.
+        function handleNpc(action, arg, extra){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
-            let currPlayer = game.states[roomName].players[clientId];
-            if (!currPlayer) return;
-            applyUpgrade(currPlayer, player, teacherCatalog(game));
+            const player = game.states[roomName].players[clientId];
+            if (!player || typeof action !== "string") return;
+            npcAction(player, action, arg, extra, teacherCatalog(game));
+            if (player.npc != null){
+                send('npcTransaction', paintableNpcPlayer(player));
+            }
         }
 
         // The player rearranged which spells are on their hot keys (inventory menu).
@@ -155,7 +166,7 @@ function createEngine() {
         const handlers = new Map([
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
-            ['upgrade', handleUpgrade],
+            ['npc', handleNpc],
             ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],

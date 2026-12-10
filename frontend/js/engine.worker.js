@@ -51,7 +51,7 @@ onmessage = function (e) {
 setInterval(engine.tick, 1000 / FRAME_RATE);
 
 }},
-"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
+"server/engine.js": { deps: {"./game.js":"server/game.js","./player.js":"server/player.js","./db.js":"server/db.js","./effects.js":"server/effects.js","./paint.js":"server/paint.js","./npc.js":"server/npc.js","./static-data.js":"server/static-data.js","./validate.js":"server/validate.js"}, fn: function (module, exports, require) {
 // The game engine, independent of how clients are connected.
 //
 // Transports (socket.io in server.js, a Web Worker in the browser) call
@@ -65,8 +65,9 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
+const { npcAction, nurseHeal } = require('./npc.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
-const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar, applyUpgrade } = require('./validate.js');
+const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
 module.exports = { createEngine };
 
@@ -135,7 +136,11 @@ function createEngine() {
                 }
                 else if (keyCode == 72){ // 'h'
                     if (currentPlayer.npc != null){
-                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        if (currentPlayer.npc.type == "nurse"){
+                            nurseHeal(currentPlayer); // the nurse has no screen: just heals
+                        } else {
+                            send('npcTransaction', paintableNpcPlayer(currentPlayer));
+                        }
                     }
                 }
                 else {
@@ -145,12 +150,18 @@ function createEngine() {
             }
         }
 
-        function handleUpgrade(player){
+        // Buying, training, banking and upgrading. The client only says what it wants; the
+        // server checks it against the NPC the player is standing at, then sends back the
+        // player as it really is so the NPC screen shows the truth.
+        function handleNpc(action, arg, extra){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
-            let currPlayer = game.states[roomName].players[clientId];
-            if (!currPlayer) return;
-            applyUpgrade(currPlayer, player, teacherCatalog(game));
+            const player = game.states[roomName].players[clientId];
+            if (!player || typeof action !== "string") return;
+            npcAction(player, action, arg, extra, teacherCatalog(game));
+            if (player.npc != null){
+                send('npcTransaction', paintableNpcPlayer(player));
+            }
         }
 
         // The player rearranged which spells are on their hot keys (inventory menu).
@@ -209,7 +220,7 @@ function createEngine() {
         const handlers = new Map([
             ['joinGame', handleJoinGame],
             ['keydown', handleKeyDown],
-            ['upgrade', handleUpgrade],
+            ['npc', handleNpc],
             ['hotbar', handleHotbar],
             ['death', playerDeath],
             ['static', handleStatic],
@@ -602,11 +613,13 @@ module.exports = {
     createFireball,
     createSummonSkeleton,
     createShadowball,
+    spellPrice,
 }
 
 // imports for the future
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST, 
-    CHAOS_BOLT_COST, SHOCK_WAVE_COST, SEEKER_COST, LIGHTNING_COST, ARMAGEDDON_COST} = require('./constants.js');
+    CHAOS_BOLT_COST, SHOCK_WAVE_COST, SEEKER_COST, LIGHTNING_COST, ARMAGEDDON_COST,
+    CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
 
@@ -664,8 +677,15 @@ function createAmountUpgrade(attribute, initialCost, amount, increaseFunc, magni
     return upgrade;
 }
 
+// Which player classes a spell belongs to (a player of that class buys it at half price). A spell
+// that is never tagged keeps classes = [] and is "misc": nobody gets a discount on it.
+function tagClasses(move, ...classes){
+    move.classes = classes;
+    return move;
+}
+
 function createMove(name, type, cost, price){
-    return {name: name, type: type, cost: cost, price: price, xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
+    return {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
 }
 
 function createOffensiveMove(name, cost, price, damage, range, upgrades){
@@ -694,16 +714,16 @@ function createSummonMove(name, cost, price, damage, range, speed, hp, duration,
 }
 
 function createMagicBolt(damage, range){
-    return createOffensiveMove("magicbolt", MAGIC_BOLT_COST, 0, damage, range,
+    return tagClasses(createOffensiveMove("magicbolt", MAGIC_BOLT_COST, 0, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP)]);
+    createUpgrade("range", 10, "linear", 2, UP)]), CLASSIC_CLASS);
 }
 
 // A slow glowing orb that fires a magic bolt every time it moves, turning clockwise: up, right,
 // down, left, and around again. The orb hurts what it touches but keeps going. Both the orb and
 // its bolts can be upgraded (damage/range are the orb's, boltDamage/boltRange the bolts').
 function createMagicOrb(damage, range, boltDamage, boltRange){
-    let move = createOffensiveMove("magicorb", 5, 250, damage, range,
+    let move = createOffensiveMove("magicorb", 5, 500, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
     createUpgrade("boltDamage", 10, "linear", 2, UP),
@@ -711,61 +731,61 @@ function createMagicOrb(damage, range, boltDamage, boltRange){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
     move.boltDamage = boltDamage;
     move.boltRange = boltRange;
-    return move;
+    return tagClasses(move, CLASSIC_CLASS);
 }
 
 // A magic bolt that flies through walls (it still stops at the edge of the room).
 function createGhostBolt(damage, range){
-    return createOffensiveMove("ghostbolt", 2, 100, damage, range,
+    return tagClasses(createOffensiveMove("ghostbolt", 2, 200, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP)]);
+    createUpgrade("range", 10, "linear", 2, UP)]), NECRO_CLASS);
 }
 
 function createFireball(damage, range){
-    return createOffensiveMove("fireball", FIRE_BALL_COST, 65, damage, range,
+    return tagClasses(createOffensiveMove("fireball", FIRE_BALL_COST, 130, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createShadowball(damage, range){
-    let move = createOffensiveMove("shadowball", 2, 75, damage, range, 
+    let move = createOffensiveMove("shadowball", 2, 150, damage, range, 
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("numUses", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
     move.numUses = 2;
-    return move;
+    return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonSkeleton(){
-    let move = createSummonMove("summon skeleton", 5, 100, 1, 8, 4, 5, 150,
+    let move = createSummonMove("summon skeleton", 5, 200, 1, 8, 4, 5, 150,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 50, "static", 2, UP)]);
     move.type = PROJ_TYPE;
-    return move;
+    return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonGhost(){
-    let move = createSummonMove("summon ghost", 7, 200, 2, 15, 2, 3, 250,
+    let move = createSummonMove("summon ghost", 7, 400, 2, 15, 2, 3, 250,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 50, "static", 2, UP)]);
     move.type = PROJ_TYPE;
-    return move;
+    return tagClasses(move, NECRO_CLASS);
 }
 
 function createSkeletonWave(){
-    let move =  createOffensiveMove("skeleton wave", 15, 500, 0, 3,
+    let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
     [createUpgrade("range", 10, "exponential", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
     move.type = PROJ_TYPE;
-    return move;
+    return tagClasses(move, NECRO_CLASS);
 }
 
 function createChaosbolt(damage, range){
@@ -778,7 +798,7 @@ function createChaosbolt(damage, range){
 // Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
 // also overrides a slow that was hit at the same priority. It can't make players faster.
 function createSpeedBoost(range, duration, magnitude){
-    let move = createMove("speedboost", PROJ_TYPE, 3, 80);
+    let move = createMove("speedboost", PROJ_TYPE, 3, 160);
     move.range = range;
     move.duration = duration;
     move.magnitude = magnitude;
@@ -786,11 +806,11 @@ function createSpeedBoost(range, duration, magnitude){
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
     createUpgrade("magnitude", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
-    return move;
+    return tagClasses(move, EFFECT_CLASS);
 }
 
 function createSlow(range, duration, magnitude){
-    let move = createMove("slow", PROJ_TYPE, 2, 15);
+    let move = createMove("slow", PROJ_TYPE, 2, 30);
     move.range = range;
     move.duration = duration;
     move.magnitude = magnitude;
@@ -798,100 +818,100 @@ function createSlow(range, duration, magnitude){
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
     createUpgrade("magnitude", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
-    return move;
+    return tagClasses(move, EFFECT_CLASS);
 }
 
 function createAfterImage(duration){
-    return createSummonMove("afterimage", 5, 35, null, null, 1, 1, duration,
+    return tagClasses(createSummonMove("afterimage", 5, 70, null, null, 1, 1, duration,
     [createUpgrade("duration", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), SUMMON_CLASS);
 }
 
 function createFireWall(damage, range, duration){
-    return createAuraMove("firewall", 10, 100, damage, range, duration,
+    return tagClasses(createAuraMove("firewall", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
     createMaxUpgrade("range", 10, "exponential", 2, UP, 6),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]);
+    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]), CLASSIC_CLASS);
 }
 
 function createLandmine(damage){
-    return createOffensiveMove("landmine", 3, 40, damage, null,
+    return tagClasses(createOffensiveMove("landmine", 3, 80, damage, null,
     [createUpgrade("damage", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), SUMMON_CLASS);
 }
 
 function createHeal(damage, range){
-    return createOffensiveMove("heal", 5, 75, damage, range, 
+    return tagClasses(createOffensiveMove("heal", 5, 150, damage, range, 
     [createUpgrade("damage", 10, "linear", 2, DOWN),
     createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
 }
 
 function createFreeze(range, duration){
-    let move = createMove("freeze", PROJ_TYPE, 4, 100);
+    let move = createMove("freeze", PROJ_TYPE, 4, 200);
     move.range = range;
     move.duration = duration;
     move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
-    return move;
+    return tagClasses(move, EFFECT_CLASS);
 }
 
 function createShockwave(damage, range){
-    return createOffensiveMove("shockwave", SHOCK_WAVE_COST, 65, damage, range,
+    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 130, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createHealwave(damage, range){
-    return createOffensiveMove("healwave", 11, 125, damage, range,
+    return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
     [createUpgrade("damage", 10, "linear", 2, DOWN),
     createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
 }
 
 function createSummonTurret(damage, range, speed, hp, duration){
-    return createSummonMove("summon turret", 8, 125, damage, range, speed, hp, duration,
+    return tagClasses(createSummonMove("summon turret", 8, 250, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "exponential", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]);
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
 }
 
 function createSeeker(damage, range){
-    return createOffensiveMove("seeker", SEEKER_COST, 100, damage, range,
+    return tagClasses(createOffensiveMove("seeker", SEEKER_COST, 200, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 // A seeker that flies through walls (it still stops at the edge of the room).
 function createGhostSeeker(damage, range){
-    return createOffensiveMove("ghostseeker", SEEKER_COST + 1, 200, damage, range,
+    return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 1, 400, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), NECRO_CLASS);
 }
 
 // Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
 // still be healed).
 function createInvincible(range, duration){
-    let move = createMove("invincible", PROJ_TYPE, 10, 150);
+    let move = createMove("invincible", PROJ_TYPE, 10, 300);
     move.range = range;
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
-    return move;
+    return tagClasses(move, EFFECT_CLASS);
 }
 
 // Shot like heal: whichever ally or player it hits regains `damage` health every tick for
 // `duration` ticks.
 function createRegen(range, duration, damage){
-    let move = createMove("regen", PROJ_TYPE, 10, 100);
+    let move = createMove("regen", PROJ_TYPE, 10, 200);
     move.range = range;
     move.duration = duration;
     move.damage = damage;
@@ -899,69 +919,76 @@ function createRegen(range, duration, damage){
     createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
     createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
-    return move;
+    return tagClasses(move, HEAL_CLASS);
 }
 
 function createFireWave(damage, range){
-    return createOffensiveMove("firewave", 10, 150, damage, range,
+    return tagClasses(createOffensiveMove("firewave", 10, 300, damage, range,
     [createUpgrade("damage", 10, "exponential", 2, UP),
     createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createHealAura(damage, range, duration){
-    return createAuraMove("healaura", 30, 700, damage, range, duration,
+    return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
     [createAmountUpgrade("damage", 10, .1, "exponential", 2, DOWN),
     createUpgrade("range", 10, "exponential", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]);
+    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]), HEAL_CLASS);
 }
 
 function createHealbeam(damage, range){
-    return createOffensiveMove("healbeam", 20, 225, damage, range,
+    return tagClasses(createOffensiveMove("healbeam", 20, 450, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
 }
 
 function createLightning(damage, range){
-    return createOffensiveMove("lightning", LIGHTNING_COST, 200, damage, range,
+    return tagClasses(createOffensiveMove("lightning", LIGHTNING_COST, 400, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createChainLightning(damage, range){
-    return createOffensiveMove("chainlightning", 20, 475, damage, range,
+    return tagClasses(createOffensiveMove("chainlightning", 20, 950, damage, range,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createSummonMage(damage, range, speed, hp, duration){
-    return createSummonMove("summon mage", 20, 350, damage, range, speed, hp, duration,
+    return tagClasses(createSummonMove("summon mage", 20, 700, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]);
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
 }
 
 function createSummonHealer(damage, range, speed, hp, duration){
-    return createSummonMove("summon healer", 25, 450, damage, range, speed, hp, duration,
+    return tagClasses(createSummonMove("summon healer", 25, 900, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, DOWN),
     createUpgrade("range", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]);
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
 }
 
 function createArmageddon(damage){
-    return createOffensiveMove("armageddon", 35, 2000, damage, null,
+    return tagClasses(createOffensiveMove("armageddon", 35, 4000, damage, null,
     [createUpgrade("damage", "linear", 2, 100, UP),
-    createMaxUpgrade("cost", 100, "linear", 2, DOWN, 1)])
+    createMaxUpgrade("cost", 100, "linear", 2, DOWN, 1)]), CLASSIC_CLASS)
+}
+
+// What a player of this class pays for a spell: half (rounded up) if the spell carries their
+// class tag, the full price otherwise. Misc spells (no tags) are never discounted.
+function spellPrice(move, playerClass){
+    const tags = move.classes || [];
+    return tags.includes(playerClass) ? Math.ceil(move.price / 2) : move.price;
 }
 
 function createAll(){
@@ -3577,6 +3604,7 @@ function createPlayer(state, id, color, name, playerClass){
             newPlayer = createNecroPlayer(state, id, color, name);
             break;
     }
+    newPlayer.playerClass = playerClass;
     state.players[id] = newPlayer;
 }
 
@@ -4055,6 +4083,143 @@ function gamePaint(gameState, clientId){
     }
 }
 }},
+"server/npc.js": { deps: {"./constants.js":"server/constants.js","./moves.js":"server/moves.js"}, fn: function (module, exports, require) {
+// Everything an NPC can do for a player, decided by the server. A client only says what it
+// wants ("buy 1 health", "deposit 50"); the server checks the player is at the right NPC and can
+// afford it, and changes the real player. Each function returns true if it did something.
+
+const { UP, DOWN } = require('./constants.js');
+const { spellPrice } = require('./moves.js');
+
+module.exports = {
+    npcAction,
+    nurseHeal,
+};
+
+const HEALTH_COST = 10;
+const MANA_COST = 10;
+const REGEN_COST = 50;
+
+const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+const MAX_NUMBER = 1e12;
+
+const hasOwn = (object, key) => Object.prototype.hasOwnProperty.call(object, key);
+const isSafeNumber = (value) => typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
+const isAmount = (value) => Number.isInteger(value) && value > 0 && value <= MAX_NUMBER;
+const isAt = (player, type) => !!player.npc && player.npc.type === type;
+
+/** Does what `action` asks of whichever NPC the player is standing at. */
+function npcAction(player, action, arg, extra, catalog) {
+    switch (action) {
+        case "buySpell": return purchaseSpell(player, arg, catalog);
+        case "trainHealth": return train(player, HEALTH_COST, () => { player.totalHp += 1; player.hp += 1; });
+        case "trainMana": return train(player, MANA_COST, () => { player.totalMana += 1; player.mana += 1; });
+        case "trainRegen": return train(player, REGEN_COST, () => {
+            player.manaRecharge = Math.round((player.manaRecharge + .1) * 10) / 10;
+        });
+        case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
+        case "withdraw": return isAmount(arg) && transfer(player, "savings", "gold", arg);
+        case "depositAll": return transfer(player, "gold", "savings", player.gold);
+        case "withdrawAll": return transfer(player, "savings", "gold", player.savings);
+        case "upgradeMove": return upgradeMove(player, arg, extra);
+    }
+    return false;
+}
+
+function train(player, cost, apply) {
+    if (!isAt(player, "trainer") || player.gold < cost) return false;
+    player.gold -= cost;
+    apply();
+    return true;
+}
+
+function transfer(player, from, to, amount) {
+    if (!isAt(player, "banker")) return false;
+    if (!isSafeNumber(player[from]) || amount <= 0 || player[from] < amount) return false;
+    player[from] -= amount;
+    player[to] += amount;
+    return true;
+}
+
+/**
+ * A spell purchase: the player has to be at a teacher, the spell has to be in the teacher's
+ * catalog and not already owned, and they have to afford the price for their class.
+ */
+function purchaseSpell(player, name, catalog) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!isAt(player, "teacher")) return false;
+    if (!hasOwn(catalog, name) || hasOwn(player.moves, name)) return false;
+    const forSale = catalog[name];
+    const price = spellPrice(forSale, player.playerClass);
+    if (!isSafeNumber(player.gold) || player.gold < price) return false;
+    player.gold -= price;
+    player.moves[name] = JSON.parse(JSON.stringify(forSale));
+    equipIfRoom(player, name);
+    return true;
+}
+
+// A newly bought spell takes the first empty hot key. With all of them taken it
+// stays in the inventory until the player rearranges their spells.
+function equipIfRoom(player, name) {
+    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
+    const slot = player.hotbar.indexOf(null);
+    if (slot >= 0) player.hotbar[slot] = name;
+}
+
+/** How far an upgrade may go, and how much each purchase changes it. */
+function limits(upgrade) {
+    let max = 10000; // default if there is no max
+    if (upgrade.direction == DOWN) max *= -1;
+    let amount = 1;
+    if (upgrade.max) max = upgrade.max;
+    if (upgrade.amount) amount = upgrade.amount;
+    return { max, amount };
+}
+
+function canUpgrade(move, upgrade) {
+    if (!(move.skillPoints > 0)) return false;
+    const { max } = limits(upgrade);
+    if (upgrade.direction == UP) return move[upgrade.attribute] < max;
+    if (upgrade.direction == DOWN) return move[upgrade.attribute] > max;
+    return false;
+}
+
+/** Spend one of a spell's skill points on one of its upgrades (by position in move.upgrades). */
+function upgradeMove(player, name, index) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!isAt(player, "upgrader")) return false;
+    if (!hasOwn(player.moves, name)) return false;
+    const move = player.moves[name];
+    if (!Array.isArray(move.upgrades) || !Number.isInteger(index)) return false;
+    const upgrade = move.upgrades[index];
+    if (!upgrade || RESERVED_KEYS.has(upgrade.attribute) || !canUpgrade(move, upgrade)) return false;
+    const { amount } = limits(upgrade);
+    move[upgrade.attribute] += upgrade.direction == UP ? amount : -amount;
+    move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 10) / 10;
+    move.skillPoints -= 1;
+    upgrade.tier += 1;
+    return true;
+}
+
+function nurseCost(player) {
+    return Math.floor(Math.sqrt(player.totalHp - player.hp));
+}
+
+/** Pressing 'h' next to a nurse: a full heal if you can pay, otherwise as much as your gold buys. */
+function nurseHeal(player) {
+    if (!isAt(player, "nurse") || player.hp <= 0) return false;
+    const cost = nurseCost(player);
+    if (player.gold >= cost) {
+        player.hp = player.totalHp;
+        player.gold -= cost;
+    } else {
+        player.hp += Math.pow(player.gold, 2);
+        player.gold = 0;
+    }
+    return true;
+}
+
+}},
 "server/static-data.js": { deps: {}, fn: function (module, exports, require) {
 // "Routes" for data that doesn't change while the game runs.
 //
@@ -4103,7 +4268,6 @@ module.exports = {
     validateKeyCode,
     validateDeathDestination,
     validateHotbar,
-    applyUpgrade,
 };
 
 const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
@@ -4113,21 +4277,6 @@ const MAX_NAME_LENGTH = 20;
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const MAX_MOVES = 50;
-const MAX_NUMBER = 1e12;
-
-// Player fields a client may change when it leaves an NPC (trainer, banker, nurse...).
-const UPGRADE_NUMBER_FIELDS = ["gold", "savings", "hp", "totalHp", "mana", "totalMana", "manaRecharge"];
-
-function isPlainObject(value) {
-    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-    const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
-}
-
-function isSafeNumber(value) {
-    return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
-}
 
 /**
  * Token bucket: allows short bursts but caps the sustained message rate.
@@ -4187,73 +4336,6 @@ function validateHotbar(incoming, player) {
         seen.add(name);
     }
     return seen.size > 0 ? incoming.slice() : null;
-}
-
-// A newly bought spell takes the first empty hot key. With all of them taken it
-// stays in the inventory until the player rearranges their spells.
-function equipIfRoom(player, name) {
-    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
-    const slot = player.hotbar.indexOf(null);
-    if (slot >= 0) player.hotbar[slot] = name;
-}
-
-/**
- * Applies what a client sends when it leaves an NPC to the real player.
- * Only whitelisted numeric fields are copied, and moves are merged rather than
- * replaced: new moves must come from a teacher's catalog (we copy the server's
- * version, not the client's), and existing moves only take their upgradable values.
- *
- * `catalog` is { moveName: move } built from the teachers in the game.
- */
-function applyUpgrade(player, incoming, catalog) {
-    if (!isPlainObject(incoming)) return;
-
-    for (const field of UPGRADE_NUMBER_FIELDS) {
-        if (isSafeNumber(incoming[field]) && incoming[field] >= 0) {
-            player[field] = incoming[field];
-        }
-    }
-
-    if (isPlainObject(incoming.moves)) {
-        mergeMoves(player, incoming.moves, catalog);
-    }
-}
-
-function mergeMoves(player, incomingMoves, catalog) {
-    const names = Object.keys(incomingMoves).slice(0, MAX_MOVES);
-    for (const name of names) {
-        if (RESERVED_KEYS.has(name)) continue;
-        const incoming = incomingMoves[name];
-        if (!isPlainObject(incoming)) continue;
-
-        const existing = Object.prototype.hasOwnProperty.call(player.moves, name) ? player.moves[name] : null;
-        if (!existing) {
-            // A purchase: take the move from the teacher's catalog, never from the client.
-            const forSale = Object.prototype.hasOwnProperty.call(catalog, name) ? catalog[name] : null;
-            if (forSale) {
-                player.moves[name] = JSON.parse(JSON.stringify(forSale));
-                equipIfRoom(player, name);
-            }
-            continue;
-        }
-
-        // An upgrade: only the values the upgrader is allowed to change.
-        if (isSafeNumber(incoming.skillPoints) && incoming.skillPoints >= 0) {
-            existing.skillPoints = incoming.skillPoints;
-        }
-        if (Array.isArray(existing.upgrades)) {
-            existing.upgrades.forEach((upgrade, i) => {
-                const attribute = upgrade.attribute;
-                if (typeof attribute === "string" && !RESERVED_KEYS.has(attribute) && isSafeNumber(incoming[attribute])) {
-                    existing[attribute] = incoming[attribute];
-                }
-                const incomingUpgrade = Array.isArray(incoming.upgrades) ? incoming.upgrades[i] : null;
-                if (isPlainObject(incomingUpgrade) && isSafeNumber(incomingUpgrade.tier)) {
-                    upgrade.tier = incomingUpgrade.tier;
-                }
-            });
-        }
-    }
 }
 
 }},

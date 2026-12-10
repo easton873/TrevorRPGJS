@@ -1,10 +1,4 @@
-import { commitPlayer, getPlayer } from './session.js';
-
-// The nurse has no screen: pressing 'h' heals instantly.
-
-function moneyToHealth(money) {
-    return Math.pow(money, 2);
-}
+// The nurse has no screen: pressing 'h' makes the server heal you. This only prices the offer.
 
 function calcHealthToHeal(player) {
     return player.totalHp - player.hp;
@@ -18,18 +12,4 @@ export function nurseText(player) {
     return "Press 'h' to heal for " +
         calcHealCost(calcHealthToHeal(player)) +
         " Gold";
-}
-
-export function nurseHeal() {
-    const player = getPlayer();
-    const goldCost = calcHealCost(calcHealthToHeal(player));
-    if (player.gold >= goldCost) {
-        player.hp = player.totalHp;
-        player.gold -= goldCost;
-    }
-    else {
-        player.hp += moneyToHealth(player.gold);
-        player.gold = 0;
-    }
-    commitPlayer();
 }

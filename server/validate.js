@@ -10,7 +10,6 @@ module.exports = {
     validateKeyCode,
     validateDeathDestination,
     validateHotbar,
-    applyUpgrade,
 };
 
 const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
@@ -20,21 +19,6 @@ const MAX_NAME_LENGTH = 20;
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-const MAX_MOVES = 50;
-const MAX_NUMBER = 1e12;
-
-// Player fields a client may change when it leaves an NPC (trainer, banker, nurse...).
-const UPGRADE_NUMBER_FIELDS = ["gold", "savings", "hp", "totalHp", "mana", "totalMana", "manaRecharge"];
-
-function isPlainObject(value) {
-    if (value === null || typeof value !== "object" || Array.isArray(value)) return false;
-    const proto = Object.getPrototypeOf(value);
-    return proto === Object.prototype || proto === null;
-}
-
-function isSafeNumber(value) {
-    return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= MAX_NUMBER;
-}
 
 /**
  * Token bucket: allows short bursts but caps the sustained message rate.
@@ -94,71 +78,4 @@ function validateHotbar(incoming, player) {
         seen.add(name);
     }
     return seen.size > 0 ? incoming.slice() : null;
-}
-
-// A newly bought spell takes the first empty hot key. With all of them taken it
-// stays in the inventory until the player rearranges their spells.
-function equipIfRoom(player, name) {
-    if (!Array.isArray(player.hotbar) || player.hotbar.includes(name)) return;
-    const slot = player.hotbar.indexOf(null);
-    if (slot >= 0) player.hotbar[slot] = name;
-}
-
-/**
- * Applies what a client sends when it leaves an NPC to the real player.
- * Only whitelisted numeric fields are copied, and moves are merged rather than
- * replaced: new moves must come from a teacher's catalog (we copy the server's
- * version, not the client's), and existing moves only take their upgradable values.
- *
- * `catalog` is { moveName: move } built from the teachers in the game.
- */
-function applyUpgrade(player, incoming, catalog) {
-    if (!isPlainObject(incoming)) return;
-
-    for (const field of UPGRADE_NUMBER_FIELDS) {
-        if (isSafeNumber(incoming[field]) && incoming[field] >= 0) {
-            player[field] = incoming[field];
-        }
-    }
-
-    if (isPlainObject(incoming.moves)) {
-        mergeMoves(player, incoming.moves, catalog);
-    }
-}
-
-function mergeMoves(player, incomingMoves, catalog) {
-    const names = Object.keys(incomingMoves).slice(0, MAX_MOVES);
-    for (const name of names) {
-        if (RESERVED_KEYS.has(name)) continue;
-        const incoming = incomingMoves[name];
-        if (!isPlainObject(incoming)) continue;
-
-        const existing = Object.prototype.hasOwnProperty.call(player.moves, name) ? player.moves[name] : null;
-        if (!existing) {
-            // A purchase: take the move from the teacher's catalog, never from the client.
-            const forSale = Object.prototype.hasOwnProperty.call(catalog, name) ? catalog[name] : null;
-            if (forSale) {
-                player.moves[name] = JSON.parse(JSON.stringify(forSale));
-                equipIfRoom(player, name);
-            }
-            continue;
-        }
-
-        // An upgrade: only the values the upgrader is allowed to change.
-        if (isSafeNumber(incoming.skillPoints) && incoming.skillPoints >= 0) {
-            existing.skillPoints = incoming.skillPoints;
-        }
-        if (Array.isArray(existing.upgrades)) {
-            existing.upgrades.forEach((upgrade, i) => {
-                const attribute = upgrade.attribute;
-                if (typeof attribute === "string" && !RESERVED_KEYS.has(attribute) && isSafeNumber(incoming[attribute])) {
-                    existing[attribute] = incoming[attribute];
-                }
-                const incomingUpgrade = Array.isArray(incoming.upgrades) ? incoming.upgrades[i] : null;
-                if (isPlainObject(incomingUpgrade) && isSafeNumber(incomingUpgrade.tier)) {
-                    upgrade.tier = incomingUpgrade.tier;
-                }
-            });
-        }
-    }
 }

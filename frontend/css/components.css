@@ -201,7 +201,12 @@
   padding: 12px 4px;
   border-bottom: 1px dashed var(--border-dim);
 }
+.shop-row[hidden] { display: none; }
 .shop-row:last-child { border-bottom: 0; }
+.shop-filter { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-dim); }
+.shop-filter__select { flex: 1; padding: 6px 8px; font: inherit; color: inherit; background: var(--bg-raised); border: 1px solid var(--border); border-radius: 6px; }
+.shop-row__classes { font-size: .75rem; color: var(--text-dim); }
+.shop-row__was { text-decoration: line-through; margin-right: 6px; opacity: .7; }
 .shop-row__name { flex: 1; font-family: var(--font-display); font-weight: 500; }
 .shop-row__value { min-width: 3ch; text-align: right; font-weight: 700; color: var(--gold-bright); }
 .shop-row__cost { min-width: 8ch; text-align: right; font-size: .85rem; color: var(--text-dim); }

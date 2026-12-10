@@ -8,7 +8,11 @@ describe('spell hotbar (server)', () => {
     let engine, client;
     const real = () => w.rooms[0].players.p;
     const catalogNames = () => Object.keys(w.createAll());
-    const buy = (...names) => client.handle('upgrade', { moves: Object.fromEntries(names.map((n) => [n, {}])) });
+    const buy = (...names) => {
+        real().npc = { type: 'teacher' };
+        real().gold = 1e9;
+        names.forEach((n) => client.handle('npc', 'buySpell', n));
+    };
 
     beforeEach(() => {
         w.rooms.forEach(w.resetRoom);
