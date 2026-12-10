@@ -345,7 +345,7 @@ function createFireWave(damage, range){
 }
 
 // The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
-const HEAL_AURA_XP_MULTIPLIER = 10;
+const HEAL_AURA_XP_MULTIPLIER = 100;
 
 function createHealAura(damage, range, duration){
     let move = createAuraMove("healaura", 30, 1400, damage, range, duration,

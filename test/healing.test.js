@@ -62,9 +62,10 @@ describe('healing', () => {
         assert.ok(gained.every((n) => n >= 2), 'and for both the caster and the teammate inside it: ' + gained);
         assert.strictEqual(aura.level, 1, 'a few ticks are not enough for a level');
 
+        // one experience point short of a level: the next tick in the aura levels it up
         const needed = aura.nextLevel;
-        w.tick(100, caster.player);
-        assert.ok(aura.xp >= needed, 'a full cast is enough');
+        aura.xp = needed - 1;
+        w.tick(1, caster.player);
         assert.ok(aura.level >= 2, 'it levelled up');
         assert.strictEqual(aura.skillPoints, aura.level - 1);
         assert.ok(aura.nextLevel - needed > 100, 'and the next level costs more again: ' + (aura.nextLevel - needed));
