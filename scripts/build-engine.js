@@ -79,16 +79,6 @@ load(${JSON.stringify(entryId)});
 })();
 `;
 
-// `--check` verifies the committed bundle is up to date without writing anything (used by the tests).
-if (process.argv.includes('--check')) {
-    const current = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : null;
-    if (current !== out) {
-        console.error(idOf(OUT) + ' is out of date. Run `npm run build`.');
-        process.exit(1);
-    }
-    console.log(idOf(OUT) + ' is up to date (' + modules.size + ' modules).');
-} else {
-    fs.mkdirSync(path.dirname(OUT), { recursive: true });
-    fs.writeFileSync(OUT, out);
-    console.log('Bundled ' + modules.size + ' modules -> ' + idOf(OUT) + ' (' + Math.round(out.length / 1024) + ' KB)');
-}
+fs.mkdirSync(path.dirname(OUT), { recursive: true });
+fs.writeFileSync(OUT, out);
+console.log('Bundled ' + modules.size + ' modules -> ' + idOf(OUT) + ' (' + Math.round(out.length / 1024) + ' KB)');

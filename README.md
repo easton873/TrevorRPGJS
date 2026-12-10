@@ -39,8 +39,9 @@ The game engine (`server/`) doesn't care how players connect:
 **Run it:** open `frontend/index.html` from any static server. The page runs the engine in a worker,
 so single player needs no backend. Open the page with `?server` to talk to `npm start` over socket.io instead.
 
-**After changing anything in `server/`, run `npm run build`** and commit the regenerated
-`frontend/js/engine.worker.js` (GitHub Pages serves it as-is).
+`frontend/js/engine.worker.js` is generated and not committed. **Run `npm run build` once after cloning,
+and again after changing anything in `server/`** (`npm start` does it for you). The Pages workflow
+builds it before deploying.
 
 ## Effects and chains
 
@@ -111,7 +112,5 @@ second and doesn't open a browser or touch the network.
 | `survival.test.js` | players take damage and can die; casting spends mana, which regenerates at the class rate |
 | `respawn.test.js` | the full loop: through the door, killed in a battle room, respawn in town at full health and mana |
 | `protocol.test.mjs`, `compress.test.mjs`, `beams.test.mjs` | invite links and ids, frame compression (including a gzip bomb), drawing lightning-style beams |
-| `bundle.test.js` | the committed `frontend/js/engine.worker.js` is up to date with `server/` |
 
-If `bundle.test.js` fails, run `npm run build` and commit the regenerated worker.
 `test/helpers/world.js` has the shared setup (reset a room, add a player, cast, tick).
