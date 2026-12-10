@@ -377,15 +377,18 @@ function createLichBolt(damage, range){
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), NECRO_CLASS);
 }
 
-// Summons a lich: just like a summon mage, but it shoots green bolts.
+// Raises a lich from a corpse, like summon skeleton and summon ghost do: the spell is a shot that
+// has to hit a corpse. The lich is just like a summon mage, but it shoots lichbolts.
 function createSummonLich(damage, range, speed, hp, duration){
-    return tagClasses(createSummonMove("summon lich", 20, 700, damage, range, speed, hp, duration,
+    let move = createSummonMove("summon lich", 20, 700, damage, range, speed, hp, duration,
     [createUpgrade("damage", 10, "linear", 2, UP),
     createUpgrade("range", 10, "linear", 2, UP),
     createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
     createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
     createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), NECRO_CLASS);
+    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]);
+    move.type = PROJ_TYPE;
+    return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonHealer(damage, range, speed, hp, duration){

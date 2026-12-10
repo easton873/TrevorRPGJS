@@ -72,6 +72,26 @@ describe('validation of client messages', () => {
             assert.strictEqual(real('b').totalMana, 10);
         });
 
+        it('shows dead bodies only to players with a necromancer spell on their hot keys', () => {
+            const seesDead = (id) => w.paintedRoom(0).players[id].seesDead;
+            const clients = { a: join('a', 'Classic', 'red', 0), n: join('n', 'Necro', 'blue', 4) };
+            assert.strictEqual(seesDead('a'), false, 'a classic player starts without necro spells');
+            assert.strictEqual(seesDead('n'), true, 'a necromancer starts with them equipped');
+
+            // a classic player who buys a necro spell sees bodies once it is on a hot key
+            const p = real('a');
+            p.npc = { type: 'teacher' };
+            p.gold = 1e6;
+            clients.a.handle('npc', 'buySpell', 'shadowball');
+            assert.ok(p.hotbar.includes('shadowball'), 'it took a free hot key');
+            assert.strictEqual(seesDead('a'), true);
+
+            // and stops seeing them when it is taken off the hot keys again
+            clients.a.handle('hotbar', p.hotbar.map((n) => (n === 'shadowball' ? null : n)));
+            assert.strictEqual(seesDead('a'), false);
+            assert.ok('shadowball' in p.moves, 'still owned, just not equipped');
+        });
+
         it('ignores a second join from the same client', () => {
             const c = join('a', 'First');
             c.handle('joinGame', 'blue', 'Second', 1);

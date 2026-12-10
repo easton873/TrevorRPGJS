@@ -59,7 +59,6 @@ function createEffectPlayer(state, id, color, name){
 function createNecroPlayer(state, id, color, name){
     let player = newPlayer(state, id, color, name, 8, 15, .1, {shadowball: createShadowball(1, 5), "summon skeleton": createSummonSkeleton()});
     player.currentMove = "shadowball";
-    player.seesDead = true;
     return player;
 }
 

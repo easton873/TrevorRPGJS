@@ -1,5 +1,7 @@
 // Turns live game state into the plain objects sent to clients.
 
+const { NECRO_CLASS } = require('./constants.js');
+
 module.exports = { gamePaint, paintableNpcPlayer };
 
 // painting projectiles is different for area effect moves
@@ -103,6 +105,14 @@ function paintableNpcPlayer(player){
     return paintable;
 }
 
+// Dead bodies are only visible to a player with a necromancer spell on their hot keys.
+function seesDead(player){
+    return (player.hotbar || []).some((name) => {
+        const move = name && player.moves[name];
+        return !!move && (move.classes || []).includes(NECRO_CLASS);
+    });
+}
+
 function makePaintablePlayers(players){
     let paintablePlayers = {};
     for (var key in players){
@@ -130,7 +140,7 @@ function makePaintablePlayers(players){
             npc: withoutMoves(currPlayer.npc),
             id: currPlayer.id,
             savings: currPlayer.savings,
-            seesDead: currPlayer.seesDead,
+            seesDead: seesDead(currPlayer),
             image: currPlayer.image,
         };
         paintablePlayers[key] = player;
