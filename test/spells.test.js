@@ -186,7 +186,30 @@ describe('other repaired spells', () => {
         }
     });
 
-    it('lichbolt bursts into a green blast: one cell, then a 3x3 square, then gone', () => {
+    // The sizes of the blast's area over the ticks after a bolt hits an enemy in front of the caster.
+    const blastSizes = (spell, blastType) => {
+        const { id, player } = caster(spell);
+        w.placeEnemy(state, 6, 3);
+        w.tick(1);
+        w.shootProjectile(state, id);
+        const sizes = [];
+        for (let i = 0; i < 10; i++) {
+            w.tick(1, player);
+            const blast = state.projectiles.find((pr) => pr.type === blastType);
+            if (blast && blast.area.length) sizes.push(blast.area.length);
+        }
+        return sizes;
+    };
+
+    it('a fireball\'s blast is a ring that grows three times (8, 16, then 24 cells)', () => {
+        assert.deepStrictEqual(blastSizes('fireball', 'explosion'), [8, 16, 24]);
+    });
+
+    it('a lichbolt\'s blast is the same kind of ring, just smaller: one ring, 3x3 around the hit', () => {
+        assert.deepStrictEqual(blastSizes('lichbolt', 'lichblast'), [8]);
+    });
+
+    it('a lichbolt\'s blast hurts the bolt\'s targets next to the hit, but not others nearby', () => {
         const { id, player } = caster('lichbolt');
         const hit = w.placeEnemy(state, 6, 3);
         const beside = w.placeEnemy(state, 6, 4, 1);
@@ -196,17 +219,10 @@ describe('other repaired spells', () => {
         const bystanderHp = bystander.hp;
         w.tick(1);
         w.shootProjectile(state, id);
-        const sizes = [];
-        for (let i = 0; i < 8; i++) {
-            w.tick(1, player);
-            const blast = state.projectiles.find((pr) => pr.type === 'lichblast');
-            sizes.push(blast ? blast.area.length : 0);
-        }
-        const blastSizes = sizes.filter((n) => n > 0);
-        assert.deepStrictEqual(blastSizes, [1, 9], 'one cell, then 3x3, nothing after');
+        w.tick(8, player);
         assert.ok(hit.hp < 1000, 'the enemy that was hit');
-        assert.ok(beside.hp < 1000, 'an enemy in the 3x3 square, hurt by the blast');
-        assert.strictEqual(far.hp, 1000, 'an enemy outside the square is untouched');
+        assert.ok(beside.hp < 1000, 'an enemy in the ring, hurt by the blast');
+        assert.strictEqual(far.hp, 1000, 'an enemy outside it is untouched');
         assert.strictEqual(bystander.hp, bystanderHp, 'the blast only hurts the bolt\'s targets');
     });
 
