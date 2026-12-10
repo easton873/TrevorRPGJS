@@ -165,16 +165,31 @@ describe('other repaired spells', () => {
         });
     }
 
-    it('summon lich raises a lich that shoots lichbolts (and a mage still shoots magicbolts)', () => {
+    it('summon lich raises a lich from a corpse, and does nothing without one', () => {
+        const { id, player } = caster('summon lich');
+        cast(id, player, 6);
+        assert.strictEqual(state.allies.filter((a) => a.type === 'lich').length, 0, 'no corpse, no lich');
+
+        w.addObstacle(state, w.createCorpse({ x: 5, y: 3 }, w.createDimensions(1, 1)));
+        cast(id, player, 6);
+        const lich = state.allies.find((a) => a.type === 'lich');
+        assert.ok(lich, 'a lich rose from the corpse');
+        assert.deepStrictEqual([lich.pos.x, lich.pos.y], [5, 3], 'where the corpse was');
+        assert.strictEqual(lich.currentMove, 'lichbolt');
+        assert.strictEqual(lich.image, 'lich');
+        assert.ok(!state.obstacles.content.some((o) => o.dead), 'the corpse was used up');
+    });
+
+    it('a lich shoots lichbolts and a mage still shoots magicbolts', () => {
         for (const [spell, type, bolt] of [['summon lich', 'lich', 'lichbolt'], ['summon mage', 'mage', 'magicbolt']]) {
             w.resetRoom(state);
             const { id, player } = caster(spell);
             player.mana = 100;
-            cast(id, player, 1);
+            if (type === 'lich') w.addObstacle(state, w.createCorpse({ x: 5, y: 3 }, w.createDimensions(1, 1)));
+            cast(id, player, 6);
             const ally = state.allies.find((a) => a.type === type);
             assert.ok(ally, spell + ' made a ' + type);
             assert.strictEqual(ally.currentMove, bolt);
-            assert.strictEqual(ally.image, type === 'lich' ? 'lich' : 'hero');
             ally.pos.direction = w.RIGHT;
             w.placeEnemy(state, ally.pos.x + 3, ally.pos.y);
             let shot = false;

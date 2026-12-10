@@ -2,7 +2,7 @@
 const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
-const { createSkeleton, createGhost } = require('./allies.js');
+const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
@@ -161,6 +161,8 @@ function createProjectile(state, player, targets, startPos){
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, skeletonCorpseOnCollision);
         case "summon ghost":
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, ghostCorpseOnCollision);
+        case "summon lich":
+            return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
             return areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision);
         case "chaosbolt":
@@ -345,6 +347,10 @@ function necroOnCollision(proj, corpse, state, summonFunc, summonName){
 
 function skeletonCorpseOnCollision(proj, corpse, state){
     necroOnCollision(proj, corpse, state, createSkeleton, "summon skeleton");
+}
+
+function lichCorpseOnCollision(proj, corpse, state){
+    necroOnCollision(proj, corpse, state, createLich, "summon lich");
 }
 
 function ghostCorpseOnCollision(proj, corpse, state){
