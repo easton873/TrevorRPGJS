@@ -2,6 +2,8 @@ module.exports = {
     createAll,
     doMove,
     xpBusiness,
+    xpNeeded,
+    createOffensiveMove,
     createMagicBolt,
     createLichBolt,
     createFireball,
@@ -42,12 +44,26 @@ function basicXpFormula(lvl){
     return 10 * lvl + (lvl - 1) * (lvl - 1);
 }
 
-// Makes a spell take `multiplier` times as much experience to level up as normal (for spells that
-// earn experience very quickly, like the heal aura, which earns some every tick).
-function slowLevelling(move, multiplier){
-    move.xpMultiplier = multiplier;
-    move.nextLevel = basicXpFormula(1) * multiplier;
-    return move;
+// How much experience a move needs to go from `level` to the next one. Every move levels by the
+// default curve (10, then 21 more, then 34 more...) unless it is made with an `xp` option:
+//   { type: "linear",      start: 5, increase: 5 }   5, then 10, then 15 more...   (each level adds `increase`)
+//   { type: "exponential", start: 5, increase: 2 }   5, then 10, then 20 more...   (each level is `increase` times the last)
+//   { multiplier: 100 }                              any of these, scaled up (or down) by a factor
+// `start` is what level 1 -> 2 costs. Whatever the curve, the result is a whole number of at least 1.
+function xpNeeded(curve, level){
+    const multiplier = (curve && curve.multiplier) || 1;
+    let needed;
+    switch (curve && curve.type){
+        case "linear":
+            needed = curve.start + (curve.increase === undefined ? curve.start : curve.increase) * (level - 1);
+            break;
+        case "exponential":
+            needed = curve.start * Math.pow(curve.increase === undefined ? 2 : curve.increase, level - 1);
+            break;
+        default:
+            needed = basicXpFormula(level);
+    }
+    return Math.max(1, Math.round(needed * multiplier));
 }
 
 function xpBusiness(move){
@@ -55,7 +71,7 @@ function xpBusiness(move){
     if (move.xp == move.nextLevel){
         move.level += 1;
         move.skillPoints += 1;
-        move.nextLevel = move.nextLevel + basicXpFormula(move.level) * (move.xpMultiplier || 1);
+        move.nextLevel = move.nextLevel + xpNeeded(move.xpCurve, move.level);
         move.last = move.xp;
     }
 }
@@ -88,32 +104,37 @@ function tagClasses(move, ...classes){
     return move;
 }
 
-// `prerequisite` (optional) is the name of a spell a player must already own before the teacher
-// will sell them this one.
-function createMove(name, type, cost, price, prerequisite){
-    let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
-    if (prerequisite){
-        move.prerequisite = prerequisite;
+// Every move maker takes an optional `options` object as its last argument:
+//   prerequisite: the name of a spell a player must already own before the teacher sells them this one
+//   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
+// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, 3, upgrades, {prerequisite: "summon skeleton"})
+function createMove(name, type, cost, price, options = {}){
+    let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
+    if (options.prerequisite){
+        move.prerequisite = options.prerequisite;
+    }
+    if (options.xp){
+        move.xpCurve = options.xp;
     }
     return move;
 }
 
-function createOffensiveMove(name, cost, price, damage, range, upgrades, prerequisite){
-    let move = createMove(name, PROJ_TYPE, cost, price, prerequisite);
+function createOffensiveMove(name, cost, price, damage, range, upgrades, options){
+    let move = createMove(name, PROJ_TYPE, cost, price, options);
     move.damage = damage;
     move.range = range;
     move.upgrades = upgrades;
     return move;
 }
 
-function createAuraMove(name, cost, price, damage, range, duration, upgrades, prerequisite){
-    let move = createOffensiveMove(name, cost, price, damage, range, upgrades, prerequisite);
+function createAuraMove(name, cost, price, damage, range, duration, upgrades, options){
+    let move = createOffensiveMove(name, cost, price, damage, range, upgrades, options);
     move.duration = duration;
     return move;
 }
 
-function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades, prerequisite){
-    let move = createMove(name, SUM_TYPE, cost, price, prerequisite);
+function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades, options){
+    let move = createMove(name, SUM_TYPE, cost, price, options);
     move.damage = damage;
     move.range = range;
     move.speed = speed;
@@ -194,7 +215,7 @@ function createSkeletonWave(){
     // the skeletons it raises are built from your summon skeleton spell, so you need that first
     let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
     [createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)], "summon skeleton");
+    createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton"});
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
@@ -341,15 +362,14 @@ function createFireWave(damage, range){
 }
 
 // The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
-const HEAL_AURA_XP_MULTIPLIER = 100;
+const HEAL_AURA_XP = {multiplier: 100};
 
 function createHealAura(damage, range, duration){
-    let move = createAuraMove("healaura", 30, 1400, damage, range, duration,
+    return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
     [createAmountUpgrade("damage", .1, DOWN),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]);
-    return tagClasses(slowLevelling(move, HEAL_AURA_XP_MULTIPLIER), HEAL_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
 }
 
 function createHealbeam(damage, range){
