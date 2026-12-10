@@ -52,6 +52,26 @@ describe('validation of client messages', () => {
             assert.strictEqual(real('a').savings, 1000000);
         });
 
+        it('makes the name "test" a debug character with every spell', () => {
+            join('a', 'test');
+            const p = real('a');
+            assert.strictEqual(p.hp, 10000);
+            assert.strictEqual(p.totalHp, 10000);
+            assert.strictEqual(p.mana, 5000);
+            assert.strictEqual(p.totalMana, 5000);
+            assert.strictEqual(p.manaRecharge * 10, 100, '100 mana a second at 10 frames a second');
+            assert.deepStrictEqual(Object.keys(p.moves).sort(), Object.keys(w.createAll()).sort());
+            assert.strictEqual(p.hotbar.filter(Boolean).length, 10);
+            assert.ok(p.hotbar.every((n) => n === null || n in p.moves));
+        });
+
+        it('does not make other names (or "Test") debug characters', () => {
+            join('a', 'Test');
+            join('b', 'test2');
+            assert.strictEqual(real('a').hp, 10);
+            assert.strictEqual(real('b').totalMana, 10);
+        });
+
         it('ignores a second join from the same client', () => {
             const c = join('a', 'First');
             c.handle('joinGame', 'blue', 'Second', 1);
