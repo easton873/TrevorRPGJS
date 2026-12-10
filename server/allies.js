@@ -73,7 +73,7 @@ function createGhost(player, move, pos){
 
 // A mage and a lich are the same ally: it walks toward enemies and shoots when one is in line.
 // They only differ in the bolt they shoot.
-function createBoltCaster(player, move, type, bolt){
+function createBoltCaster(player, move, type, image, bolt){
     function casterMove(state, ally){
         // add a random move around for when there are no targets
         let proj = createProjectile(state, ally, BAD);
@@ -84,19 +84,19 @@ function createBoltCaster(player, move, type, bolt){
             chaseTarget(ally, state.enemies, state.gridsize * 2, state);
         }
     }
-    let caster = createAlly(player.pos, type, move, "hero", casterMove, player);
+    let caster = createAlly(player.pos, type, move, image, casterMove, player);
     caster.moves = {[bolt.name]: bolt};
     caster.currentMove = bolt.name;
     return caster;
 }
 
 function createMage(player, move){
-    return createBoltCaster(player, move, "mage", createMagicBolt(move.damage, move.range));
+    return createBoltCaster(player, move, "mage", "hero", createMagicBolt(move.damage, move.range));
 }
 
-// Like a mage, but its bolts are green.
+// Like a mage, but its bolts are green and it has its own sprite (res/ally/lich_*.png).
 function createLich(player, move){
-    return createBoltCaster(player, move, "lich", createLichBolt(move.damage, move.range));
+    return createBoltCaster(player, move, "lich", "lich", createLichBolt(move.damage, move.range));
 }
 
 function createTurret(player, move){

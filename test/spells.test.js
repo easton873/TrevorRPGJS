@@ -174,6 +174,7 @@ describe('other repaired spells', () => {
             const ally = state.allies.find((a) => a.type === type);
             assert.ok(ally, spell + ' made a ' + type);
             assert.strictEqual(ally.currentMove, bolt);
+            assert.strictEqual(ally.image, type === 'lich' ? 'lich' : 'hero');
             ally.pos.direction = w.RIGHT;
             w.placeEnemy(state, ally.pos.x + 3, ally.pos.y);
             let shot = false;
