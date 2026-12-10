@@ -84,26 +84,32 @@ function tagClasses(move, ...classes){
     return move;
 }
 
-function createMove(name, type, cost, price){
-    return {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
+// `prerequisite` (optional) is the name of a spell a player must already own before the teacher
+// will sell them this one.
+function createMove(name, type, cost, price, prerequisite){
+    let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
+    if (prerequisite){
+        move.prerequisite = prerequisite;
+    }
+    return move;
 }
 
-function createOffensiveMove(name, cost, price, damage, range, upgrades){
-    let move = createMove(name, PROJ_TYPE, cost, price);
+function createOffensiveMove(name, cost, price, damage, range, upgrades, prerequisite){
+    let move = createMove(name, PROJ_TYPE, cost, price, prerequisite);
     move.damage = damage;
     move.range = range;
     move.upgrades = upgrades;
     return move;
 }
 
-function createAuraMove(name, cost, price, damage, range, duration, upgrades){
-    let move = createOffensiveMove(name, cost, price, damage, range, upgrades);
+function createAuraMove(name, cost, price, damage, range, duration, upgrades, prerequisite){
+    let move = createOffensiveMove(name, cost, price, damage, range, upgrades, prerequisite);
     move.duration = duration;
     return move;
 }
 
-function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades){
-    let move = createMove(name, SUM_TYPE, cost, price);
+function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades, prerequisite){
+    let move = createMove(name, SUM_TYPE, cost, price, prerequisite);
     move.damage = damage;
     move.range = range;
     move.speed = speed;
@@ -181,9 +187,10 @@ function createSummonGhost(){
 }
 
 function createSkeletonWave(){
+    // the skeletons it raises are built from your summon skeleton spell, so you need that first
     let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
     [createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)], "summon skeleton");
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }

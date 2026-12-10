@@ -84,6 +84,17 @@ describe('game frames stay small', () => {
     });
 });
 
+describe('spell prerequisites', () => {
+    it('only name spells that are in the catalog (and never themselves)', () => {
+        const catalog = require('./helpers/world.js').createAll();
+        for (const move of Object.values(catalog)) {
+            if (!move.prerequisite) continue;
+            assert.ok(move.prerequisite in catalog, move.name + ' needs ' + move.prerequisite);
+            assert.notStrictEqual(move.prerequisite, move.name);
+        }
+    });
+});
+
 describe('spell class tags', () => {
     it('tags every catalog spell, with misc (no tags) only where intended', () => {
         const engine = w.createEngine();
