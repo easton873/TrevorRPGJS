@@ -10,6 +10,9 @@ module.exports = {
     createTransparentEffect,
     createRegenEffect,
     createFireWardEffect,
+    createHealthBoostEffect,
+    createManaBoostEffect,
+    createManaRegenBoostEffect,
     giveEffect,
     hasEffect,
     removeAllEffects,
@@ -106,6 +109,49 @@ function createFireWardEffect(target, duration){
     return ward;
 }
 
+// The boost spells. Unlike the effects above, these change a plain stat (max health, max mana, mana
+// regen) by an exact amount when they start and take exactly that amount back when they end, so
+// whatever else changes the stat in between (training, other boosts) is left alone. A second boost
+// of the same kind doesn't stack: it refreshes the timer and keeps the bigger of the two amounts.
+function createBoostEffect(name, target, duration, amount, apply, revert){
+    let boost = createEffect(name, target, null, duration, null, []);
+    boost.amount = amount;
+    boost.apply = apply;
+    boost.whenStarted = (effect) => effect.apply(effect.target, effect.amount);
+    boost.whenRemoved = (effect) => { if (effect.started) revert(effect.target, effect.amount); };
+    boost.refresh = function(present, fresh){
+        present.timer = 0;
+        present.duration = Math.max(present.duration, fresh.duration);
+        if (fresh.amount > present.amount){
+            if (present.started){
+                present.apply(present.target, fresh.amount - present.amount);
+            }
+            present.amount = fresh.amount;
+        }
+    };
+    return boost;
+}
+
+// Max health goes up and the health goes up with it (5/10 + 5 = 10/15). When it ends only the max
+// drops, and health is cut back only if it is now above the new max.
+function createHealthBoostEffect(target, duration, amount){
+    return createBoostEffect("boost health", target, duration, amount,
+        (guy, n) => { guy.totalHp += n; guy.hp += n; },
+        (guy, n) => { guy.totalHp -= n; guy.hp = Math.min(guy.hp, guy.totalHp); });
+}
+
+function createManaBoostEffect(target, duration, amount){
+    return createBoostEffect("boost mana", target, duration, amount,
+        (guy, n) => { guy.totalMana += n; guy.mana += n; },
+        (guy, n) => { guy.totalMana -= n; guy.mana = Math.min(guy.mana, guy.totalMana); });
+}
+
+// Mana regained per frame. Rounded so adding and taking back 0.1s doesn't drift.
+function createManaRegenBoostEffect(target, duration, amount){
+    const add = (guy, n) => { guy.manaRecharge = Math.round((guy.manaRecharge + n) * 1000) / 1000; };
+    return createBoostEffect("boost mana regen", target, duration, amount, add, (guy, n) => add(guy, -n));
+}
+
 function createRegenEffect(target, duration, damage){
     let regen = createEffect("regen", target, null, duration, null, [{
         chain: "regen",
@@ -158,6 +204,15 @@ function giveEffect(target, effect){
             return;
         }
     }
+    if (effect.refresh){
+        for (var key in target.effects){
+            const present = target.effects[key];
+            if (present.name == effect.name){
+                effect.refresh(present, effect);
+                return;
+            }
+        }
+    }
     if (effect.blocks){
         for (var key in target.effects){
             const present = target.effects[key];
@@ -205,6 +260,9 @@ function regenerate(guy){
 function startEffect(effect){
     if (!effect.started){
         addModifiers(effect);
+        if (effect.whenStarted){
+            effect.whenStarted(effect);
+        }
         effect.started = true;
     }
 }

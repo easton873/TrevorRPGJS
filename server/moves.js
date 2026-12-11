@@ -400,6 +400,32 @@ function createFireAura(damage, range, duration){
     createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 10}}), EFFECT_CLASS);
 }
 
+// The boost spells: a ring that spreads out from the caster (like skeleton wave) and boosts
+// whoever on the caster's side it passes over, the caster included. `magnitude` is the boost size.
+function createBoostWave(name, price, magnitude, amountStep, range, duration){
+    let move = createMove(name, PROJ_TYPE, 10, price);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createAmountUpgrade("magnitude", amountStep, UP),
+    createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, EFFECT_CLASS);
+}
+
+function createBoostHealth(magnitude, range, duration){
+    return createBoostWave("boost health", 200, magnitude, 5, range, duration);
+}
+
+function createBoostMana(magnitude, range, duration){
+    return createBoostWave("boost mana", 200, magnitude, 5, range, duration);
+}
+
+function createBoostManaRegen(magnitude, range, duration){
+    return createBoostWave("boost mana regen", 250, magnitude, .5, range, duration);
+}
+
 function createHealbeam(damage, range){
     return tagClasses(createOffensiveMove("healbeam", 20, 450, damage, range,
     [createUpgrade("damage", UP),
@@ -506,6 +532,9 @@ function createAll(){
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
+        "boost health": createBoostHealth(5, 3, 100),
+        "boost mana": createBoostMana(5, 3, 100),
+        "boost mana regen": createBoostManaRegen(.5, 3, 100),
         fireaura: createFireAura(.01, 3, 150),
         damageaura: createDamageAura(.05, 3, 100),
         lightning: createLightning(15, 20),

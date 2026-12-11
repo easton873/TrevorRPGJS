@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -135,6 +135,15 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // A ring like shockwave's, but it hits the caster's side and boosts them instead.
+    function boostWave(createBoost){
+        let proj = areaProj(playersPosPos, targets * -1, moveBoostWave, checkAreaCollision, boostOnCollision);
+        proj.duration = move.duration;
+        proj.magnitude = move.magnitude;
+        proj.createBoost = createBoost;
+        return proj;
+    }
+
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
@@ -212,6 +221,12 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
+        case "boost health":
+            return boostWave(createHealthBoostEffect);
+        case "boost mana":
+            return boostWave(createManaBoostEffect);
+        case "boost mana regen":
+            return boostWave(createManaRegenBoostEffect);
         case "fireaura":
             return auraProj(playersPosPos, EVERYONE, moveAura, checkAuraCollision, fireAuraOnCollision);
         case "damageaura":
@@ -500,6 +515,19 @@ function checkAuraCollision(proj, enemy, state){
 
 function auraOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
+}
+
+// The first ring is joined by the caster's own square, since a ring never covers its center.
+function moveBoostWave(proj){
+    const first = proj.radius == 1;
+    moveArea(proj);
+    if (first){
+        proj.area.push(createPos(proj.pos.x, proj.pos.y));
+    }
+}
+
+function boostOnCollision(proj, guy, state){
+    giveEffect(guy, proj.createBoost(guy, proj.duration, proj.magnitude));
 }
 
 // Fire aura: enemies in it take a little damage; the caster's side gets a short fire ward instead.
