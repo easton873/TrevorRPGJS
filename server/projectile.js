@@ -228,11 +228,15 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
-        case "boost health":
+        case "healthboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, healthBoostOnCollision);
+        case "manaboost":
+            return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, manaBoostOnCollision);
+        case "boost health wave":
             return boostWave(createHealthBoostEffect);
-        case "boost mana":
+        case "boost mana wave":
             return boostWave(createManaBoostEffect);
-        case "boost mana regen":
+        case "boost mana regen wave":
             return boostWave(createManaRegenBoostEffect);
         case "fireaura":
             return auraProj(playersPosPos, EVERYONE, moveAura, checkAuraCollision, fireAuraOnCollision);
@@ -448,6 +452,16 @@ function slowOnCollision(proj, enemy, state){
 function speedBoostOnCollision(proj, ally, state){
     normalOnCollision(proj, ally, state);
     addEffect(proj, ally, createSpeedBoostEffect(ally, proj.duration, proj.magnitude));
+}
+
+function healthBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createHealthBoostEffect(ally, proj.duration, proj.magnitude));
+}
+
+function manaBoostOnCollision(proj, ally, state){
+    normalOnCollision(proj, ally, state);
+    addEffect(proj, ally, createManaBoostEffect(ally, proj.duration, proj.magnitude));
 }
 
 function freezeOnCollision(proj, enemy, state){
