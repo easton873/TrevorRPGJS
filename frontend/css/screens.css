@@ -63,6 +63,7 @@
 
 /* The canvas is sized to this box by js/game/session.js */
 .canvas-wrap {
+  position: relative;
   flex: 1 1 0;
   min-width: 0;
   display: flex;
@@ -77,11 +78,11 @@
 }
 .canvas-frame canvas { display: block; }
 
-/* Effects on you, listed over the top left of the map */
+/* Effects on you, listed in the black space to the left of the map (not over it) */
 .effects {
   position: absolute;
-  top: 8px;
-  left: 8px;
+  top: 0;
+  left: 0;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
