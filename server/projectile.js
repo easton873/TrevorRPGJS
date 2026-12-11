@@ -1,10 +1,10 @@
 // imports for the future
-const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
+const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -96,6 +96,13 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // The rings that start on their center square: see moveAreaFromCenter.
+    function fromCenter(proj){
+        proj.radius = 0;
+        proj.moveFunc = moveAreaFromCenter;
+        return proj;
+    }
+
     function auraProj(pos, targetTeam, moveFunc, collisionFunc, onCollision){
         let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, collisionFunc, onCollision);
         proj.area = [];
@@ -135,6 +142,15 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // A ring that starts beside the caster (not on them) and boosts the caster's side it passes over.
+    function boostWave(createBoost){
+        let proj = areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, boostOnCollision);
+        proj.duration = move.duration;
+        proj.magnitude = move.magnitude;
+        proj.createBoost = createBoost;
+        return proj;
+    }
+
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
@@ -164,7 +180,7 @@ function createProjectile(state, player, targets, startPos){
         case "summon lich":
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
-            return areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision);
+            return fromCenter(areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision));
         case "chaosbolt":
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
@@ -176,7 +192,7 @@ function createProjectile(state, player, targets, startPos){
         case "freeze":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, freezeOnCollision);
         case "shockwave":
-            return areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision);
+            return fromCenter(areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision));
         case "healwave":
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
@@ -212,6 +228,16 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
+        case "boost health":
+            return boostWave(createHealthBoostEffect);
+        case "boost mana":
+            return boostWave(createManaBoostEffect);
+        case "boost mana regen":
+            return boostWave(createManaRegenBoostEffect);
+        case "fireaura":
+            return auraProj(playersPosPos, EVERYONE, moveAura, checkAuraCollision, fireAuraOnCollision);
+        case "damageaura":
+            return createAuraProj(state, auraProj, playersPosPos, targets, move.projRange);
         case "lightning":
             let target = findTargetInLine(player, returnTargets(state, targets), move.range);
             if (state.type == SAFE_PLACE || !target){
@@ -236,6 +262,40 @@ function createProjectile(state, player, targets, startPos){
     }
 }
 
+// The proj a damage aura is cast with. It flies straight, hurts nothing, and blooms into the real
+// aura (built by `makeAura`) the first time it hits an enemy, hits an obstacle or runs out of range.
+function createAuraProj(state, makeAura, pos, targetTeam, projRange){
+    let proj = normalProj(null, pos, targetTeam, "damageauraproj", moveStraight, checkSingleCollision, projOnCollision);
+    proj.range = projRange;
+    proj.numUses = 1;
+    proj.bloom = function(at){
+        const edge = state.gridsize - 1; // a proj that left the room blooms at the edge instead
+        const aura = makeAura(createPos(Math.min(Math.max(at.x, 0), edge), Math.min(Math.max(at.y, 0), edge), at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
+        aura.type = "damageaura";
+        aura.passesThroughWalls = true; // it may bloom on the wall it hit; only the room's edge ends it
+        state.projectiles.push(aura);
+    };
+    proj.onFinish = projOnFinish;
+    return proj;
+}
+
+function bloomProj(proj, at){
+    if (!proj.bloomed){
+        proj.bloomed = true;
+        proj.bloom(at);
+    }
+}
+
+function projOnCollision(proj, enemy, state){
+    baseOnCollision(proj, enemy, state);
+    bloomProj(proj, proj.pos);
+}
+
+// Out of range, or stopped by a wall: it blooms right where it stopped (on the wall, if it hit one).
+function projOnFinish(proj, state){
+    bloomProj(proj, proj.pos);
+}
+
 function createDud(){
     return {
         pos: createPos(-1,-1),
@@ -245,7 +305,7 @@ function createDud(){
     }
 }
 
-// An expanding ring that hurts whatever it touches. By default it hurts everyone and is drawn red
+// An expanding ring that starts on its center square and hurts whatever it touches. By default it hurts everyone and is drawn red
 // (type "explosion"); `type` picks another look and `targetTeam` limits who it hurts. A bigger
 // range makes a bigger blast: each tick the ring grows by one cell.
 function createExplosion(x, y, damage, range, { type = "explosion", targetTeam = EVERYONE } = {}){
@@ -254,11 +314,11 @@ function createExplosion(x, y, damage, range, { type = "explosion", targetTeam =
         targetTeam: targetTeam,
         getTargets: returnTargetsProxy,
         area: [],
-        radius: 1,
+        radius: 0, // explosions start on their center square
         type: type,
         range: range,
         damage: damage,
-        moveFunc: moveArea,
+        moveFunc: moveAreaFromCenter,
         checkCollision: checkAreaCollision,
         onCollision: singleAreaOnCollision
     }
@@ -462,6 +522,22 @@ function checkAuraCollision(proj, enemy, state){
 
 function auraOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
+}
+
+function boostOnCollision(proj, guy, state){
+    giveEffect(guy, proj.createBoost(guy, proj.duration, proj.magnitude));
+}
+
+// Fire aura: enemies in it take a little damage; the caster's side gets a short fire ward instead.
+const FIRE_WARD_DURATION = 2;
+
+function fireAuraOnCollision(proj, guy, state){
+    if (state.goodGuys.includes(guy)){
+        giveEffect(guy, createFireWardEffect(guy, FIRE_WARD_DURATION));
+    }
+    else {
+        guy.takeDamage(guy, proj.damage);
+    }
 }
 
 function instantCollision(proj, enemy, state){

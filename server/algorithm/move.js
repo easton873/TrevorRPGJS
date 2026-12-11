@@ -21,6 +21,7 @@ module.exports = {
     moveRandom,
     moveAura,
     moveArea,
+    moveAreaFromCenter,
     moveDirectionalWave,
     instantMove,
     chainMove,
@@ -374,6 +375,19 @@ function moveArea(proj){
         startY -= 1;
     }
     proj.radius += 1;
+}
+
+// A ring like moveArea's, but it starts as the single square at its center (radius 0) and grows from
+// there. That first frame is handed back to `range` so it reaches just as far as moveArea's would.
+function moveAreaFromCenter(proj){
+    if (proj.radius == 0){
+        proj.area = [createPos(proj.pos.x, proj.pos.y)];
+        proj.radius = 1;
+        proj.range += 1;
+    }
+    else {
+        moveArea(proj);
+    }
 }
 
 function moveDirectionalWave(proj){

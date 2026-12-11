@@ -2,7 +2,7 @@ import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES } from '../c
 import { ctx, size, clientId } from '../state.js';
 import {
     RED_COLOR, BLUE_COLOR, YELLOW_COLOR, CYAN_COLOR, CHAOS_COLOR, OFF_WHITE_COLOR,
-    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR
+    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR, LIME_COLOR, PURPLE_COLOR, SALMON_COLOR
 } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
 
@@ -87,11 +87,26 @@ export function drawArea(proj){
         case "armageddon":
             color = RED_COLOR;
             break;
+        case "fireaura":
+            color = SALMON_COLOR;
+            break;
+        case "damageaura":
+            color = PURPLE_COLOR;
+            break;
         case "shockwave":
             color = CYAN_COLOR;
             break;
         case "lichblast":
             color = OLIVE_COLOR;
+            break;
+        case "boost health":
+            color = LIME_COLOR;
+            break;
+        case "boost mana":
+            color = BLUE_COLOR;
+            break;
+        case "boost mana regen":
+            color = ICE_BLUE;
             break;
         case "healwave":
         case "healaura":
@@ -143,6 +158,9 @@ export function drawProjectile(proj){
             case "regen":
                 drawMagicbolt(proj, PINK_COLOR);
                 break;
+            case "damageauraproj":
+                drawMagicbolt(proj, PURPLE_COLOR);
+                break;
             default:
                 drawMagicbolt(proj, CYAN_COLOR);
                 break;
@@ -174,6 +192,11 @@ export function paintProjectiles(proj){
         case "healwave":
         case "firewave":
         case "healaura":
+        case "boost health":
+        case "boost mana":
+        case "boost mana regen":
+        case "damageaura":
+        case "fireaura":
         case "chainlightning":
         case "armageddon":
         case "firewall":

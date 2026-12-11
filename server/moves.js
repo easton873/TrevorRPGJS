@@ -361,8 +361,9 @@ function createFireWave(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
-// The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
-const HEAL_AURA_XP = {multiplier: 100};
+// The aura gives experience every tick for every ally it heals, so it needs far more of it per level:
+// 100, then 1000, 10000...
+const HEAL_AURA_XP = {type: "exponential", start: 100, increase: 10};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
@@ -370,6 +371,59 @@ function createHealAura(damage, range, duration){
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
     createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
+}
+
+// A damage aura is cast as a proj that flies up to DAMAGE_AURA_PROJ_RANGE blocks (not upgradable) and
+// blooms into an aura where it hits an enemy, hits an obstacle, or runs out of range. The proj does no
+// damage. `range` is the aura's radius. Auras earn experience per target hit per tick, so it levels on
+// its own, faster-than-heal-aura curve (10, then 100, 1000...).
+const DAMAGE_AURA_PROJ_RANGE = 10;
+const DAMAGE_AURA_XP = {type: "exponential", start: 10, increase: 10};
+
+function createDamageAura(damage, range, duration){
+    let move = createAuraMove("damageaura", 30, 800, damage, range, duration,
+    [createAmountUpgrade("damage", .05, UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    move.projRange = DAMAGE_AURA_PROJ_RANGE;
+    return tagClasses(move, CLASSIC_CLASS);
+}
+
+// Cast on the spot, like heal aura. It hurts enemies a little, and everyone on the caster's side
+// inside it can't be frozen (and is thawed on entering). `range` is its radius.
+function createFireAura(damage, range, duration){
+    return tagClasses(createAuraMove("fireaura", 5, 300, damage, range, duration,
+    [createAmountUpgrade("damage", .01, UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 10}}), EFFECT_CLASS);
+}
+
+// The boost spells: a ring that spreads out from the caster (like skeleton wave) and boosts
+// whoever on the caster's side it passes over, the caster included. `magnitude` is the boost size.
+function createBoostWave(name, price, magnitude, amountStep, range, duration){
+    let move = createMove(name, PROJ_TYPE, 10, price);
+    move.range = range;
+    move.duration = duration;
+    move.magnitude = magnitude;
+    move.upgrades = [createAmountUpgrade("magnitude", amountStep, UP),
+    createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, EFFECT_CLASS);
+}
+
+function createBoostHealth(magnitude, range, duration){
+    return createBoostWave("boost health", 200, magnitude, 5, range, duration);
+}
+
+function createBoostMana(magnitude, range, duration){
+    return createBoostWave("boost mana", 200, magnitude, 5, range, duration);
+}
+
+function createBoostManaRegen(magnitude, range, duration){
+    return createBoostWave("boost mana regen", 250, magnitude, .5, range, duration);
 }
 
 function createHealbeam(damage, range){
@@ -478,6 +532,11 @@ function createAll(){
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
+        "boost health": createBoostHealth(5, 3, 100),
+        "boost mana": createBoostMana(5, 3, 100),
+        "boost mana regen": createBoostManaRegen(.5, 3, 100),
+        fireaura: createFireAura(.01, 3, 150),
+        damageaura: createDamageAura(.05, 3, 100),
         lightning: createLightning(15, 20),
         "summon mage": createSummonMage(1, 15, 6, 10, 300),
         "summon lich": createSummonLich(1, 15, 6, 10, 300),

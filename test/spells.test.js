@@ -234,12 +234,12 @@ describe('other repaired spells', () => {
         return sizes;
     };
 
-    it('a fireball\'s blast is a ring that grows three times (8, 16, then 24 cells)', () => {
-        assert.deepStrictEqual(blastSizes('fireball', 'explosion'), [8, 16, 24]);
+    it('a fireball\'s blast is a single square that grows three times (1, then 8, 16 and 24 cells)', () => {
+        assert.deepStrictEqual(blastSizes('fireball', 'explosion'), [1, 8, 16, 24]);
     });
 
-    it('a lichbolt\'s blast is the same kind of ring, just smaller: one ring, 3x3 around the hit', () => {
-        assert.deepStrictEqual(blastSizes('lichbolt', 'lichblast'), [8]);
+    it('a lichbolt\'s blast is the same kind of ring, just smaller: the hit square, then one ring, 3x3 around it', () => {
+        assert.deepStrictEqual(blastSizes('lichbolt', 'lichblast'), [1, 8]);
     });
 
     it('a lichbolt\'s blast hurts the bolt\'s targets next to the hit, but not others nearby', () => {

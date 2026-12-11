@@ -38,6 +38,9 @@ function moveCollectionOfProjectiles(state, collection){
             ? checkBounds(currProj.pos, bounds)
             : checkMove(currProj.pos, bounds, state.obstacles);
         if (checkProjFinished(state, currProj) || !canMove){
+            if (currProj.onFinish){
+                currProj.onFinish(currProj, state); // e.g. a damage aura's proj blooms where it stopped
+            }
             collection.splice(i, 1);
             --i;
         }
