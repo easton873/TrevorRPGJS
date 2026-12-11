@@ -1,6 +1,6 @@
 // imports for the future
 const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
-findClosest, inFront, moveRandom, checkMove, createStateBounds, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
+findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
@@ -241,22 +241,18 @@ function createProjectile(state, player, targets, startPos){
 // The seed a damage aura is cast with. It flies straight, hurts nothing, and blooms into the real
 // aura (built by `makeAura`) the first time it hits an enemy, hits an obstacle or runs out of range.
 function createAuraSeed(state, makeAura, pos, targetTeam, seedRange){
-    let seed = normalProj(null, pos, targetTeam, "damageauraseed", moveSeed, checkSingleCollision, seedOnCollision);
+    let seed = normalProj(null, pos, targetTeam, "damageauraseed", moveStraight, checkSingleCollision, seedOnCollision);
     seed.range = seedRange;
     seed.numUses = 1;
-    seed.prevPos = createPos(pos.x, pos.y, pos.direction);
     seed.bloom = function(at){
-        const aura = makeAura(createPos(at.x, at.y, at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
+        const edge = state.gridsize - 1; // a seed that left the room blooms at the edge instead
+        const aura = makeAura(createPos(Math.min(Math.max(at.x, 0), edge), Math.min(Math.max(at.y, 0), edge), at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
         aura.type = "damageaura";
+        aura.passesThroughWalls = true; // it may bloom on the wall it hit; only the room's edge ends it
         state.projectiles.push(aura);
     };
     seed.onFinish = seedOnFinish;
     return seed;
-}
-
-function moveSeed(seed){
-    seed.prevPos = createPos(seed.pos.x, seed.pos.y, seed.pos.direction);
-    moveStraight(seed);
 }
 
 function bloomSeed(seed, at){
@@ -271,10 +267,9 @@ function seedOnCollision(seed, enemy, state){
     bloomSeed(seed, seed.pos);
 }
 
-// Out of range, or stopped by a wall (it is then inside the wall, so bloom where it last stood).
+// Out of range, or stopped by a wall: it blooms right where it stopped (on the wall, if it hit one).
 function seedOnFinish(seed, state){
-    const blocked = !checkMove(seed.pos, createStateBounds(state.gridsize), state.obstacles);
-    bloomSeed(seed, blocked ? seed.prevPos : seed.pos);
+    bloomSeed(seed, seed.pos);
 }
 
 function createDud(){

@@ -18,9 +18,12 @@ describe('damageaura', () => {
     it('has radius 3, a 10 xp exponential curve, and no upgrade for projectile range', () => {
         const move = w.createAll().damageaura;
         assert.strictEqual(move.range, 3);
+        assert.strictEqual(move.damage, .05);
+        assert.strictEqual(move.price, 800);
+        assert.strictEqual(move.upgrades.find((u) => u.attribute === 'damage').amount, .05);
         assert.strictEqual(move.nextLevel, 10);
         const { xpNeeded } = require('../server/moves.js');
-        assert.deepStrictEqual([1, 2, 3].map((l) => xpNeeded(move.xpCurve, l)), [10, 20, 40]);
+        assert.deepStrictEqual([1, 2, 3].map((l) => xpNeeded(move.xpCurve, l)), [10, 100, 1000]);
         assert.ok(!move.upgrades.some((u) => u.attribute === 'seedRange'));
     });
 
@@ -49,11 +52,11 @@ describe('damageaura', () => {
         assert.ok(Math.abs(auras(state)[0].pos.x - 13) <= 1, 'near 10 blocks away: ' + auras(state)[0].pos.x);
     });
 
-    it('blooms in front of an obstacle', () => {
+    it('blooms on the obstacle it hits', () => {
         w.addObstacle(state, require('../server/obstacles.js').createWall({ x: 7, y: 3 }, w.createDimensions(1, 1)));
         w.shootProjectile(state, id);
         w.tick(8, player);
         assert.strictEqual(auras(state).length, 1);
-        assert.strictEqual(auras(state)[0].pos.x, 6);
+        assert.strictEqual(auras(state)[0].pos.x, 7);
     });
 });
