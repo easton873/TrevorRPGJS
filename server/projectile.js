@@ -1,5 +1,5 @@
 // imports for the future
-const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
+const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
@@ -96,6 +96,13 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // The rings that start on their center square: see moveAreaFromCenter.
+    function fromCenter(proj){
+        proj.radius = 0;
+        proj.moveFunc = moveAreaFromCenter;
+        return proj;
+    }
+
     function auraProj(pos, targetTeam, moveFunc, collisionFunc, onCollision){
         let proj = normalProj(shooter, pos, targetTeam, move.name, moveFunc, collisionFunc, onCollision);
         proj.area = [];
@@ -135,9 +142,9 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
-    // A ring like shockwave's, but it hits the caster's side and boosts them instead.
+    // A ring that starts beside the caster (not on them) and boosts the caster's side it passes over.
     function boostWave(createBoost){
-        let proj = areaProj(playersPosPos, targets * -1, moveBoostWave, checkAreaCollision, boostOnCollision);
+        let proj = areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, boostOnCollision);
         proj.duration = move.duration;
         proj.magnitude = move.magnitude;
         proj.createBoost = createBoost;
@@ -173,7 +180,7 @@ function createProjectile(state, player, targets, startPos){
         case "summon lich":
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
-            return areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision);
+            return fromCenter(areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision));
         case "chaosbolt":
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
@@ -185,7 +192,7 @@ function createProjectile(state, player, targets, startPos){
         case "freeze":
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, freezeOnCollision);
         case "shockwave":
-            return areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision);
+            return fromCenter(areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision));
         case "healwave":
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
@@ -298,7 +305,7 @@ function createDud(){
     }
 }
 
-// An expanding ring that hurts whatever it touches. By default it hurts everyone and is drawn red
+// An expanding ring that starts on its center square and hurts whatever it touches. By default it hurts everyone and is drawn red
 // (type "explosion"); `type` picks another look and `targetTeam` limits who it hurts. A bigger
 // range makes a bigger blast: each tick the ring grows by one cell.
 function createExplosion(x, y, damage, range, { type = "explosion", targetTeam = EVERYONE } = {}){
@@ -307,11 +314,11 @@ function createExplosion(x, y, damage, range, { type = "explosion", targetTeam =
         targetTeam: targetTeam,
         getTargets: returnTargetsProxy,
         area: [],
-        radius: 1,
+        radius: 0, // explosions start on their center square
         type: type,
         range: range,
         damage: damage,
-        moveFunc: moveArea,
+        moveFunc: moveAreaFromCenter,
         checkCollision: checkAreaCollision,
         onCollision: singleAreaOnCollision
     }
@@ -515,15 +522,6 @@ function checkAuraCollision(proj, enemy, state){
 
 function auraOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
-}
-
-// The first ring is joined by the caster's own square, since a ring never covers its center.
-function moveBoostWave(proj){
-    const first = proj.radius == 1;
-    moveArea(proj);
-    if (first){
-        proj.area.push(createPos(proj.pos.x, proj.pos.y));
-    }
 }
 
 function boostOnCollision(proj, guy, state){

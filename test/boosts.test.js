@@ -11,6 +11,7 @@ describe('boost spells', () => {
     beforeEach(() => {
         w.rooms.forEach(w.resetRoom);
         state = battle();
+        state.enemies.length = 0; // nothing random should hurt the people being boosted
         ({ id, player } = w.addPlayer(state, { keepStats: true, moves: ['boost health', 'boost mana', 'boost mana regen'] }));
         friend = w.addPlayer(state, { keepStats: true, x: 5, y: 3 }).player;
         player.mana = player.totalMana = 100;
@@ -34,40 +35,40 @@ describe('boost spells', () => {
         assert.strictEqual(xpNeeded(undefined, 2), 21);
     });
 
-    it('boost health raises max health and health together, for caster and teammate, and unwinds', () => {
+    it('boost health raises a teammate max health and health together (not the caster), and unwinds', () => {
         player.hp = 5; player.totalHp = 10;
         friend.hp = 4; friend.totalHp = 10;
         cast('boost health');
-        assert.deepStrictEqual([player.hp, player.totalHp], [10, 15], 'caster');
+        assert.deepStrictEqual([player.hp, player.totalHp], [5, 10], 'the caster is not boosted');
         assert.deepStrictEqual([friend.hp, friend.totalHp], [9, 15], 'teammate, even though the ring passes it twice');
         w.tick(120, player);
-        assert.deepStrictEqual([player.hp, player.totalHp], [10, 10], 'only the total drops; health is capped');
-        player.hp = 5; player.totalHp = 10;
+        assert.deepStrictEqual([friend.hp, friend.totalHp], [9, 10], 'only the total drops; health is capped');
     });
 
     it('when the boost ends health under the new max is left alone', () => {
-        player.hp = 5; player.totalHp = 10;
+        friend.hp = 5; friend.totalHp = 10;
         cast('boost health');
-        player.hp = 7; // took damage while boosted: 7/15
+        friend.hp = 7; // took damage while boosted: 7/15
         w.tick(120, player);
-        assert.deepStrictEqual([player.hp, player.totalHp], [7, 10]);
+        assert.deepStrictEqual([friend.hp, friend.totalHp], [7, 10]);
     });
 
     it('boost mana works the same way, and does not stack with itself', () => {
-        player.mana = 10; player.totalMana = 10;
+        friend.mana = 10; friend.totalMana = 10;
         cast('boost mana');
-        assert.strictEqual(player.totalMana, 15);
+        assert.strictEqual(friend.totalMana, 15);
+        assert.strictEqual(player.totalMana, 100, 'not the caster');
         cast('boost mana');
-        assert.strictEqual(player.totalMana, 15, 'second hit only refreshes');
+        assert.strictEqual(friend.totalMana, 15, 'second hit only refreshes');
         w.tick(130, player);
-        assert.strictEqual(player.totalMana, 10);
+        assert.strictEqual(friend.totalMana, 10);
     });
 
     it('boost mana regen adds to the recharge and takes it back', () => {
-        const base = player.manaRecharge;
+        const base = friend.manaRecharge;
         cast('boost mana regen');
-        assert.strictEqual(player.manaRecharge, Math.round((base + .5) * 1000) / 1000);
+        assert.strictEqual(friend.manaRecharge, Math.round((base + .5) * 1000) / 1000);
         w.tick(130, player);
-        assert.strictEqual(player.manaRecharge, base);
+        assert.strictEqual(friend.manaRecharge, base);
     });
 });
