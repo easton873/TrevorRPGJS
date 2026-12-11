@@ -1,6 +1,6 @@
 // imports for the future
 const { moveStraight, moveArea, chainMove, instantMove, burnOut, moveAura, noMove,
-findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
+findClosest, inFront, moveRandom, checkMove, createStateBounds, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
@@ -212,6 +212,8 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
+        case "damageaura":
+            return createAuraSeed(state, auraProj, playersPosPos, targets, move.seedRange);
         case "lightning":
             let target = findTargetInLine(player, returnTargets(state, targets), move.range);
             if (state.type == SAFE_PLACE || !target){
@@ -234,6 +236,45 @@ function createProjectile(state, player, targets, startPos){
                 return createDud();
             }
     }
+}
+
+// The seed a damage aura is cast with. It flies straight, hurts nothing, and blooms into the real
+// aura (built by `makeAura`) the first time it hits an enemy, hits an obstacle or runs out of range.
+function createAuraSeed(state, makeAura, pos, targetTeam, seedRange){
+    let seed = normalProj(null, pos, targetTeam, "damageauraseed", moveSeed, checkSingleCollision, seedOnCollision);
+    seed.range = seedRange;
+    seed.numUses = 1;
+    seed.prevPos = createPos(pos.x, pos.y, pos.direction);
+    seed.bloom = function(at){
+        const aura = makeAura(createPos(at.x, at.y, at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
+        aura.type = "damageaura";
+        state.projectiles.push(aura);
+    };
+    seed.onFinish = seedOnFinish;
+    return seed;
+}
+
+function moveSeed(seed){
+    seed.prevPos = createPos(seed.pos.x, seed.pos.y, seed.pos.direction);
+    moveStraight(seed);
+}
+
+function bloomSeed(seed, at){
+    if (!seed.bloomed){
+        seed.bloomed = true;
+        seed.bloom(at);
+    }
+}
+
+function seedOnCollision(seed, enemy, state){
+    baseOnCollision(seed, enemy, state);
+    bloomSeed(seed, seed.pos);
+}
+
+// Out of range, or stopped by a wall (it is then inside the wall, so bloom where it last stood).
+function seedOnFinish(seed, state){
+    const blocked = !checkMove(seed.pos, createStateBounds(state.gridsize), state.obstacles);
+    bloomSeed(seed, blocked ? seed.prevPos : seed.pos);
 }
 
 function createDud(){

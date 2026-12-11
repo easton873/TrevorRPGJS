@@ -372,6 +372,23 @@ function createHealAura(damage, range, duration){
     createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
 }
 
+// A damage aura is cast as a seed that flies up to DAMAGE_AURA_SEED_RANGE blocks (not upgradable) and
+// blooms into an aura where it hits an enemy, hits an obstacle, or runs out of range. The seed does no
+// damage. `range` is the aura's radius. Auras earn experience per target hit per tick, so it levels on
+// its own, faster-than-heal-aura curve.
+const DAMAGE_AURA_SEED_RANGE = 10;
+const DAMAGE_AURA_XP = {type: "exponential", start: 10, increase: 2};
+
+function createDamageAura(damage, range, duration){
+    let move = createAuraMove("damageaura", 30, 1400, damage, range, duration,
+    [createAmountUpgrade("damage", .1, UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    move.seedRange = DAMAGE_AURA_SEED_RANGE;
+    return tagClasses(move, CLASSIC_CLASS);
+}
+
 function createHealbeam(damage, range){
     return tagClasses(createOffensiveMove("healbeam", 20, 450, damage, range,
     [createUpgrade("damage", UP),
@@ -478,6 +495,7 @@ function createAll(){
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
+        damageaura: createDamageAura(.1, 3, 100),
         lightning: createLightning(15, 20),
         "summon mage": createSummonMage(1, 15, 6, 10, 300),
         "summon lich": createSummonLich(1, 15, 6, 10, 300),

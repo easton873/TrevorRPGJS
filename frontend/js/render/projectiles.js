@@ -85,6 +85,7 @@ export function drawArea(proj){
         case "firewall":
         case "firewave":
         case "armageddon":
+        case "damageaura":
             color = RED_COLOR;
             break;
         case "shockwave":
@@ -143,6 +144,9 @@ export function drawProjectile(proj){
             case "regen":
                 drawMagicbolt(proj, PINK_COLOR);
                 break;
+            case "damageauraseed":
+                drawMagicbolt(proj, RED_COLOR);
+                break;
             default:
                 drawMagicbolt(proj, CYAN_COLOR);
                 break;
@@ -174,6 +178,7 @@ export function paintProjectiles(proj){
         case "healwave":
         case "firewave":
         case "healaura":
+        case "damageaura":
         case "chainlightning":
         case "armageddon":
         case "firewall":
