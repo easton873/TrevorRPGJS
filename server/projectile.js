@@ -211,7 +211,7 @@ function createProjectile(state, player, targets, startPos){
             }
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
-            return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision);
+            return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
         case "lightning":
             let target = findTargetInLine(player, returnTargets(state, targets), move.range);
             if (state.type == SAFE_PLACE || !target){
@@ -451,13 +451,17 @@ function inAura(proj, enemy){
     return null;
 }
 
+// Every tick, each target standing in the aura counts as a hit (so the spell earns experience for
+// it), and the aura's effect is applied to it.
 function checkAuraCollision(proj, enemy, state){
-    if (inAura(proj, enemy)){ 
-        //make less-than-or-equal-to if you want drawn area to count as healing as well
-        enemy.takeDamage(enemy, proj.damage);
-    }
+    //make less-than-or-equal-to if you want drawn area to count as healing as well
+    return inAura(proj, enemy) ? enemy : null;
     // tried to fix a bug here by making the valify health round instead of floor,
     // keep an eye on that if it breaks again
+}
+
+function auraOnCollision(proj, enemy, state){
+    enemy.takeDamage(enemy, proj.damage);
 }
 
 function instantCollision(proj, enemy, state){

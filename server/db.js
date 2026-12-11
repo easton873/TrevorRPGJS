@@ -64,7 +64,6 @@ function initFirstPlace(){
     let obstacles = () => {return createObstacles([
             createWall(createPos(7, 10), createDimensions(7, 1)),
             createLava(createPos(18, 18), createDimensions(2, 2)),
-            createHole(createPos(0, 19), createDimensions(1, 1))
     ])};
     return createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3");
 }

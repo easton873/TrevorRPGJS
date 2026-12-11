@@ -25,8 +25,10 @@ function priceFor(move) {
 
 function classLabels(move) {
     const tags = move.classes || [];
-    if (!tags.length) return "Misc";
-    return tags.map((id) => (PLAYER_CLASSES.find((c) => c.id === id) || {}).label).filter(Boolean).join(", ");
+    const labels = tags.length
+        ? tags.map((id) => (PLAYER_CLASSES.find((c) => c.id === id) || {}).label).filter(Boolean).join(", ")
+        : "Misc";
+    return move.prerequisite ? labels + " \u00b7 needs " + move.prerequisite : labels;
 }
 
 function matchesFilter(move) {
@@ -70,8 +72,9 @@ function refresh() {
         const owned = !!player.moves[move.name];
         const price = priceFor(move);
         cost.replaceChildren(...(price < move.price ? [el('span', { class: 'shop-row__was', text: String(move.price) })] : []), price + " gold");
-        button.textContent = owned ? "Owned" : "Purchase";
-        button.disabled = owned || player.gold < price;
+        const locked = !owned && !!move.prerequisite && !player.moves[move.prerequisite];
+        button.textContent = owned ? "Owned" : locked ? "Locked" : "Purchase";
+        button.disabled = owned || locked || player.gold < price;
     });
 }
 

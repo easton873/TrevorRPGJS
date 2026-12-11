@@ -2,6 +2,8 @@ module.exports = {
     createAll,
     doMove,
     xpBusiness,
+    xpNeeded,
+    createOffensiveMove,
     createMagicBolt,
     createLichBolt,
     createFireball,
@@ -42,37 +44,55 @@ function basicXpFormula(lvl){
     return 10 * lvl + (lvl - 1) * (lvl - 1);
 }
 
+// How much experience a move needs to go from `level` to the next one. Every move levels by the
+// default curve (10, then 21 more, then 34 more...) unless it is made with an `xp` option:
+//   { type: "linear",      start: 5, increase: 5 }   5, then 10, then 15 more...   (each level adds `increase`)
+//   { type: "exponential", start: 5, increase: 2 }   5, then 10, then 20 more...   (each level is `increase` times the last)
+//   { multiplier: 100 }                              any of these, scaled up (or down) by a factor
+// `start` is what level 1 -> 2 costs. Whatever the curve, the result is a whole number of at least 1.
+function xpNeeded(curve, level){
+    const multiplier = (curve && curve.multiplier) || 1;
+    let needed;
+    switch (curve && curve.type){
+        case "linear":
+            needed = curve.start + (curve.increase === undefined ? curve.start : curve.increase) * (level - 1);
+            break;
+        case "exponential":
+            needed = curve.start * Math.pow(curve.increase === undefined ? 2 : curve.increase, level - 1);
+            break;
+        default:
+            needed = basicXpFormula(level);
+    }
+    return Math.max(1, Math.round(needed * multiplier));
+}
+
 function xpBusiness(move){
     move.xp++;
     if (move.xp == move.nextLevel){
         move.level += 1;
         move.skillPoints += 1;
-        move.nextLevel = move.nextLevel + basicXpFormula(move.level);
+        move.nextLevel = move.nextLevel + xpNeeded(move.xpCurve, move.level);
         move.last = move.xp;
     }
 }
 
-function createUpgrade(attribute, initialCost, increaseFunc, magnitude, direction){
+// An upgrade a player can spend a skill point on: each one moves `attribute` one step UP or DOWN.
+function createUpgrade(attribute, direction){
     return {
-        costInfo: {
-            initial: initialCost,
-            increaseFunc: increaseFunc,
-            magnitude: magnitude
-        },
         attribute: attribute,
         tier: 0,
         direction: direction
     };
 }
-//has a max
-function createMaxUpgrade(attribute, initialCost, increaseFunc, magnitude, direction, max){
-    let upgrade = createUpgrade(attribute, initialCost, increaseFunc, magnitude, direction);
+// has a max: the attribute stops changing once it reaches `max`
+function createMaxUpgrade(attribute, direction, max){
+    let upgrade = createUpgrade(attribute, direction);
     upgrade.max = max;
     return upgrade;
 }
-//has an amount increase
-function createAmountUpgrade(attribute, initialCost, amount, increaseFunc, magnitude, direction){
-    let upgrade = createUpgrade(attribute, initialCost, increaseFunc, magnitude, direction);
+// has an amount: each step changes the attribute by `amount` instead of 1
+function createAmountUpgrade(attribute, amount, direction){
+    let upgrade = createUpgrade(attribute, direction);
     upgrade.amount = amount;
     return upgrade;
 }
@@ -84,26 +104,37 @@ function tagClasses(move, ...classes){
     return move;
 }
 
-function createMove(name, type, cost, price){
-    return {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: basicXpFormula(1), last: 0};
+// Every move maker takes an optional `options` object as its last argument:
+//   prerequisite: the name of a spell a player must already own before the teacher sells them this one
+//   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
+// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, 3, upgrades, {prerequisite: "summon skeleton"})
+function createMove(name, type, cost, price, options = {}){
+    let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
+    if (options.prerequisite){
+        move.prerequisite = options.prerequisite;
+    }
+    if (options.xp){
+        move.xpCurve = options.xp;
+    }
+    return move;
 }
 
-function createOffensiveMove(name, cost, price, damage, range, upgrades){
-    let move = createMove(name, PROJ_TYPE, cost, price);
+function createOffensiveMove(name, cost, price, damage, range, upgrades, options){
+    let move = createMove(name, PROJ_TYPE, cost, price, options);
     move.damage = damage;
     move.range = range;
     move.upgrades = upgrades;
     return move;
 }
 
-function createAuraMove(name, cost, price, damage, range, duration, upgrades){
-    let move = createOffensiveMove(name, cost, price, damage, range, upgrades);
+function createAuraMove(name, cost, price, damage, range, duration, upgrades, options){
+    let move = createOffensiveMove(name, cost, price, damage, range, upgrades, options);
     move.duration = duration;
     return move;
 }
 
-function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades){
-    let move = createMove(name, SUM_TYPE, cost, price);
+function createSummonMove(name, cost, price, damage, range, speed, hp, duration, upgrades, options){
+    let move = createMove(name, SUM_TYPE, cost, price, options);
     move.damage = damage;
     move.range = range;
     move.speed = speed;
@@ -115,8 +146,8 @@ function createSummonMove(name, cost, price, damage, range, speed, hp, duration,
 
 function createMagicBolt(damage, range){
     return tagClasses(createOffensiveMove("magicbolt", MAGIC_BOLT_COST, 0, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP)]), CLASSIC_CLASS);
 }
 
 // A slow glowing orb that fires a magic bolt every time it moves, turning clockwise: up, right,
@@ -124,11 +155,11 @@ function createMagicBolt(damage, range){
 // its bolts can be upgraded (damage/range are the orb's, boltDamage/boltRange the bolts').
 function createMagicOrb(damage, range, boltDamage, boltRange){
     let move = createOffensiveMove("magicorb", 5, 500, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createUpgrade("boltDamage", 10, "linear", 2, UP),
-    createUpgrade("boltRange", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createUpgrade("boltDamage", UP),
+    createUpgrade("boltRange", UP),
+    createMaxUpgrade("cost", DOWN, 1)]);
     move.boltDamage = boltDamage;
     move.boltRange = boltRange;
     return tagClasses(move, CLASSIC_CLASS);
@@ -137,62 +168,63 @@ function createMagicOrb(damage, range, boltDamage, boltRange){
 // A magic bolt that flies through walls (it still stops at the edge of the room).
 function createGhostBolt(damage, range){
     return tagClasses(createOffensiveMove("ghostbolt", 2, 200, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP)]), NECRO_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP)]), NECRO_CLASS);
 }
 
 function createFireball(damage, range){
     return tagClasses(createOffensiveMove("fireball", FIRE_BALL_COST, 130, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createShadowball(damage, range){
     let move = createOffensiveMove("shadowball", 2, 150, damage, range, 
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("numUses", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    [createUpgrade("damage", UP),
+    createUpgrade("numUses", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]);
     move.numUses = 2;
     return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonSkeleton(){
     let move = createSummonMove("summon skeleton", 5, 200, 1, 8, 4, 5, 150,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 50, "static", 2, UP)]);
+    [createUpgrade("damage", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 50, UP)]);
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonGhost(){
     let move = createSummonMove("summon ghost", 7, 400, 2, 15, 2, 3, 250,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 50, "static", 2, UP)]);
+    [createUpgrade("damage", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 50, UP)]);
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
 
 function createSkeletonWave(){
+    // the skeletons it raises are built from your summon skeleton spell, so you need that first
     let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
-    [createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton"});
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
 
 function createChaosbolt(damage, range){
     return createOffensiveMove("chaosbolt", CHAOS_BOLT_COST, 15, damage, range, 
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]);
 }
 
 // Cast at allies. `magnitude` ticks off the wait between their actions (they act faster); it
@@ -202,10 +234,10 @@ function createSpeedBoost(range, duration, magnitude){
     move.range = range;
     move.duration = duration;
     move.magnitude = magnitude;
-    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createUpgrade("magnitude", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createUpgrade("magnitude", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, EFFECT_CLASS);
 }
 
@@ -214,87 +246,87 @@ function createSlow(range, duration, magnitude){
     move.range = range;
     move.duration = duration;
     move.magnitude = magnitude;
-    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createUpgrade("magnitude", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createUpgrade("magnitude", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, EFFECT_CLASS);
 }
 
 function createAfterImage(duration){
     return tagClasses(createSummonMove("afterimage", 5, 70, null, null, 1, 1, duration,
-    [createUpgrade("duration", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), SUMMON_CLASS);
+    [createUpgrade("duration", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
 function createFireWall(damage, range, duration){
     return tagClasses(createAuraMove("firewall", 10, 200, damage, range, duration,
-    [createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
-    createMaxUpgrade("range", 10, "exponential", 2, UP, 6),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]), CLASSIC_CLASS);
+    [createAmountUpgrade("damage", .1, UP),
+    createMaxUpgrade("range", UP, 6),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)]), CLASSIC_CLASS);
 }
 
 function createLandmine(damage){
     return tagClasses(createOffensiveMove("landmine", 3, 80, damage, null,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), SUMMON_CLASS);
+    [createUpgrade("damage", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
 function createHeal(damage, range){
     return tagClasses(createOffensiveMove("heal", 5, 150, damage, range, 
-    [createUpgrade("damage", 10, "linear", 2, DOWN),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
+    [createUpgrade("damage", DOWN),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
 }
 
 function createFreeze(range, duration){
     let move = createMove("freeze", PROJ_TYPE, 4, 200);
     move.range = range;
     move.duration = duration;
-    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, EFFECT_CLASS);
 }
 
 function createShockwave(damage, range){
     return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 130, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createHealwave(damage, range){
     return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, DOWN),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
+    [createUpgrade("damage", DOWN),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
 }
 
 function createSummonTurret(damage, range, speed, hp, duration){
     return tagClasses(createSummonMove("summon turret", 8, 250, damage, range, speed, hp, duration,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 10, UP)]), SUMMON_CLASS);
 }
 
 function createSeeker(damage, range){
     return tagClasses(createOffensiveMove("seeker", SEEKER_COST, 200, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
 // A seeker that flies through walls (it still stops at the edge of the room).
 function createGhostSeeker(damage, range){
     return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 1, 400, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), NECRO_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), NECRO_CLASS);
 }
 
 // Shot like heal: whichever ally or player it hits can't take damage for `duration` ticks (they can
@@ -303,8 +335,8 @@ function createInvincible(range, duration){
     let move = createMove("invincible", PROJ_TYPE, 10, 300);
     move.range = range;
     move.duration = duration;
-    move.upgrades = [createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, EFFECT_CLASS);
 }
 
@@ -315,96 +347,99 @@ function createRegen(range, duration, damage){
     move.range = range;
     move.duration = duration;
     move.damage = damage;
-    move.upgrades = [createUpgrade("range", 10, "linear", 2, UP),
-    createAmountUpgrade("damage", 10, .1, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)];
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("damage", .1, UP),
+    createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, HEAL_CLASS);
 }
 
 function createFireWave(damage, range){
     return tagClasses(createOffensiveMove("firewave", 10, 300, damage, range,
-    [createUpgrade("damage", 10, "exponential", 2, UP),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
+
+// The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
+const HEAL_AURA_XP = {multiplier: 100};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
-    [createAmountUpgrade("damage", 10, .1, "exponential", 2, DOWN),
-    createUpgrade("range", 10, "exponential", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createAmountUpgrade("duration", 10, 10, "exponential", 2, UP)]), HEAL_CLASS);
+    [createAmountUpgrade("damage", .1, DOWN),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
 }
 
 function createHealbeam(damage, range){
     return tagClasses(createOffensiveMove("healbeam", 20, 450, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), HEAL_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
 }
 
 function createLightning(damage, range){
     return tagClasses(createOffensiveMove("lightning", LIGHTNING_COST, 400, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createChainLightning(damage, range){
     return tagClasses(createOffensiveMove("chainlightning", 20, 950, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), CLASSIC_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
 function createSummonMage(damage, range, speed, hp, duration){
     return tagClasses(createSummonMove("summon mage", 20, 700, damage, range, speed, hp, duration,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 10, UP)]), SUMMON_CLASS);
 }
 
 // A bolt that bursts into a small green explosion where it hits (see lichbolt in projectile.js).
 // Players can learn it, and the summoned lich shoots it too.
 function createLichBolt(damage, range){
     return tagClasses(createOffensiveMove("lichbolt", 3, 300, damage, range,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1)]), NECRO_CLASS);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), NECRO_CLASS);
 }
 
 // Raises a lich from a corpse, like summon skeleton and summon ghost do: the spell is a shot that
 // has to hit a corpse. The lich is just like a summon mage, but it shoots lichbolts.
 function createSummonLich(damage, range, speed, hp, duration){
     let move = createSummonMove("summon lich", 20, 700, damage, range, speed, hp, duration,
-    [createUpgrade("damage", 10, "linear", 2, UP),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]);
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 10, UP)]);
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
 
 function createSummonHealer(damage, range, speed, hp, duration){
     return tagClasses(createSummonMove("summon healer", 25, 900, damage, range, speed, hp, duration,
-    [createUpgrade("damage", 10, "linear", 2, DOWN),
-    createUpgrade("range", 10, "linear", 2, UP),
-    createMaxUpgrade("cost", 10, "exponential", 2, DOWN, 1),
-    createMaxUpgrade("speed", 10, "exponential", 2, DOWN, 1),
-    createUpgrade("hp", 10, "linear", 2, UP),
-    createAmountUpgrade("duration", 10, 10, "static", 2, UP)]), SUMMON_CLASS);
+    [createUpgrade("damage", DOWN),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 10, UP)]), SUMMON_CLASS);
 }
 
 function createArmageddon(damage){
     return tagClasses(createOffensiveMove("armageddon", 35, 4000, damage, null,
-    [createUpgrade("damage", "linear", 2, 100, UP),
-    createMaxUpgrade("cost", 100, "linear", 2, DOWN, 1)]), CLASSIC_CLASS)
+    [createUpgrade("damage", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS)
 }
 
 // What a player of this class pays for a spell: half (rounded up) if the spell carries their

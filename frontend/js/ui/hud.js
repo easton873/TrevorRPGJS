@@ -9,6 +9,8 @@ const goldNum = byId('goldNum');
 const moveView = byId('moveView');
 const prompt = byId('currentText');
 const currentSpell = byId('currentSpell');
+const currentSpellName = byId('currentSpellName');
+const currentSpellPoints = byId('currentSpellPoints');
 
 // ---- Context prompt ("Press 'h' to talk to the trainer") ----
 
@@ -68,7 +70,12 @@ export function renderMoves(player) {
     // Compact "current spell" badge for the mobile layout.
     const active = slots.find((entry) => entry.name === player.currentMove);
     const badgeText = active ? keyLabel(active.slot) + ": " + active.name : "";
-    if (currentSpell.textContent !== badgeText) currentSpell.textContent = badgeText;
+    if (currentSpellName.textContent !== badgeText) currentSpellName.textContent = badgeText;
+    currentSpell.hidden = !active;
+    // unspent skill points of that spell, in a little circle that only shows when there are some
+    const points = active ? player.moves[active.name].skillPoints : 0;
+    currentSpellPoints.hidden = !(points > 0);
+    if (points > 0 && currentSpellPoints.textContent !== String(points)) currentSpellPoints.textContent = points;
 
     slots.forEach(({ name, slot }, index) => {
         const move = player.moves[name];

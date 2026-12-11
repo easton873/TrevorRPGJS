@@ -83,6 +83,17 @@ describe('NPC transactions (server-checked)', () => {
             assert.strictEqual(p.gold, 1e6 - move.price, 'charged once');
         });
 
+        it('will not sell a spell until the player owns its prerequisite', () => {
+            assert.strictEqual(catalog['skeleton wave'].prerequisite, 'summon skeleton');
+            at('teacher', 1e6);
+            ask('buySpell', 'skeleton wave');
+            assert.strictEqual(p.moves['skeleton wave'], undefined, 'refused without summon skeleton');
+            assert.strictEqual(p.gold, 1e6, 'and nothing was charged');
+            ask('buySpell', 'summon skeleton');
+            ask('buySpell', 'skeleton wave');
+            assert.ok(p.moves['skeleton wave'], 'sold once summon skeleton is owned');
+        });
+
         it('ignores hostile or unknown spell names', () => {
             at('teacher', 1e6);
             const before = Object.keys(p.moves).join();

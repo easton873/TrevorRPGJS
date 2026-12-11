@@ -45,6 +45,32 @@ describe('healing', () => {
         assert.ok(caster.player.hp > 50, 'caster: 50 -> ' + caster.player.hp);
     });
 
+    it('healaura earns experience every tick, for each target it heals, but needs more of it per level', () => {
+        const { caster } = scene('healaura', { x: 2, y: 3 });
+        const aura = caster.player.moves.healaura;
+        const bolt = w.createAll().magicbolt;
+        assert.ok(aura.nextLevel > bolt.nextLevel * 5, 'a level costs far more than a normal spell: ' + aura.nextLevel + ' vs ' + bolt.nextLevel);
+
+        w.shootProjectile(state, caster.id);
+        const gained = [];
+        for (let i = 0; i < 4; i++) {
+            const before = aura.xp;
+            w.tick(1, caster.player);
+            gained.push(aura.xp - before);
+        }
+        assert.ok(gained.every((n) => n > 0), 'experience every tick: ' + gained);
+        assert.ok(gained.every((n) => n >= 2), 'and for both the caster and the teammate inside it: ' + gained);
+        assert.strictEqual(aura.level, 1, 'a few ticks are not enough for a level');
+
+        // one experience point short of a level: the next tick in the aura levels it up
+        const needed = aura.nextLevel;
+        aura.xp = needed - 1;
+        w.tick(1, caster.player);
+        assert.ok(aura.level >= 2, 'it levelled up');
+        assert.strictEqual(aura.skillPoints, aura.level - 1);
+        assert.ok(aura.nextLevel - needed > 100, 'and the next level costs more again: ' + (aura.nextLevel - needed));
+    });
+
     it('a healer ally heals player teammates', () => {
         const { caster, friend } = scene('summon healer', { x: 20, y: 20 });
         cast(caster, 30);

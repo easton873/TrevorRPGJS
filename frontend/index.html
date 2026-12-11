@@ -108,7 +108,10 @@
         <button id="rightBtn" class="touch-btn touch-btn--dpad touch-btn--right" type="button" aria-label="Right">&#9654;</button>
         <button id="downBtn" class="touch-btn touch-btn--dpad touch-btn--down" type="button" aria-label="Down">&#9660;</button>
         <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
-        <div id="currentSpell" class="spell-badge" aria-live="polite"></div>
+        <div id="currentSpell" class="spell-badge" aria-live="polite" hidden>
+          <span id="currentSpellName"></span>
+          <span id="currentSpellPoints" class="spell-badge__points" title="Unspent skill points" hidden></span>
+        </div>
         <button id="shootingBtn"class="touch-btn touch-btn--shoot" type="button" aria-label="Cast">&#10022;</button>
         <button id="interactBtn" class="interact-btn" type="button" hidden></button>
       </div>

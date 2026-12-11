@@ -5,7 +5,7 @@
 
 .is-mobile {
   --btn: clamp(40px, 15vh, 60px);
-  --dpad-right: 4vw;
+  --dpad-left: 4vw;
   --dpad-bottom: 4vh;
 }
 
@@ -25,21 +25,21 @@
 }
 
 .is-mobile .game-layout { padding: 2.5vh 8px; }
-/* Sit the map just right of the left-hand buttons, leaving the right side
-   free for the HUD and d-pad */
+/* Sit the map right up against the HUD (which is on the right), so the HUD never covers the map.
+   On a small phone that leaves the map reaching under the d-pad, which is the lesser evil. */
 .is-mobile .canvas-wrap {
-  justify-content: flex-start;
-  padding-left: calc(4vw + var(--btn) + 8px);
+  justify-content: flex-end;
+  padding-right: calc(min(24vw, 240px) + 16px);
 }
 
 .is-mobile .hud {
   position: fixed;
   top: 2.5vh;
   right: 8px;
-  width: min(30vw, 240px);
+  width: min(24vw, 240px);
   padding: 10px;
   gap: 6px;
-  max-height: 52vh;
+  max-height: 62vh;
   opacity: .92;
 }
 .is-mobile .meter { height: 16px; }
@@ -73,12 +73,15 @@
 
 .spell-badge { display: none; }
 .is-mobile .spell-badge {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   position: fixed;
-  /* same column as the buttons below it, so it never reaches the map */
-  left: calc(4vw - 4px);
-  width: calc(var(--btn) + 8px);
-  bottom: calc(6vh + (var(--btn) + 12px) * 2 + 4px);
+  /* just above the cast / switch row and as wide as it, so it never reaches the map or the HUD */
+  right: 4vw;
+  width: calc(var(--btn) * 2 + 12px);
+  bottom: calc(6vh + var(--btn) + 8px);
   padding: 2px 4px;
   font-size: .7rem;
   line-height: 1.15;
@@ -90,7 +93,25 @@
   border-radius: 10px;
   pointer-events: none;
 }
-.spell-badge:empty { display: none !important; }
+.is-mobile .spell-badge[hidden] { display: none; }
+
+/* Unspent skill points of the current spell: a number in a little circle, only when there are some */
+.spell-badge__points {
+  flex: none;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 .25em;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+  color: #1a1108;
+  background: var(--gold-bright);
+  border-radius: 999px;
+}
+.spell-badge__points[hidden] { display: none; }
 
 .is-mobile .touch-controls {
   display: block;
@@ -119,13 +140,13 @@
 }
 .touch-btn:active { background: rgba(217, 164, 65, .45); }
 
-.touch-btn--up    { right: calc(var(--dpad-right) + var(--btn));     bottom: calc(var(--dpad-bottom) + var(--btn) * 2); }
-.touch-btn--left  { right: calc(var(--dpad-right) + var(--btn) * 2); bottom: calc(var(--dpad-bottom) + var(--btn)); }
-.touch-btn--right { right: var(--dpad-right);                        bottom: calc(var(--dpad-bottom) + var(--btn)); }
-.touch-btn--down  { right: calc(var(--dpad-right) + var(--btn));     bottom: var(--dpad-bottom); }
+.touch-btn--up    { left: calc(var(--dpad-left) + var(--btn));     bottom: calc(var(--dpad-bottom) + var(--btn) * 2); }
+.touch-btn--left  { left: var(--dpad-left);                        bottom: calc(var(--dpad-bottom) + var(--btn)); }
+.touch-btn--right { left: calc(var(--dpad-left) + var(--btn) * 2); bottom: calc(var(--dpad-bottom) + var(--btn)); }
+.touch-btn--down  { left: calc(var(--dpad-left) + var(--btn));     bottom: var(--dpad-bottom); }
 
-.touch-btn--shoot  { left: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
-.touch-btn--toggle { left: 4vw; bottom: calc(6vh + var(--btn) + 12px); border-color: #e0802a; color: #e0802a; }
+.touch-btn--shoot  { right: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
+.touch-btn--toggle { right: calc(4vw + var(--btn) + 12px); bottom: 6vh; border-color: #e0802a; color: #e0802a; }
 
 /* "Tap to travel / talk" button floats above or below the player */
 .interact-btn {
