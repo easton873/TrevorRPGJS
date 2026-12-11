@@ -376,12 +376,12 @@ function createHealAura(damage, range, duration){
 // A damage aura is cast as a proj that flies up to DAMAGE_AURA_PROJ_RANGE blocks (not upgradable) and
 // blooms into an aura where it hits an enemy, hits an obstacle, or runs out of range. The proj does no
 // damage. `range` is the aura's radius. Auras earn experience per target hit per tick, so it levels on
-// its own, faster-than-heal-aura curve (10, then 100, 1000...).
+// its own, faster-than-heal-aura curve (10, 50, 250...).
 const DAMAGE_AURA_PROJ_RANGE = 10;
-const DAMAGE_AURA_XP = {type: "exponential", start: 10, increase: 10};
+const DAMAGE_AURA_XP = {type: "exponential", start: 10, increase: 5};
 
 function createDamageAura(damage, range, duration){
-    let move = createAuraMove("damageaura", 30, 800, damage, range, duration,
+    let move = createAuraMove("damageaura", 10, 800, damage, range, duration,
     [createAmountUpgrade("damage", .05, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
@@ -397,7 +397,7 @@ function createFireAura(damage, range, duration){
     [createAmountUpgrade("damage", .01, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 10}}), EFFECT_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 5}}), EFFECT_CLASS);
 }
 
 // The boost spells: a ring that spreads out from the caster (like skeleton wave) and boosts
