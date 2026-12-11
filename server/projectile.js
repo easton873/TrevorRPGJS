@@ -213,7 +213,7 @@ function createProjectile(state, player, targets, startPos){
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
         case "damageaura":
-            return createAuraSeed(state, auraProj, playersPosPos, targets, move.seedRange);
+            return createAuraProj(state, auraProj, playersPosPos, targets, move.projRange);
         case "lightning":
             let target = findTargetInLine(player, returnTargets(state, targets), move.range);
             if (state.type == SAFE_PLACE || !target){
@@ -238,38 +238,38 @@ function createProjectile(state, player, targets, startPos){
     }
 }
 
-// The seed a damage aura is cast with. It flies straight, hurts nothing, and blooms into the real
+// The proj a damage aura is cast with. It flies straight, hurts nothing, and blooms into the real
 // aura (built by `makeAura`) the first time it hits an enemy, hits an obstacle or runs out of range.
-function createAuraSeed(state, makeAura, pos, targetTeam, seedRange){
-    let seed = normalProj(null, pos, targetTeam, "damageauraseed", moveStraight, checkSingleCollision, seedOnCollision);
-    seed.range = seedRange;
-    seed.numUses = 1;
-    seed.bloom = function(at){
-        const edge = state.gridsize - 1; // a seed that left the room blooms at the edge instead
+function createAuraProj(state, makeAura, pos, targetTeam, projRange){
+    let proj = normalProj(null, pos, targetTeam, "damageauraproj", moveStraight, checkSingleCollision, projOnCollision);
+    proj.range = projRange;
+    proj.numUses = 1;
+    proj.bloom = function(at){
+        const edge = state.gridsize - 1; // a proj that left the room blooms at the edge instead
         const aura = makeAura(createPos(Math.min(Math.max(at.x, 0), edge), Math.min(Math.max(at.y, 0), edge), at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
         aura.type = "damageaura";
         aura.passesThroughWalls = true; // it may bloom on the wall it hit; only the room's edge ends it
         state.projectiles.push(aura);
     };
-    seed.onFinish = seedOnFinish;
-    return seed;
+    proj.onFinish = projOnFinish;
+    return proj;
 }
 
-function bloomSeed(seed, at){
-    if (!seed.bloomed){
-        seed.bloomed = true;
-        seed.bloom(at);
+function bloomProj(proj, at){
+    if (!proj.bloomed){
+        proj.bloomed = true;
+        proj.bloom(at);
     }
 }
 
-function seedOnCollision(seed, enemy, state){
-    baseOnCollision(seed, enemy, state);
-    bloomSeed(seed, seed.pos);
+function projOnCollision(proj, enemy, state){
+    baseOnCollision(proj, enemy, state);
+    bloomProj(proj, proj.pos);
 }
 
 // Out of range, or stopped by a wall: it blooms right where it stopped (on the wall, if it hit one).
-function seedOnFinish(seed, state){
-    bloomSeed(seed, seed.pos);
+function projOnFinish(proj, state){
+    bloomProj(proj, proj.pos);
 }
 
 function createDud(){

@@ -2,7 +2,7 @@ import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES } from '../c
 import { ctx, size, clientId } from '../state.js';
 import {
     RED_COLOR, BLUE_COLOR, YELLOW_COLOR, CYAN_COLOR, CHAOS_COLOR, OFF_WHITE_COLOR,
-    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR
+    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR, PURPLE_COLOR
 } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
 
@@ -85,8 +85,10 @@ export function drawArea(proj){
         case "firewall":
         case "firewave":
         case "armageddon":
-        case "damageaura":
             color = RED_COLOR;
+            break;
+        case "damageaura":
+            color = PURPLE_COLOR;
             break;
         case "shockwave":
             color = CYAN_COLOR;
@@ -144,8 +146,8 @@ export function drawProjectile(proj){
             case "regen":
                 drawMagicbolt(proj, PINK_COLOR);
                 break;
-            case "damageauraseed":
-                drawMagicbolt(proj, RED_COLOR);
+            case "damageauraproj":
+                drawMagicbolt(proj, PURPLE_COLOR);
                 break;
             default:
                 drawMagicbolt(proj, CYAN_COLOR);

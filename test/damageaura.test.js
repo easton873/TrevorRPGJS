@@ -5,7 +5,7 @@ const w = require('./helpers/world.js');
 
 const battle = () => w.rooms[w.BATTLE_ROOM];
 const auras = (s) => s.projectiles.filter((p) => p.type === 'damageaura');
-const seeds = (s) => s.projectiles.filter((p) => p.type === 'damageauraseed');
+const projs = (s) => s.projectiles.filter((p) => p.type === 'damageauraproj');
 
 describe('damageaura', () => {
     let state, id, player;
@@ -24,19 +24,19 @@ describe('damageaura', () => {
         assert.strictEqual(move.nextLevel, 10);
         const { xpNeeded } = require('../server/moves.js');
         assert.deepStrictEqual([1, 2, 3].map((l) => xpNeeded(move.xpCurve, l)), [10, 100, 1000]);
-        assert.ok(!move.upgrades.some((u) => u.attribute === 'seedRange'));
+        assert.ok(!move.upgrades.some((u) => u.attribute === 'projRange'));
     });
 
-    it('shoots a seed that does no damage, and blooms into an aura when it hits an enemy', () => {
+    it('shoots a proj that does no damage, and blooms into an aura when it hits an enemy', () => {
         const enemy = w.placeEnemy(state, 8, 3);
         w.shootProjectile(state, id);
-        assert.strictEqual(seeds(state).length, 1);
+        assert.strictEqual(projs(state).length, 1);
         assert.strictEqual(auras(state).length, 0);
         const hp = enemy.hp;
         w.tick(1, player);
-        assert.strictEqual(enemy.hp, hp, 'no damage from the seed');
+        assert.strictEqual(enemy.hp, hp, 'no damage from the proj');
         w.tick(8, player);
-        assert.strictEqual(seeds(state).length, 0, 'seed gone');
+        assert.strictEqual(projs(state).length, 0, 'proj gone');
         assert.strictEqual(auras(state).length, 1, 'exactly one aura');
         assert.ok(enemy.hp < hp, 'aura damages the enemy: ' + hp + ' -> ' + enemy.hp);
         assert.strictEqual(auras(state)[0].radius, 3);
@@ -47,7 +47,7 @@ describe('damageaura', () => {
         w.tick(9, player);
         assert.strictEqual(auras(state).length, 0);
         w.tick(3, player);
-        assert.strictEqual(seeds(state).length, 0);
+        assert.strictEqual(projs(state).length, 0);
         assert.strictEqual(auras(state).length, 1);
         assert.ok(Math.abs(auras(state)[0].pos.x - 13) <= 1, 'near 10 blocks away: ' + auras(state)[0].pos.x);
     });

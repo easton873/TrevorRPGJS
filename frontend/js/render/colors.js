@@ -16,4 +16,5 @@ export const LIME_COLOR = "#70FF7A";
 export const LIGHT_GRAY_COLOR = "#CBC8C8";
 export const ICE_BLUE = "#94F3FF";
 export const PINK_COLOR = "#FFC0CB";
+export const PURPLE_COLOR = "#A020F0";
 export const FONT_COLOR = '#FFFFFF';
