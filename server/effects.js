@@ -9,6 +9,7 @@ module.exports = {
     createInvincibleEffect,
     createTransparentEffect,
     createRegenEffect,
+    createFireWardEffect,
     giveEffect,
     hasEffect,
     removeAllEffects,
@@ -96,6 +97,15 @@ function createTransparentEffect(target, duration){
     }]);
 }
 
+// Kept up by standing in a fire aura (see fireaura in projectile.js). While it is on, `blocks` stops
+// those effects from being given (see giveEffect), and giving it thaws anything already frozen.
+// It is short, so it fades almost as soon as its owner steps out of the aura.
+function createFireWardEffect(target, duration){
+    let ward = createEffect("fireward", target, null, duration, null, []);
+    ward.blocks = ["freeze"];
+    return ward;
+}
+
 function createRegenEffect(target, duration, damage){
     let regen = createEffect("regen", target, null, duration, null, [{
         chain: "regen",
@@ -135,10 +145,31 @@ function endEffect(effect){
     }
 }
 
-/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune. */
+/** Put an effect on its target. Every hit adds another. Things without `effects` (the boss) are immune.
+ *  An effect another active effect `blocks` (a fire ward blocks freeze) is not given at all. A ward
+ *  already on the target is refreshed instead of stacking one every tick, and thaws the target. */
 function giveEffect(target, effect){
     if (!target.effects){
         return;
+    }
+    for (var key in target.effects){
+        const blocks = target.effects[key].blocks;
+        if (blocks && blocks.includes(effect.name)){
+            return;
+        }
+    }
+    if (effect.blocks){
+        for (var key in target.effects){
+            const present = target.effects[key];
+            if (present.name == effect.name){
+                present.timer = 0;
+                return;
+            }
+            if (effect.blocks.includes(present.name)){
+                endEffect(present);
+                delete target.effects[key];
+            }
+        }
     }
     target.effects[effect.id] = effect;
 }

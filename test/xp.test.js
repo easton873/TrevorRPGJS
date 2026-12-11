@@ -46,11 +46,11 @@ describe('experience needed to level up', () => {
 
     it('is carried by the spell when a player buys it, so owned copies level the same way', () => {
         const aura = w.createAll().healaura;
-        assert.strictEqual(aura.nextLevel, 1000, 'heal aura: 100 times the default first level');
+        assert.strictEqual(aura.nextLevel, 100, 'heal aura: starts at 100');
         const owned = JSON.parse(JSON.stringify(aura));
         owned.xp = owned.nextLevel - 1;
         xpBusiness(owned);
         assert.strictEqual(owned.level, 2);
-        assert.strictEqual(owned.nextLevel, 1000 + 2100);
+        assert.strictEqual(owned.nextLevel, 100 + 1000);
     });
 });

@@ -361,8 +361,9 @@ function createFireWave(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
-// The aura gives experience every tick for every ally it heals, so it needs far more of it per level.
-const HEAL_AURA_XP = {multiplier: 100};
+// The aura gives experience every tick for every ally it heals, so it needs far more of it per level:
+// 100, then 1000, 10000...
+const HEAL_AURA_XP = {type: "exponential", start: 100, increase: 10};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
@@ -387,6 +388,16 @@ function createDamageAura(damage, range, duration){
     createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
     move.projRange = DAMAGE_AURA_PROJ_RANGE;
     return tagClasses(move, CLASSIC_CLASS);
+}
+
+// Cast on the spot, like heal aura. It hurts enemies a little, and everyone on the caster's side
+// inside it can't be frozen (and is thawed on entering). `range` is its radius.
+function createFireAura(damage, range, duration){
+    return tagClasses(createAuraMove("fireaura", 5, 300, damage, range, duration,
+    [createAmountUpgrade("damage", .01, UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 10}}), EFFECT_CLASS);
 }
 
 function createHealbeam(damage, range){
@@ -495,6 +506,7 @@ function createAll(){
         healbeam: createHealbeam(-8, 20),
         firewave: createFireWave(1, 8),
         healaura: createHealAura(-.1, 1, 100),
+        fireaura: createFireAura(.01, 3, 150),
         damageaura: createDamageAura(.05, 3, 100),
         lightning: createLightning(15, 20),
         "summon mage": createSummonMage(1, 15, 6, 10, 300),

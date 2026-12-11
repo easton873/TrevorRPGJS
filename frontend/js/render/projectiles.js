@@ -2,7 +2,7 @@ import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES } from '../c
 import { ctx, size, clientId } from '../state.js';
 import {
     RED_COLOR, BLUE_COLOR, YELLOW_COLOR, CYAN_COLOR, CHAOS_COLOR, OFF_WHITE_COLOR,
-    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR, PURPLE_COLOR
+    WHITE_COLOR, LIGHT_GRAY_COLOR, ICE_BLUE, PINK_COLOR, OLIVE_COLOR, PURPLE_COLOR, SALMON_COLOR
 } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
 
@@ -86,6 +86,9 @@ export function drawArea(proj){
         case "firewave":
         case "armageddon":
             color = RED_COLOR;
+            break;
+        case "fireaura":
+            color = SALMON_COLOR;
             break;
         case "damageaura":
             color = PURPLE_COLOR;
@@ -181,6 +184,7 @@ export function paintProjectiles(proj){
         case "firewave":
         case "healaura":
         case "damageaura":
+        case "fireaura":
         case "chainlightning":
         case "armageddon":
         case "firewall":

@@ -4,7 +4,7 @@ findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, po
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
-const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, giveEffect } = require('./effects.js');
+const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
@@ -212,6 +212,8 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
+        case "fireaura":
+            return auraProj(playersPosPos, EVERYONE, moveAura, checkAuraCollision, fireAuraOnCollision);
         case "damageaura":
             return createAuraProj(state, auraProj, playersPosPos, targets, move.projRange);
         case "lightning":
@@ -498,6 +500,18 @@ function checkAuraCollision(proj, enemy, state){
 
 function auraOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
+}
+
+// Fire aura: enemies in it take a little damage; the caster's side gets a short fire ward instead.
+const FIRE_WARD_DURATION = 2;
+
+function fireAuraOnCollision(proj, guy, state){
+    if (state.goodGuys.includes(guy)){
+        giveEffect(guy, createFireWardEffect(guy, FIRE_WARD_DURATION));
+    }
+    else {
+        guy.takeDamage(guy, proj.damage);
+    }
 }
 
 function instantCollision(proj, enemy, state){
