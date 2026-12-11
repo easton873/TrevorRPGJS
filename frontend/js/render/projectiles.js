@@ -155,6 +155,12 @@ export function drawProjectile(proj){
             case "freeze":
                 drawMagicbolt(proj, ICE_BLUE);
                 break;
+            case "healthboost":
+                drawMagicbolt(proj, LIME_COLOR);
+                break;
+            case "manaboost":
+                drawMagicbolt(proj, BLUE_COLOR);
+                break;
             case "regen":
                 drawMagicbolt(proj, PINK_COLOR);
                 break;

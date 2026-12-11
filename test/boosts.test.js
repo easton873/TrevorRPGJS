@@ -73,6 +73,54 @@ describe('boost spells', () => {
     });
 });
 
+describe('boost bolts (healthboost, manaboost)', () => {
+    let state, id, player, friend;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        state = battle();
+        state.enemies.length = 0;
+        ({ id, player } = w.addPlayer(state, { keepStats: true, moves: ['healthboost', 'manaboost'] }));
+        friend = w.addPlayer(state, { keepStats: true, x: 6, y: 3 }).player;
+        player.mana = player.totalMana = 100;
+        friend.hp = 4; friend.totalHp = 10; friend.mana = 4; friend.totalMana = 10;
+        friend.manaRecharge = 0; // so only the boost changes mana
+    });
+    const shoot = (name) => { player.currentMove = name; player.counter = 99; w.shootProjectile(state, id); w.tick(8, player); };
+
+    it('cost 2 mana, boost 5 for 100 ticks and are in the effect class', () => {
+        for (const name of ['healthboost', 'manaboost']) {
+            const m = w.createAll()[name];
+            assert.deepStrictEqual([m.cost, m.magnitude, m.duration, m.type], [2, 5, 100, 'projectile'], name);
+            assert.deepStrictEqual(m.classes, [2], name);
+            assert.strictEqual(m.upgrades.find((u) => u.attribute === 'magnitude').amount, 5, name);
+        }
+    });
+
+    it('healthboost hits the ally it is shot at, not the caster, and unwinds', () => {
+        const maxHp = player.totalHp;
+        shoot('healthboost');
+        assert.deepStrictEqual([friend.hp, friend.totalHp], [9, 15]);
+        assert.strictEqual(player.totalHp, maxHp);
+        w.tick(120, player);
+        assert.strictEqual(friend.totalHp, 10);
+    });
+
+    it('manaboost raises max mana and mana, and one shot is one boost', () => {
+        shoot('manaboost');
+        assert.deepStrictEqual([friend.mana, friend.totalMana], [9, 15]);
+        assert.strictEqual(state.projectiles.length, 0, 'the bolt is used up');
+    });
+
+    it('the effect class starts with both', () => {
+        const probe = w.rooms[w.SAFE_ROOM];
+        w.createPlayer(probe, 'effectTester', 'red', 'Eff', 2);
+        const made = probe.players.effectTester;
+        assert.ok(made.moves.healthboost && made.moves.manaboost);
+        assert.ok(made.hotbar.includes('healthboost') && made.hotbar.includes('manaboost'));
+        assert.ok(made.moves.magicbolt && made.moves.slow, 'and keeps what it had');
+    });
+});
+
 describe('effects on the HUD', () => {
     it('lists each kind of effect once, however many hits of it there are', () => {
         const { giveEffect, createSlowEffect, createFreezeEffect } = require('../server/effects.js');
