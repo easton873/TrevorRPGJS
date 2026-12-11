@@ -25,11 +25,11 @@
 }
 
 .is-mobile .game-layout { padding: 2.5vh 8px; }
-/* Sit the map just right of the d-pad (three buttons wide), leaving the right side
-   free for the HUD and the cast / switch buttons */
+/* Sit the map right up against the HUD (which is on the right), so the HUD never covers the map.
+   On a small phone that leaves the map reaching under the d-pad, which is the lesser evil. */
 .is-mobile .canvas-wrap {
-  justify-content: flex-start;
-  padding-left: calc(var(--dpad-left) + var(--btn) * 3 + 8px);
+  justify-content: flex-end;
+  padding-right: calc(min(24vw, 240px) + 16px);
 }
 
 .is-mobile .hud {
@@ -73,7 +73,10 @@
 
 .spell-badge { display: none; }
 .is-mobile .spell-badge {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   position: fixed;
   /* just above the cast / switch row and as wide as it, so it never reaches the map or the HUD */
   right: 4vw;
@@ -90,7 +93,25 @@
   border-radius: 10px;
   pointer-events: none;
 }
-.spell-badge:empty { display: none !important; }
+.is-mobile .spell-badge[hidden] { display: none; }
+
+/* Unspent skill points of the current spell: a number in a little circle, only when there are some */
+.spell-badge__points {
+  flex: none;
+  min-width: 1.5em;
+  height: 1.5em;
+  padding: 0 .25em;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+  line-height: 1;
+  color: #1a1108;
+  background: var(--gold-bright);
+  border-radius: 999px;
+}
+.spell-badge__points[hidden] { display: none; }
 
 .is-mobile .touch-controls {
   display: block;
