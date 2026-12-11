@@ -3,21 +3,25 @@
 // slot to select it, then click another slot to swap them, or a spell to put it there.
 
 import { socket } from '../net/socket.js';
+import { fetchStatic } from '../net/static-data.js';
 import { byId, el } from './dom.js';
 import {
     clearSlot, equippedCount, firstEmptySlot, keyLabel, normalize, placeSpell, swapSlots
 } from './hotbar.js';
+import { ALL, classFilterOptions, matchesClassFilter } from './class-filter.js';
 import { showToast } from './toast.js';
 
 const slotList = byId('inventorySlots');
 const spellList = byId('inventorySpells');
 const hint = byId('inventoryHint');
+const classFilter = byId('inventoryClassFilter');
 
 let player = null;        // newest copy of our player from the server
 let pending = null;       // the hotbar we just asked for, until the server confirms it
 let selectedSlot = null;
 let renderedKey = '';
 let active = false;
+let classesByName = {}; // spell name -> its class tags, from the teacher's catalog (frames don't carry them)
 
 const sameHotbar = (a, b) => a.length === b.length && a.every((name, i) => name === b[i]);
 const currentHotbar = () => pending || normalize(player.hotbar);
@@ -90,7 +94,7 @@ function render() {
         ]),
     ])));
 
-    spellList.replaceChildren(...names.map((name) => {
+    spellList.replaceChildren(...names.filter((name) => matchesClassFilter({ classes: classesByName[name] }, classFilter.value)).map((name) => {
         const slot = hotbar.indexOf(name);
         const move = player.moves[name];
         return el('li', { class: 'shop-row' }, [
@@ -112,7 +116,7 @@ function render() {
         : full
             ? "All 10 hot keys are in use. Select a slot, then pick the spell that should go there."
             : equippedCount(hotbar) + " of 10 hot keys in use. Select a slot to rearrange.";
-    renderedKey = JSON.stringify([names, hotbar, selectedSlot]);
+    renderedKey = JSON.stringify([names, hotbar, selectedSlot, classFilter.value]);
 }
 
 /** Called with every new frame: keeps the open view in step with the server. */
@@ -120,7 +124,7 @@ export function refreshInventory(latest) {
     player = latest;
     if (!active) return;
     if (pending && sameHotbar(pending, normalize(player.hotbar))) pending = null;
-    const key = JSON.stringify([Object.keys(player.moves), currentHotbar(), selectedSlot]);
+    const key = JSON.stringify([Object.keys(player.moves), currentHotbar(), selectedSlot, classFilter.value]);
     if (key !== renderedKey) render();
 }
 
@@ -130,7 +134,14 @@ export function startRearranging() {
     active = true;
     pending = null;
     selectedSlot = null;
+    classFilter.value = ALL;
     render();
+    // the class of each spell, so the list can be filtered (until it arrives, spells count as misc)
+    fetchStatic('teacherMoves').then((moves) => {
+        classesByName = {};
+        for (const key in moves) classesByName[moves[key].name] = moves[key].classes || [];
+        if (active) render();
+    }).catch(() => {});
     return true;
 }
 
@@ -142,4 +153,7 @@ export function stopRearranging() {
 
 export function initInventory() {
     byId('inventoryClearBtn').addEventListener('click', onClear);
+    classFilter.replaceChildren(...classFilterOptions().map(([value, text]) => el('option', { value, text })));
+    classFilter.value = ALL;
+    classFilter.addEventListener('change', () => { if (active) render(); });
 }

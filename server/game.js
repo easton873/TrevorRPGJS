@@ -97,8 +97,11 @@ function gameLoop(states) {
     });
 }
 
-// Unconditionally reset a room's enemies, allies and obstacles.
+// Unconditionally reset a room's enemies, allies and obstacles. Anything still flying or lingering
+// (auras, rings, shots) goes too: an empty room doesn't run, so it would otherwise wait there for
+// the next visitor.
 function resetState(state){
+    state.projectiles.length = 0;
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();

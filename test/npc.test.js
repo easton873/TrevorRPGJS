@@ -170,6 +170,21 @@ describe('NPC transactions (server-checked)', () => {
             assert.strictEqual(upgrade.tier, 1);
         });
 
+        it('keeps small upgrade steps: damage aura +0.05 each time, fire aura +0.01', () => {
+            at('upgrader');
+            const aura = JSON.parse(JSON.stringify(w.createAll().damageaura));
+            const fire = JSON.parse(JSON.stringify(w.createAll().fireaura));
+            p.moves.damageaura = aura;
+            p.moves.fireaura = fire;
+            aura.skillPoints = fire.skillPoints = 3;
+            const damageAt = (m) => m.upgrades.findIndex((u) => u.attribute === 'damage');
+            const seen = [];
+            for (let i = 0; i < 3; i++) { ask('upgradeMove', 'damageaura', damageAt(aura)); seen.push(aura.damage); }
+            assert.deepStrictEqual(seen, [.1, .15, .2]);
+            for (let i = 0; i < 3; i++) ask('upgradeMove', 'fireaura', damageAt(fire));
+            assert.strictEqual(fire.damage, .04);
+        });
+
         it('refuses with no skill points, away from an upgrader, or for bad targets', () => {
             at('upgrader');
             const m = move();

@@ -1,4 +1,5 @@
 import { PLAYER_CLASSES } from '../../config.js';
+import { ALL, classFilterOptions, matchesClassFilter } from '../class-filter.js';
 import { fetchStatic } from '../../net/static-data.js';
 import { byId, el } from '../dom.js';
 import { startRearranging, stopRearranging } from '../inventory.js';
@@ -11,8 +12,6 @@ const views = { menu: byId('teacherMenu'), shop: byId('teacherShop'), rearrange:
 const backBtn = byId('teacherBackBtn');
 
 const classFilter = byId('teacherClassFilter');
-const ALL = 'all';
-const MISC = 'misc';
 
 let rows = []; // { move, button, item, cost }
 
@@ -32,10 +31,7 @@ function classLabels(move) {
 }
 
 function matchesFilter(move) {
-    const choice = classFilter.value;
-    if (choice === ALL) return true;
-    const tags = move.classes || [];
-    return choice === MISC ? tags.length === 0 : tags.includes(parseInt(choice));
+    return matchesClassFilter(move, classFilter.value);
 }
 
 function applyFilter() {
@@ -43,8 +39,7 @@ function applyFilter() {
 }
 
 function fillFilter() {
-    const options = [[ALL, "All spells"], ...PLAYER_CLASSES.map((c) => [String(c.id), c.label]), [MISC, "Misc"]];
-    classFilter.replaceChildren(...options.map(([value, text]) => el('option', { value, text })));
+    classFilter.replaceChildren(...classFilterOptions().map(([value, text]) => el('option', { value, text })));
     classFilter.value = ALL;
 }
 

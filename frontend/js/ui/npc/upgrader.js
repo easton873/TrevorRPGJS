@@ -1,5 +1,6 @@
 import { DOWN, UP } from '../../config.js';
 import { byId, el } from '../dom.js';
+import { upgradableMoves } from './upgrade-order.js';
 import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const upgradeList = byId('upgradeDiv');
@@ -75,11 +76,11 @@ export function initUpgrader() {
     byId('upgraderDoneBtn').addEventListener('click', close);
 }
 
-// Draws every spell's card from the newest copy of the player.
+// Draws a card for each equipped spell (ones with skill points first) from the newest copy of the player.
 function render() {
     const player = getPlayer();
     goldView.textContent = player.gold;
-    upgradeList.replaceChildren(...Object.values(player.moves).map(createMoveCard));
+    upgradeList.replaceChildren(...upgradableMoves(player).map(createMoveCard));
 }
 
 export function openUpgrader() {

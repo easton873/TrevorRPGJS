@@ -111,7 +111,8 @@ function upgradeMove(player, name, index) {
     if (!upgrade || RESERVED_KEYS.has(upgrade.attribute) || !canUpgrade(move, upgrade)) return false;
     const { amount } = limits(upgrade);
     move[upgrade.attribute] += upgrade.direction == UP ? amount : -amount;
-    move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 10) / 10;
+    // rounded only to clear float noise (0.15000000000000002); small steps like 0.05 and 0.01 must survive
+    move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 1000) / 1000;
     move.skillPoints -= 1;
     upgrade.tier += 1;
     return true;
