@@ -72,3 +72,23 @@ describe('boost spells', () => {
         assert.strictEqual(friend.manaRecharge, base);
     });
 });
+
+describe('effects on the HUD', () => {
+    it('lists each kind of effect once, however many hits of it there are', () => {
+        const { giveEffect, createSlowEffect, createFreezeEffect } = require('../server/effects.js');
+        w.rooms.forEach(w.resetRoom);
+        const state = battle();
+        const { id, player } = w.addPlayer(state);
+        giveEffect(player, createSlowEffect(player, 50, 2));
+        giveEffect(player, createSlowEffect(player, 50, 2));
+        giveEffect(player, createFreezeEffect(player, 50));
+        const painted = w.paintedRoom(w.BATTLE_ROOM).players[id];
+        assert.deepStrictEqual(painted.effects, ['slow', 'freeze']);
+    });
+
+    it('formats labels, once each', async () => {
+        const { effectLabels } = await import('../frontend/js/ui/effects.js');
+        assert.deepStrictEqual(effectLabels(['slow', 'speedboost', 'slow', 'boost mana regen']), ['Slow', 'Speed boost', 'Boost mana regen']);
+        assert.deepStrictEqual(effectLabels(undefined), []);
+    });
+});

@@ -113,6 +113,17 @@ function seesDead(player){
     });
 }
 
+// The names of the effects on someone, each once however many hits of it are active (the HUD list).
+function effectNames(guy){
+    const names = [];
+    for (var key in guy.effects){
+        if (!names.includes(guy.effects[key].name)){
+            names.push(guy.effects[key].name);
+        }
+    }
+    return names;
+}
+
 function makePaintablePlayers(players){
     let paintablePlayers = {};
     for (var key in players){
@@ -141,6 +152,7 @@ function makePaintablePlayers(players){
             id: currPlayer.id,
             savings: currPlayer.savings,
             seesDead: seesDead(currPlayer),
+            effects: effectNames(currPlayer),
             image: currPlayer.image,
         };
         paintablePlayers[key] = player;

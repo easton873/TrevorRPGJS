@@ -77,6 +77,30 @@
 }
 .canvas-frame canvas { display: block; }
 
+/* Effects on you, listed over the top left of the map */
+.effects {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.effects__item {
+  padding: 2px 8px;
+  font-size: .75rem;
+  line-height: 1.4;
+  color: var(--text);
+  background: rgba(0, 0, 0, .65);
+  border: 1px solid var(--border-gold);
+  border-radius: var(--radius);
+}
+
 /* HUD */
 .hud {
   flex: 0 0 clamp(240px, 24vw, 320px);

@@ -1,5 +1,6 @@
 import { byId, el, setMeter } from './dom.js';
 import { keyLabel } from './hotbar.js';
+import { effectLabels } from './effects.js';
 
 const playerInfo = byId('playerInfo');
 const levelBar = byId('levelBar');
@@ -11,6 +12,7 @@ const prompt = byId('currentText');
 const currentSpell = byId('currentSpell');
 const currentSpellName = byId('currentSpellName');
 const currentSpellPoints = byId('currentSpellPoints');
+const effectList = byId('effectList');
 
 // ---- Context prompt ("Press 'h' to talk to the trainer") ----
 
@@ -32,6 +34,20 @@ export function drawPlayerDisplay(player) {
     const mana = Math.floor(player.mana * 10) / 10;
     setMeter(manaBar, player.mana, player.totalMana, mana + " / " + player.totalMana);
     goldNum.textContent = player.gold;
+}
+
+// ---- Active effects ----
+// One line per kind of effect, however many hits of it are active. Only redrawn when the list changes.
+
+let shownEffects = "";
+
+export function renderEffects(player) {
+    const labels = effectLabels(player.effects);
+    const key = labels.join("|");
+    if (key === shownEffects) return;
+    shownEffects = key;
+    effectList.replaceChildren(...labels.map((label) => el('li', { class: 'effects__item', text: label })));
+    effectList.hidden = labels.length === 0;
 }
 
 // ---- Move list ----

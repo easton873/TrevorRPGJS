@@ -15,7 +15,7 @@ import {
 } from '../state.js';
 import { switchToRespawnScreen } from '../ui/death.js';
 import { byId } from '../ui/dom.js';
-import { drawPlayerDisplay, renderMoves } from '../ui/hud.js';
+import { drawPlayerDisplay, renderEffects, renderMoves } from '../ui/hud.js';
 import { refreshInventory } from '../ui/inventory.js';
 import { showScreen } from '../ui/screens.js';
 
@@ -98,6 +98,7 @@ function paintGame(state) {
     const currPlayer = state.players[clientId];
     drawPlayerDisplay(currPlayer);
     renderMoves(currPlayer);
+    renderEffects(currPlayer);
     refreshInventory(currPlayer);
     state.obstacles.forEach(function (obstacle) { drawObstacle(obstacle, currPlayer); });
     state.projectiles.forEach(paintProjectiles);
