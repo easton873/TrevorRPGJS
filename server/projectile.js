@@ -232,11 +232,11 @@ function createProjectile(state, player, targets, startPos){
             return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, healthBoostOnCollision);
         case "manaboost":
             return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, manaBoostOnCollision);
-        case "boost health":
+        case "boost health wave":
             return boostWave(createHealthBoostEffect);
-        case "boost mana":
+        case "boost mana wave":
             return boostWave(createManaBoostEffect);
-        case "boost mana regen":
+        case "boost mana regen wave":
             return boostWave(createManaRegenBoostEffect);
         case "fireaura":
             return auraProj(playersPosPos, EVERYONE, moveAura, checkAuraCollision, fireAuraOnCollision);

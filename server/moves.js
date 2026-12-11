@@ -417,15 +417,15 @@ function createBoostWave(name, price, magnitude, amountStep, range, duration){
 }
 
 function createBoostHealth(magnitude, range, duration){
-    return createBoostWave("boost health", 200, magnitude, 5, range, duration);
+    return createBoostWave("boost health wave", 200, magnitude, 5, range, duration);
 }
 
 function createBoostMana(magnitude, range, duration){
-    return createBoostWave("boost mana", 200, magnitude, 5, range, duration);
+    return createBoostWave("boost mana wave", 200, magnitude, 5, range, duration);
 }
 
 function createBoostManaRegen(magnitude, range, duration){
-    return createBoostWave("boost mana regen", 250, magnitude, .5, range, duration);
+    return createBoostWave("boost mana regen wave", 250, magnitude, .5, range, duration);
 }
 
 // Shot like speedboost (one ally in a straight line, not the caster): the single-target cousins of
@@ -558,9 +558,9 @@ function createAll(){
         healaura: createHealAura(-.1, 1, 100),
         healthboost: createHealthBoostBolt(5, 20, 100),
         manaboost: createManaBoostBolt(5, 20, 100),
-        "boost health": createBoostHealth(5, 3, 100),
-        "boost mana": createBoostMana(5, 3, 100),
-        "boost mana regen": createBoostManaRegen(.5, 3, 100),
+        "boost health wave": createBoostHealth(5, 3, 100),
+        "boost mana wave": createBoostMana(5, 3, 100),
+        "boost mana regen wave": createBoostManaRegen(.5, 3, 100),
         fireaura: createFireAura(.01, 3, 150),
         damageaura: createDamageAura(.05, 3, 100),
         lightning: createLightning(15, 20),

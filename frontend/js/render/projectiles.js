@@ -99,13 +99,13 @@ export function drawArea(proj){
         case "lichblast":
             color = OLIVE_COLOR;
             break;
-        case "boost health":
+        case "boost health wave":
             color = LIME_COLOR;
             break;
-        case "boost mana":
+        case "boost mana wave":
             color = BLUE_COLOR;
             break;
-        case "boost mana regen":
+        case "boost mana regen wave":
             color = ICE_BLUE;
             break;
         case "healwave":
@@ -198,9 +198,9 @@ export function paintProjectiles(proj){
         case "healwave":
         case "firewave":
         case "healaura":
-        case "boost health":
-        case "boost mana":
-        case "boost mana regen":
+        case "boost health wave":
+        case "boost mana wave":
+        case "boost mana regen wave":
         case "damageaura":
         case "fireaura":
         case "chainlightning":
