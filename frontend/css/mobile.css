@@ -5,7 +5,7 @@
 
 .is-mobile {
   --btn: clamp(40px, 15vh, 60px);
-  --dpad-right: 4vw;
+  --dpad-left: 4vw;
   --dpad-bottom: 4vh;
 }
 
@@ -25,21 +25,21 @@
 }
 
 .is-mobile .game-layout { padding: 2.5vh 8px; }
-/* Sit the map just right of the left-hand buttons, leaving the right side
-   free for the HUD and d-pad */
+/* Sit the map just right of the d-pad (three buttons wide), leaving the right side
+   free for the HUD and the cast / switch buttons */
 .is-mobile .canvas-wrap {
   justify-content: flex-start;
-  padding-left: calc(4vw + var(--btn) + 8px);
+  padding-left: calc(var(--dpad-left) + var(--btn) * 3 + 8px);
 }
 
 .is-mobile .hud {
   position: fixed;
   top: 2.5vh;
   right: 8px;
-  width: min(30vw, 240px);
+  width: min(24vw, 240px);
   padding: 10px;
   gap: 6px;
-  max-height: 52vh;
+  max-height: 62vh;
   opacity: .92;
 }
 .is-mobile .meter { height: 16px; }
@@ -75,10 +75,10 @@
 .is-mobile .spell-badge {
   display: block;
   position: fixed;
-  /* same column as the buttons below it, so it never reaches the map */
-  left: calc(4vw - 4px);
-  width: calc(var(--btn) + 8px);
-  bottom: calc(6vh + (var(--btn) + 12px) * 2 + 4px);
+  /* just above the cast / switch row and as wide as it, so it never reaches the map or the HUD */
+  right: 4vw;
+  width: calc(var(--btn) * 2 + 12px);
+  bottom: calc(6vh + var(--btn) + 8px);
   padding: 2px 4px;
   font-size: .7rem;
   line-height: 1.15;
@@ -119,13 +119,13 @@
 }
 .touch-btn:active { background: rgba(217, 164, 65, .45); }
 
-.touch-btn--up    { right: calc(var(--dpad-right) + var(--btn));     bottom: calc(var(--dpad-bottom) + var(--btn) * 2); }
-.touch-btn--left  { right: calc(var(--dpad-right) + var(--btn) * 2); bottom: calc(var(--dpad-bottom) + var(--btn)); }
-.touch-btn--right { right: var(--dpad-right);                        bottom: calc(var(--dpad-bottom) + var(--btn)); }
-.touch-btn--down  { right: calc(var(--dpad-right) + var(--btn));     bottom: var(--dpad-bottom); }
+.touch-btn--up    { left: calc(var(--dpad-left) + var(--btn));     bottom: calc(var(--dpad-bottom) + var(--btn) * 2); }
+.touch-btn--left  { left: var(--dpad-left);                        bottom: calc(var(--dpad-bottom) + var(--btn)); }
+.touch-btn--right { left: calc(var(--dpad-left) + var(--btn) * 2); bottom: calc(var(--dpad-bottom) + var(--btn)); }
+.touch-btn--down  { left: calc(var(--dpad-left) + var(--btn));     bottom: var(--dpad-bottom); }
 
-.touch-btn--shoot  { left: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
-.touch-btn--toggle { left: 4vw; bottom: calc(6vh + var(--btn) + 12px); border-color: #e0802a; color: #e0802a; }
+.touch-btn--shoot  { right: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
+.touch-btn--toggle { right: calc(4vw + var(--btn) + 12px); bottom: 6vh; border-color: #e0802a; color: #e0802a; }
 
 /* "Tap to travel / talk" button floats above or below the player */
 .interact-btn {
