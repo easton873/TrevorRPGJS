@@ -24,7 +24,7 @@ describe('push', () => {
         assert.strictEqual(m.cost, 1);
         assert.strictEqual(m.distance, 3);
         assert.deepStrictEqual(m.classes, [5]);
-        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['distance']);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['distance', 'cost']);
     });
 
     it('shoves an enemy the way the shot was flying', () => {
@@ -95,7 +95,7 @@ describe('push wave', () => {
         assert.strictEqual(m.cost, 7);
         assert.strictEqual(m.range, all['skeleton wave'].range);
         assert.deepStrictEqual(m.classes, [5]);
-        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['range']);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['range', 'cost']);
     });
 
     it('pushes enemies and obstacles away from the center, each one square at a time', () => {

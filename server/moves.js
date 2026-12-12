@@ -289,7 +289,8 @@ function createPush(range, distance){
     let move = createMove("push", PROJ_TYPE, 1, 50);
     move.range = range;
     move.distance = distance;
-    move.upgrades = [createUpgrade("distance", UP)];
+    move.upgrades = [createUpgrade("distance", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, DEFENSE_CLASS);
 }
 
@@ -298,7 +299,8 @@ function createPush(range, distance){
 function createPushWave(range){
     let move = createMove("push wave", PROJ_TYPE, 7, 600);
     move.range = range;
-    move.upgrades = [createUpgrade("range", UP)];
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return tagClasses(move, DEFENSE_CLASS);
 }
 
