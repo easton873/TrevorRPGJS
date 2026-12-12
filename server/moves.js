@@ -123,7 +123,7 @@ function tagClasses(move, ...classes){
 // Every move maker takes an optional `options` object as its last argument:
 //   prerequisite: the name of a spell a player must already own before the teacher sells them this one
 //   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
-// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, 3, upgrades, {prerequisite: "summon skeleton"})
+// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE, upgrades, {prerequisite: "summon skeleton"})
 function createMove(name, type, cost, price, options = {}){
     let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
     if (options.prerequisite){
@@ -266,9 +266,22 @@ function createRemoveObstacle(range){
     return move;
 }
 
+// How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
+const WAVE_RANGE = 3;
+
+// A ring that spreads out from the caster and destroys every obstacle it passes over (walls, lava,
+// holes, corpses). Misc spell.
+function createRemoveObstacleWave(range){
+    let move = createMove("remove obstacle wave", PROJ_TYPE, 25, 1000);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move;
+}
+
 function createSkeletonWave(){
     // the skeletons it raises are built from your summon skeleton spell, so you need that first
-    let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
+    let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE,
     [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton"});
     move.type = PROJ_TYPE;
@@ -601,6 +614,7 @@ function createAll(){
         "place wall": createPlaceWall(100),
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
+        "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),

@@ -145,3 +145,34 @@ describe('remove obstacle on walls', () => {
         assert.ok(!state.obstacles.content.includes(wall));
     });
 });
+
+describe('remove obstacle wave', () => {
+    it('is a misc spell: 1000 gold, 25 mana, the same range as skeleton wave', () => {
+        const all = w.createAll();
+        const m = all['remove obstacle wave'];
+        assert.strictEqual(m.price, 1000);
+        assert.strictEqual(m.cost, 25);
+        assert.strictEqual(m.range, all['skeleton wave'].range);
+        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'range']);
+    });
+
+    it('destroys every obstacle in reach, of every kind, and leaves the rest', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle wave'], current: 'remove obstacle wave', x: 5, y: 5 });
+        const near = [
+            createWall({ x: 6, y: 5 }, { x: 1, y: 1 }),
+            createWall({ x: 5, y: 3 }, { x: 1, y: 1 }),
+            w.createCorpse({ x: 4, y: 4 }, { x: 1, y: 1 }),
+            createWall({ x: 3, y: 5 }, { x: 1, y: 1 }),
+        ];
+        const far = createWall({ x: 12, y: 12 }, { x: 1, y: 1 });
+        near.concat(far).forEach((o) => w.addObstacle(state, o));
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(8, player);
+        near.forEach((o) => assert.ok(!state.obstacles.content.includes(o), 'destroyed'));
+        assert.ok(state.obstacles.content.includes(far), 'out of range, so it stays');
+    });
+});
