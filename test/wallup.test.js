@@ -68,7 +68,7 @@ describe('remove wall', () => {
     it('is a misc spell: 200 gold, 10 mana, range 15', () => {
         const m = w.createAll()['remove wall'];
         assert.strictEqual(m.price, 200);
-        assert.strictEqual(m.cost, 10);
+        assert.strictEqual(m.cost, 3);
         assert.strictEqual(m.range, 15);
         assert.deepStrictEqual(m.classes, []);
     });
@@ -91,5 +91,30 @@ describe('remove wall', () => {
         assert.ok(state.obstacles.content.includes(second), 'the far wall stays');
         assert.ok(!lookUpObstacle({ x: 6, y: 4 }, state.obstacles), 'and the square is walkable again');
         assert.strictEqual(player.moves['remove wall'].xp, 1);
+    });
+});
+
+describe('remove obstacle', () => {
+    it('is a misc spell: 800 gold, 15 mana, range 15', () => {
+        const m = w.createAll()['remove obstacle'];
+        assert.strictEqual(m.price, 800);
+        assert.strictEqual(m.cost, 15);
+        assert.strictEqual(m.range, 15);
+        assert.deepStrictEqual(m.classes, []);
+    });
+
+    it('destroys the first obstacle of any kind, corpses included', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const corpse = w.createCorpse({ x: 4, y: 4 }, { x: 1, y: 1 });
+        const wall = createWall({ x: 8, y: 4 }, { x: 1, y: 1 });
+        w.addObstacle(state, corpse);
+        w.addObstacle(state, wall);
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(12, player);
+        assert.ok(!state.obstacles.content.includes(corpse), 'the corpse is destroyed');
+        assert.ok(state.obstacles.content.includes(wall), 'the wall behind it stays');
     });
 });

@@ -250,7 +250,16 @@ function createPlaceWall(duration){
 // and corpses are left alone.
 // Misc spell. It levels up each time it destroys something.
 function createRemoveWall(range){
-    let move = createMove("remove wall", PROJ_TYPE, 10, 200);
+    let move = createMove("remove wall", PROJ_TYPE, 3, 200);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move;
+}
+
+// Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
+function createRemoveObstacle(range){
+    let move = createMove("remove obstacle", PROJ_TYPE, 15, 800);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
@@ -591,6 +600,7 @@ function createAll(){
         "wall up": createWallUp(100),
         "place wall": createPlaceWall(100),
         "remove wall": createRemoveWall(15),
+        "remove obstacle": createRemoveObstacle(15),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),

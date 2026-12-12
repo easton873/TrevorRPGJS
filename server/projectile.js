@@ -151,6 +151,16 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // Starts on the square in front of the caster and sees obstacles of every kind, so it flies through
+    // walls to reach the one it destroys. `checkCollision` picks which obstacles count as a hit.
+    function obstacleRemover(checkCollision){
+        let remover = baseProj(shooter, inFront(player.pos, player.pos.direction), returnObstacles, move.name, moveStraight, checkCollision, removeObstacleOnCollision);
+        remover.range = move.range;
+        remover.numUses = 1;
+        remover.passesThroughWalls = true;
+        return remover;
+    }
+
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
@@ -169,15 +179,10 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
-        case "remove wall": {
-            // starts on the square in front of the caster and sees walls too, so it flies through them
-            // to reach the one it destroys
-            let remover = baseProj(shooter, inFront(player.pos, player.pos.direction), returnObstacles, move.name, moveStraight, checkWallCollision, removeWallOnCollision);
-            remover.range = move.range;
-            remover.numUses = 1;
-            remover.passesThroughWalls = true;
-            return remover;
-        }
+        case "remove wall":
+            return obstacleRemover(checkWallCollision);
+        case "remove obstacle":
+            return obstacleRemover(checkAnyObstacleCollision);
         case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
@@ -394,17 +399,22 @@ function checkCorpseCollision(proj, obstacle, state){
     return null;
 }
 
-// An impassable obstacle (a wall) covering the square the proj is on. Lava, holes and corpses are ignored.
-function checkWallCollision(proj, obstacle, state){
-    if (proj.numUses > 0 && obstacle.unpassable &&
-        proj.pos.x >= obstacle.pos.x && proj.pos.x < obstacle.pos.x + obstacle.dimensions.x &&
-        proj.pos.y >= obstacle.pos.y && proj.pos.y < obstacle.pos.y + obstacle.dimensions.y){
-        return obstacle;
-    }
-    return null;
+function obstacleCoversProj(proj, obstacle){
+    return proj.pos.x >= obstacle.pos.x && proj.pos.x < obstacle.pos.x + obstacle.dimensions.x &&
+        proj.pos.y >= obstacle.pos.y && proj.pos.y < obstacle.pos.y + obstacle.dimensions.y;
 }
 
-function removeWallOnCollision(proj, obstacle, state){
+// An impassable obstacle (a wall) covering the square the proj is on. Lava, holes and corpses are ignored.
+function checkWallCollision(proj, obstacle, state){
+    return proj.numUses > 0 && obstacle.unpassable && obstacleCoversProj(proj, obstacle) ? obstacle : null;
+}
+
+// Any obstacle (wall, lava, hole, corpse) covering the square the proj is on.
+function checkAnyObstacleCollision(proj, obstacle, state){
+    return proj.numUses > 0 && obstacleCoversProj(proj, obstacle) ? obstacle : null;
+}
+
+function removeObstacleOnCollision(proj, obstacle, state){
     baseOnCollision(proj, obstacle, state);
     removeObstacle(state, obstacle);
 }
