@@ -41,7 +41,7 @@ function inBounds(state, x, y){
 
 /** Moves an enemy up to `steps` squares by (dx, dy); returns how far it really went. */
 function pushEnemy(state, enemy, dx, dy, steps){
-    if (!enemy.pos || enemy.area) return 0; // nothing to move, or too big to shove
+    if (!enemy.pos || enemy.area || enemy.segments) return 0; // nothing to move, or too big to shove
     const others = everyoneInRoom(state).filter((guy) => guy !== enemy && guy.pos);
     let moved = 0;
     while (moved < steps){

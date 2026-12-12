@@ -115,3 +115,47 @@ describe('push wave', () => {
         assert.strictEqual(right.pos.y, 8);
     });
 });
+
+describe('push against a segmented boss', () => {
+    const bossRoom = () => w.rooms[w.BOSS_ROOM];
+
+    function setup(spell) {
+        w.rooms.forEach(w.resetRoom);
+        state = bossRoom();
+        const boss = state.enemies.find((e) => e.segments);
+        const segment = boss.segments[0];
+        const row = segment.pos.y + segment.offset.y;
+        const { id, player } = w.addPlayer(state, { moves: [spell], current: spell, x: Math.max(0, segment.pos.x - 8), y: row, direction: w.RIGHT, keepStats: true });
+        player.mana = player.totalMana = 100;
+        return { id, player, boss, row };
+    }
+
+    it('hitting the boss with push does not crash (the boss walks on its own, so it is not shoved)', () => {
+        const { id, player, boss } = setup('push');
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        assert.doesNotThrow(() => w.tick(40, player));
+        assert.ok(player.moves.push.xp >= 1, 'the shot really did hit the boss');
+        boss.segments.forEach((segment) => assert.ok(!state.obstacles.content.includes(segment), 'a body part never becomes an obstacle'));
+    });
+
+    it('a push wave next to the boss does not crash either', () => {
+        const { id, player } = setup('push wave');
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        assert.doesNotThrow(() => w.tick(10, player));
+    });
+});
+
+describe('push wave drawing', () => {
+    it('is painted as a ring (an area), so the client can draw it', () => {
+        w.rooms.forEach(w.resetRoom);
+        state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = caster('push wave', { x: 8, y: 8 });
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(3, player);
+        const painted = w.paintedRoom(w.BATTLE_ROOM).projectiles.find((p) => p.type === 'push wave');
+        assert.ok(painted && painted.area.length > 1);
+    });
+});

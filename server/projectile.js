@@ -458,22 +458,26 @@ function enemiesAndObstacles(state, proj){
     return returnTargets(state, proj.targetTeam).concat(state.obstacles.content);
 }
 
-function isObstacle(guy){
-    return guy.dimensions !== undefined;
+// Obstacles are told apart from enemies by being in the room's obstacle list (a segmented boss's body
+// parts have `dimensions` too, so that can't be used).
+function isObstacle(state, guy){
+    return state.obstacles.content.includes(guy);
 }
 
 // What a push shot is standing on: an enemy on its square, or any obstacle covering its square.
 function checkPushCollision(proj, guy, state){
     if (proj.numUses <= 0) return null;
-    return isObstacle(guy) ? checkAnyObstacleCollision(proj, guy, state) : guy.collisionFunc(guy, proj.pos);
+    return isObstacle(state, guy) ? checkAnyObstacleCollision(proj, guy, state) : guy.collisionFunc(guy, proj.pos);
 }
 
+// What a hit does to `guy`: obstacles slide. An enemy is shoved only if it really is one of the room's
+// enemies; a segmented boss (or one of its body parts, which is what a hit on it reports) stays put.
 function shove(state, guy, step, distance){
     if (!step) return;
-    if (isObstacle(guy)){
+    if (isObstacle(state, guy)){
         pushObstacle(state, guy, step.dx, step.dy, distance);
     }
-    else {
+    else if (state.enemies.includes(guy)){
         pushEnemy(state, guy, step.dx, step.dy, distance);
     }
 }
@@ -485,19 +489,19 @@ function pushOnCollision(proj, guy, state){
 }
 
 // The square of the wave's ring that is on this enemy or obstacle (not the wave's own center).
-function ringCellOn(proj, guy){
+function ringCellOn(proj, guy, state){
     return proj.area.find((cell) => !posEqual(cell, proj.pos) &&
-        (isObstacle(guy) ? obstacleCoversProj({pos: cell}, guy) : guy.collisionFunc(guy, cell)));
+        (isObstacle(state, guy) ? obstacleCoversProj({pos: cell}, guy) : guy.collisionFunc(guy, cell)));
 }
 
 function checkPushAreaCollision(proj, guy, state){
-    return ringCellOn(proj, guy) ? guy : null;
+    return ringCellOn(proj, guy, state) ? guy : null;
 }
 
 // One square straight away from the wave's center, each time the ring touches it. The ring grows a
 // square a tick too, so a thing it has pushed is caught up with and pushed again, carried along.
 function pushAreaOnCollision(proj, guy, state){
-    const cell = ringCellOn(proj, guy);
+    const cell = ringCellOn(proj, guy, state);
     if (cell){
         shove(state, guy, awayFrom(proj.pos, cell), 1);
     }
