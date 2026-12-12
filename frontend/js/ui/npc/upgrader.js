@@ -76,14 +76,19 @@ export function initUpgrader() {
     byId('upgraderDoneBtn').addEventListener('click', close);
 }
 
-// Draws a card for each equipped spell (ones with skill points first) from the newest copy of the player.
+// Spell order, fixed when the screen opens so cards don't jump around as skill points are spent.
+let order = [];
+
+// Draws a card for each spell in the fixed order from the newest copy of the player.
 function render() {
     const player = getPlayer();
     goldView.textContent = player.gold;
-    upgradeList.replaceChildren(...upgradableMoves(player).map(createMoveCard));
+    const cards = order.filter((name) => player.moves[name]).map((name) => createMoveCard(player.moves[name]));
+    upgradeList.replaceChildren(...cards);
 }
 
 export function openUpgrader() {
+    order = upgradableMoves(getPlayer()).map((move) => move.name);
     openNpcScreen('upgrader', render);
     render();
 }
