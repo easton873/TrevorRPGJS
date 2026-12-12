@@ -20,6 +20,7 @@ export const PLAYER_CLASSES = [
     { id: 2, label: "Effect" },
     { id: 3, label: "Summon" },
     { id: 4, label: "Necromancer" },
+    { id: 5, label: "Defense" },
 ];
 
 // Spells that borrow another spell's projectile sprite: spell name -> sprite name

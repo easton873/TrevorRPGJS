@@ -2,7 +2,7 @@
 // guest's browser (or a socket.io client) may send anything at all, so the
 // engine only ever uses what comes out of these functions.
 
-const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, HOTBAR_SIZE } = require('./constants.js');
+const { CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS, HOTBAR_SIZE } = require('./constants.js');
 
 module.exports = {
     createRateLimiter,
@@ -13,7 +13,7 @@ module.exports = {
 };
 
 const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
-const PLAYER_CLASSES = [CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS];
+const PLAYER_CLASSES = [CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS];
 const MAX_NAME_LENGTH = 20;
 // C0/C1 controls, zero-width and bidi-override characters, line/paragraph separators, BOM.
 const INVISIBLE_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g;

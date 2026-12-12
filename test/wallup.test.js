@@ -13,12 +13,12 @@ describe('wall up', () => {
         state = w.rooms[w.BATTLE_ROOM];
     });
 
-    it('is a misc spell: 150 gold, 3 mana, 100 ticks, upgradable duration and cost', () => {
+    it('is a defense spell: 150 gold, 3 mana, 100 ticks, upgradable duration and cost', () => {
         const m = w.createAll()['wall up'];
         assert.strictEqual(m.price, 150);
         assert.strictEqual(m.cost, 3);
         assert.strictEqual(m.duration, 100);
-        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.classes, [5]);
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
     });
 
@@ -40,12 +40,12 @@ describe('wall up', () => {
 });
 
 describe('place wall', () => {
-    it('is a misc spell: 100 gold, 2 mana, 100 ticks', () => {
+    it('is a defense spell: 100 gold, 2 mana, 100 ticks', () => {
         const m = w.createAll()['place wall'];
         assert.strictEqual(m.price, 100);
         assert.strictEqual(m.cost, 2);
         assert.strictEqual(m.duration, 100);
-        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.classes, [5]);
     });
 
     it('puts one wall where the caster faces, which crumbles, and refuses an occupied square', () => {
@@ -65,12 +65,12 @@ describe('place wall', () => {
 });
 
 describe('remove wall', () => {
-    it('is a misc spell: 200 gold, 10 mana, range 15', () => {
+    it('is a defense spell: 200 gold, 10 mana, range 15', () => {
         const m = w.createAll()['remove wall'];
         assert.strictEqual(m.price, 200);
         assert.strictEqual(m.cost, 3);
         assert.strictEqual(m.range, 15);
-        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.classes, [5]);
     });
 
     it('destroys only the first wall in its path, ignoring corpses', () => {
@@ -95,12 +95,12 @@ describe('remove wall', () => {
 });
 
 describe('remove obstacle', () => {
-    it('is a misc spell: 800 gold, 15 mana, range 15', () => {
+    it('is a defense spell: 800 gold, 15 mana, range 15', () => {
         const m = w.createAll()['remove obstacle'];
         assert.strictEqual(m.price, 800);
         assert.strictEqual(m.cost, 15);
         assert.strictEqual(m.range, 15);
-        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.classes, [5]);
     });
 
     it('destroys the first obstacle of any kind, corpses included', () => {
@@ -147,13 +147,13 @@ describe('remove obstacle on walls', () => {
 });
 
 describe('remove obstacle wave', () => {
-    it('is a misc spell: 1000 gold, 25 mana, the same range as skeleton wave', () => {
+    it('is a defense spell: 1000 gold, 25 mana, the same range as skeleton wave', () => {
         const all = w.createAll();
         const m = all['remove obstacle wave'];
         assert.strictEqual(m.price, 1000);
         assert.strictEqual(m.cost, 25);
         assert.strictEqual(m.range, all['skeleton wave'].range);
-        assert.deepStrictEqual(m.classes, []);
+        assert.deepStrictEqual(m.classes, [5]);
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'range']);
     });
 
@@ -188,5 +188,23 @@ describe('remove obstacle wave start', () => {
         w.shootProjectile(state, id);
         w.tick(1, player);
         assert.ok(!state.obstacles.content.includes(under), 'the obstacle under the caster goes on the first tick');
+    });
+});
+
+describe('defense class', () => {
+    it('starts with magic bolt, place wall and remove wall, and can be chosen', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { player } = w.addPlayer(state, { playerClass: 5, keepStats: true });
+        assert.deepStrictEqual(Object.keys(player.moves), ['magicbolt', 'place wall', 'remove wall']);
+        assert.deepStrictEqual(player.hotbar.slice(0, 3), ['magicbolt', 'place wall', 'remove wall']);
+        assert.strictEqual(player.playerClass, 5);
+    });
+
+    it('tags all five wall spells as defense and sells them to defense players at half price', () => {
+        const all = w.createAll();
+        const names = ['wall up', 'place wall', 'remove wall', 'remove obstacle', 'remove obstacle wave'];
+        names.forEach((name) => assert.deepStrictEqual(all[name].classes, [5], name));
+        assert.strictEqual(require('../server/moves.js').spellPrice(all['wall up'], 5), 75);
     });
 });

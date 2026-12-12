@@ -17,13 +17,15 @@ module.exports = {
     createFireball,
     createSummonSkeleton,
     createShadowball,
+    createPlaceWall,
+    createRemoveWall,
     spellPrice,
 }
 
 // imports for the future
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST, 
     CHAOS_BOLT_COST, SHOCK_WAVE_COST, SEEKER_COST, LIGHTNING_COST, ARMAGEDDON_COST,
-    CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS} = require('./constants.js');
+    CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
 const { createWallRing, placeTemporaryWall } = require('./obstacles.js');
@@ -228,33 +230,33 @@ function createSummonGhost(){
 }
 
 // Raises a ring of walls around the caster (a 3x3 clear space inside) that crumbles after `duration`
-// ticks. Misc spell: no class gets a discount. It levels up every time it is cast.
+// ticks. A defense spell. It levels up every time it is cast.
 function createWallUp(duration){
     let move = createMove("wall up", WALL_TYPE, 3, 150);
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return move;
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
-// One wall on the square the caster is facing, gone after `duration` ticks. Misc spell.
+// One wall on the square the caster is facing, gone after `duration` ticks. Defense spell.
 function createPlaceWall(duration){
     let move = createMove("place wall", PLACE_WALL_TYPE, 2, 100);
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return move;
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
 // Flies up to `range` squares and destroys the first wall (impassable obstacle) it meets; lava, holes
 // and corpses are left alone.
-// Misc spell. It levels up each time it destroys something.
+// Defense spell. It levels up each time it destroys something.
 function createRemoveWall(range){
     let move = createMove("remove wall", PROJ_TYPE, 3, 200);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return move;
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
 // Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
@@ -263,20 +265,20 @@ function createRemoveObstacle(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return move;
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
 // How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
 const WAVE_RANGE = 3;
 
 // A ring that spreads out from the caster and destroys every obstacle it passes over (walls, lava,
-// holes, corpses). Misc spell.
+// holes, corpses). Defense spell.
 function createRemoveObstacleWave(range){
     let move = createMove("remove obstacle wave", PROJ_TYPE, 25, 1000);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return move;
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
 function createSkeletonWave(){

@@ -1,7 +1,7 @@
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, GOOD} = require('./constants.js');
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, DEFENSE_CLASS, GOOD} = require('./constants.js');
 const { getDirStr } = require("./utils");
 const { getSpeed } = require("./chain");
-const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball} = require('./moves.js');
+const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
 const { doPlayerAnmiation, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
@@ -63,6 +63,11 @@ function createNecroPlayer(state, id, color, name){
     return player;
 }
 
+function createDefensePlayer(state, id, color, name){
+    return newPlayer(state, id, color, name, 12, 10, .1, {magicbolt: createMagicBolt(1, 20), "place wall": createPlaceWall(100),
+        "remove wall": createRemoveWall(15)});
+}
+
 function createPlayer(state, id, color, name, playerClass){
     let newPlayer;
     switch(playerClass){
@@ -80,6 +85,9 @@ function createPlayer(state, id, color, name, playerClass){
             break;
         case NECRO_CLASS:
             newPlayer = createNecroPlayer(state, id, color, name);
+            break;
+        case DEFENSE_CLASS:
+            newPlayer = createDefensePlayer(state, id, color, name);
             break;
     }
     newPlayer.playerClass = playerClass;

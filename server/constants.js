@@ -29,6 +29,7 @@ const HEAL_CLASS = 1;
 const EFFECT_CLASS = 2;
 const SUMMON_CLASS = 3;
 const NECRO_CLASS = 4;
+const DEFENSE_CLASS = 5;
 
 module.exports = {
     FRAME_RATE,
@@ -56,5 +57,6 @@ module.exports = {
     EFFECT_CLASS,
     SUMMON_CLASS,
     NECRO_CLASS,
+    DEFENSE_CLASS,
 }
 
