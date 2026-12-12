@@ -199,6 +199,8 @@ describe('defense class', () => {
         assert.deepStrictEqual(Object.keys(player.moves), ['magicbolt', 'place wall', 'remove wall']);
         assert.deepStrictEqual(player.hotbar.slice(0, 3), ['magicbolt', 'place wall', 'remove wall']);
         assert.strictEqual(player.playerClass, 5);
+        assert.strictEqual(player.hp, 18);
+        assert.strictEqual(player.mana, 7);
     });
 
     it('tags all five wall spells as defense and sells them to defense players at half price', () => {

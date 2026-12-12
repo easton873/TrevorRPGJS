@@ -64,7 +64,7 @@ function createNecroPlayer(state, id, color, name){
 }
 
 function createDefensePlayer(state, id, color, name){
-    return newPlayer(state, id, color, name, 12, 10, .1, {magicbolt: createMagicBolt(1, 20), "place wall": createPlaceWall(100),
+    return newPlayer(state, id, color, name, 18, 7, .1, {magicbolt: createMagicBolt(1, 20), "place wall": createPlaceWall(100),
         "remove wall": createRemoveWall(15)});
 }
 
