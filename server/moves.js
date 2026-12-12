@@ -246,10 +246,11 @@ function createPlaceWall(duration){
     return move;
 }
 
-// Flies up to `range` squares and destroys the first obstacle it meets (a wall, lava, a hole, a corpse).
+// Flies up to `range` squares and destroys the first wall (impassable obstacle) it meets; lava, holes
+// and corpses are left alone.
 // Misc spell. It levels up each time it destroys something.
-function createRemoveObstacle(range){
-    let move = createMove("remove obstacle", PROJ_TYPE, 10, 200);
+function createRemoveWall(range){
+    let move = createMove("remove wall", PROJ_TYPE, 10, 200);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
@@ -589,7 +590,7 @@ function createAll(){
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
         "place wall": createPlaceWall(100),
-        "remove obstacle": createRemoveObstacle(15),
+        "remove wall": createRemoveWall(15),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
