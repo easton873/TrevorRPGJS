@@ -289,8 +289,7 @@ function createPush(range, distance){
     let move = createMove("push", PROJ_TYPE, 1, 50);
     move.range = range;
     move.distance = distance;
-    move.upgrades = [createUpgrade("distance", UP),
-    createMaxUpgrade("cost", DOWN, 1)];
+    move.upgrades = [createUpgrade("distance", UP)];
     return tagClasses(move, DEFENSE_CLASS);
 }
 

@@ -24,7 +24,7 @@ describe('push', () => {
         assert.strictEqual(m.cost, 1);
         assert.strictEqual(m.distance, 3);
         assert.deepStrictEqual(m.classes, [5]);
-        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['distance', 'cost']);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute), ['distance']);
     });
 
     it('shoves an enemy the way the shot was flying', () => {
