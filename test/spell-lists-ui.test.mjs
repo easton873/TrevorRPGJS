@@ -11,7 +11,7 @@ const { upgradableMoves } = await import(front('ui/npc/upgrade-order.js'));
 describe('class filter', () => {
     it('offers all, every class, and misc', () => {
         const values = classFilterOptions().map(([value]) => value);
-        assert.deepStrictEqual(values, [ALL, '0', '1', '2', '3', '4', MISC]);
+        assert.deepStrictEqual(values, [ALL, '0', '1', '2', '3', '4', '5', MISC]);
     });
 
     it('matches spells by class tag', () => {

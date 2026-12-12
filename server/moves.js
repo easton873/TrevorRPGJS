@@ -17,18 +17,24 @@ module.exports = {
     createFireball,
     createSummonSkeleton,
     createShadowball,
+    createPlaceWall,
+    createRemoveWall,
     spellPrice,
 }
 
 // imports for the future
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST, 
     CHAOS_BOLT_COST, SHOCK_WAVE_COST, SEEKER_COST, LIGHTNING_COST, ARMAGEDDON_COST,
-    CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS} = require('./constants.js');
+    CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
+const { createWallRing, placeTemporaryWall } = require('./obstacles.js');
+const { inFront } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
+const WALL_TYPE = "wallup";
+const PLACE_WALL_TYPE = "placewall";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -39,6 +45,16 @@ function doMove(state, player, targets){
         case SUM_TYPE:
             state.allies.push(createSummon(state, player, move));
             break;
+        case WALL_TYPE:
+            createWallRing(state, player.pos, move.duration);
+            xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
+            break;
+        case PLACE_WALL_TYPE: {
+            const spot = inFront(player.pos, player.pos.direction);
+            placeTemporaryWall(state, spot.x, spot.y, move.duration);
+            xpBusiness(move);
+            break;
+        }
     }
 }
 
@@ -109,7 +125,7 @@ function tagClasses(move, ...classes){
 // Every move maker takes an optional `options` object as its last argument:
 //   prerequisite: the name of a spell a player must already own before the teacher sells them this one
 //   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
-// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, 3, upgrades, {prerequisite: "summon skeleton"})
+// e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE, upgrades, {prerequisite: "summon skeleton"})
 function createMove(name, type, cost, price, options = {}){
     let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
     if (options.prerequisite){
@@ -213,9 +229,61 @@ function createSummonGhost(){
     return tagClasses(move, NECRO_CLASS);
 }
 
+// Raises a ring of walls around the caster (a 3x3 clear space inside) that crumbles after `duration`
+// ticks. A defense spell. It levels up every time it is cast.
+function createWallUp(duration){
+    let move = createMove("wall up", WALL_TYPE, 3, 150);
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// One wall on the square the caster is facing, gone after `duration` ticks. Defense spell.
+function createPlaceWall(duration){
+    let move = createMove("place wall", PLACE_WALL_TYPE, 2, 100);
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// Flies up to `range` squares and destroys the first wall (impassable obstacle) it meets; lava, holes
+// and corpses are left alone.
+// Defense spell. It levels up each time it destroys something.
+function createRemoveWall(range){
+    let move = createMove("remove wall", PROJ_TYPE, 3, 200);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
+function createRemoveObstacle(range){
+    let move = createMove("remove obstacle", PROJ_TYPE, 15, 800);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
+const WAVE_RANGE = 3;
+
+// A ring that spreads out from the caster and destroys every obstacle it passes over (walls, lava,
+// holes, corpses). Defense spell.
+function createRemoveObstacleWave(range){
+    let move = createMove("remove obstacle wave", PROJ_TYPE, 25, 1000);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
 function createSkeletonWave(){
     // the skeletons it raises are built from your summon skeleton spell, so you need that first
-    let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
+    let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE,
     [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton"});
     move.type = PROJ_TYPE;
@@ -544,6 +612,11 @@ function createAll(){
         afterimage: createAfterImage(10),
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
+        "wall up": createWallUp(100),
+        "place wall": createPlaceWall(100),
+        "remove wall": createRemoveWall(15),
+        "remove obstacle": createRemoveObstacle(15),
+        "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),

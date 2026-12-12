@@ -6,7 +6,7 @@ const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
 const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
-const { handleObstacles } = require('./obstacles.js');
+const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
 
@@ -80,6 +80,7 @@ function gameLoop(states) {
             handleFriends(state);
             handleAllies(state);
             handlePlayers(state);
+            expireObstacles(state);
             if (state.type == BATTLE_PLACE){
                 state.all = combineStructures(state.goodGuys, state.enemies);
                 handleEnemies(state);

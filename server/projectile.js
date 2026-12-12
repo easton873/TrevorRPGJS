@@ -151,6 +151,16 @@ function createProjectile(state, player, targets, startPos){
         return proj;
     }
 
+    // Starts on the square in front of the caster and sees obstacles of every kind, so it flies through
+    // walls to reach the one it destroys. `checkCollision` picks which obstacles count as a hit.
+    function obstacleRemover(checkCollision){
+        let remover = baseProj(shooter, inFront(player.pos, player.pos.direction), returnObstacles, move.name, moveStraight, checkCollision, removeObstacleOnCollision);
+        remover.range = move.range;
+        remover.numUses = 1;
+        remover.passesThroughWalls = true;
+        return remover;
+    }
+
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
@@ -169,6 +179,10 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "remove wall":
+            return obstacleRemover(checkWallCollision);
+        case "remove obstacle":
+            return obstacleRemover(checkAnyObstacleCollision);
         case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
@@ -181,6 +195,12 @@ function createProjectile(state, player, targets, startPos){
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
             return fromCenter(areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision));
+        case "remove obstacle wave": {
+            // a copy of the list, because every obstacle it destroys is taken out of the real one mid-pass
+            let wave = areaNecroProj(playersPosPos, moveArea, checkObstacleAreaCollision, removeAreaObstacleOnCollision);
+            wave.getTargets = (state) => state.obstacles.content.slice();
+            return fromCenter(wave);
+        }
         case "chaosbolt":
             return simpleProj(inFront(player.pos), targets, 1, moveRandom, checkSingleCollision, singleOnCollision);
         case "slow":
@@ -383,6 +403,36 @@ function checkCorpseCollision(proj, obstacle, state){
         return obstacle;
     }
     return null;
+}
+
+function obstacleCoversProj(proj, obstacle){
+    return proj.pos.x >= obstacle.pos.x && proj.pos.x < obstacle.pos.x + obstacle.dimensions.x &&
+        proj.pos.y >= obstacle.pos.y && proj.pos.y < obstacle.pos.y + obstacle.dimensions.y;
+}
+
+// An impassable obstacle (a wall) covering the square the proj is on. Lava, holes and corpses are ignored.
+function checkWallCollision(proj, obstacle, state){
+    return proj.numUses > 0 && obstacle.unpassable && obstacleCoversProj(proj, obstacle) ? obstacle : null;
+}
+
+// Any obstacle (wall, lava, hole, corpse) covering the square the proj is on.
+function checkAnyObstacleCollision(proj, obstacle, state){
+    return proj.numUses > 0 && obstacleCoversProj(proj, obstacle) ? obstacle : null;
+}
+
+// Any obstacle that one of the squares of the proj's ring is on.
+function checkObstacleAreaCollision(proj, obstacle, state){
+    return proj.area.some((pos) => obstacleCoversProj({pos: pos}, obstacle)) ? obstacle : null;
+}
+
+// A wave isn't used up by what it destroys: it keeps spreading until its range runs out.
+function removeAreaObstacleOnCollision(proj, obstacle, state){
+    removeObstacle(state, obstacle);
+}
+
+function removeObstacleOnCollision(proj, obstacle, state){
+    baseOnCollision(proj, obstacle, state);
+    removeObstacle(state, obstacle);
 }
 
 function baseOnCollision(proj, enemy, state){
