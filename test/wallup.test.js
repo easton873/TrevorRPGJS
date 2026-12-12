@@ -2,6 +2,7 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
+const { createWall, lookUpObstacle } = require('../server/obstacles.js');
 
 const walls = (state) => state.obstacles.content.filter((o) => o.ticksLeft !== undefined);
 
@@ -60,5 +61,32 @@ describe('place wall', () => {
         assert.strictEqual(walls(state).length, 1);
         w.tick(1, player);
         assert.strictEqual(walls(state).length, 0);
+    });
+});
+
+describe('remove obstacle', () => {
+    it('is a misc spell: 200 gold, 10 mana, range 15', () => {
+        const m = w.createAll()['remove obstacle'];
+        assert.strictEqual(m.price, 200);
+        assert.strictEqual(m.cost, 10);
+        assert.strictEqual(m.range, 15);
+        assert.deepStrictEqual(m.classes, []);
+    });
+
+    it('destroys only the first obstacle in its path', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const first = createWall({ x: 6, y: 4 }, { x: 1, y: 1 });
+        const second = createWall({ x: 9, y: 4 }, { x: 1, y: 1 });
+        w.addObstacle(state, first);
+        w.addObstacle(state, second);
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(12, player);
+        assert.ok(!state.obstacles.content.includes(first), 'the near wall is gone');
+        assert.ok(state.obstacles.content.includes(second), 'the far wall stays');
+        assert.ok(!lookUpObstacle({ x: 6, y: 4 }, state.obstacles), 'and the square is walkable again');
+        assert.strictEqual(player.moves['remove obstacle'].xp, 1);
     });
 });

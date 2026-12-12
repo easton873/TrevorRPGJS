@@ -246,6 +246,16 @@ function createPlaceWall(duration){
     return move;
 }
 
+// Flies up to `range` squares and destroys the first obstacle it meets (a wall, lava, a hole, a corpse).
+// Misc spell. It levels up each time it destroys something.
+function createRemoveObstacle(range){
+    let move = createMove("remove obstacle", PROJ_TYPE, 10, 200);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move;
+}
+
 function createSkeletonWave(){
     // the skeletons it raises are built from your summon skeleton spell, so you need that first
     let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, 3,
@@ -579,6 +589,7 @@ function createAll(){
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
         "place wall": createPlaceWall(100),
+        "remove obstacle": createRemoveObstacle(15),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),

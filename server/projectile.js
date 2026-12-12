@@ -169,6 +169,15 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "remove obstacle": {
+            // starts on the square in front of the caster and sees walls too, so it flies through them
+            // to reach the one it destroys
+            let remover = baseProj(shooter, inFront(player.pos, player.pos.direction), returnObstacles, move.name, moveStraight, checkObstacleCollision, removeObstacleOnCollision);
+            remover.range = move.range;
+            remover.numUses = 1;
+            remover.passesThroughWalls = true;
+            return remover;
+        }
         case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
@@ -383,6 +392,21 @@ function checkCorpseCollision(proj, obstacle, state){
         return obstacle;
     }
     return null;
+}
+
+// Any obstacle (wall, lava, hole, corpse) covering the square the proj is on.
+function checkObstacleCollision(proj, obstacle, state){
+    if (proj.numUses > 0 &&
+        proj.pos.x >= obstacle.pos.x && proj.pos.x < obstacle.pos.x + obstacle.dimensions.x &&
+        proj.pos.y >= obstacle.pos.y && proj.pos.y < obstacle.pos.y + obstacle.dimensions.y){
+        return obstacle;
+    }
+    return null;
+}
+
+function removeObstacleOnCollision(proj, obstacle, state){
+    baseOnCollision(proj, obstacle, state);
+    removeObstacle(state, obstacle);
 }
 
 function baseOnCollision(proj, enemy, state){
