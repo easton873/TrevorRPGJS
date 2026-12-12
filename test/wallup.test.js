@@ -176,3 +176,17 @@ describe('remove obstacle wave', () => {
         assert.ok(state.obstacles.content.includes(far), 'out of range, so it stays');
     });
 });
+
+describe('remove obstacle wave start', () => {
+    it('starts on the square the caster is standing on', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle wave'], current: 'remove obstacle wave', x: 5, y: 5 });
+        const under = w.createCorpse({ x: 5, y: 5 }, { x: 1, y: 1 });
+        w.addObstacle(state, under);
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(1, player);
+        assert.ok(!state.obstacles.content.includes(under), 'the obstacle under the caster goes on the first tick');
+    });
+});
