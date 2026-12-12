@@ -9,6 +9,8 @@ module.exports = {
     lookUpObstacle,
     addObstacle,
     removeObstacle,
+    createWallRing,
+    expireObstacles,
 }
 
 function hurt(guy){
@@ -132,6 +134,38 @@ function handleObstacles(state){
             if (obstacle && obstacle.actionFunc){
                 obstacle.actionFunc(guy);
             }
+        }
+    });
+}
+// Raises a ring of walls two squares out from `center`, leaving the 3x3 square around it empty. The
+// walls vanish after `duration` ticks. Squares that are off the board, already hold an obstacle, or
+// have somebody standing on them are skipped (a wall must never trap or bury anyone).
+function createWallRing(state, center, duration){
+    const occupied = (x, y) => {
+        const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+        return Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here);
+    };
+    const RADIUS = 2;
+    for (let dx = -RADIUS; dx <= RADIUS; ++dx){
+        for (let dy = -RADIUS; dy <= RADIUS; ++dy){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) !== RADIUS) continue;
+            const x = center.x + dx;
+            const y = center.y + dy;
+            if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) continue;
+            if (lookUpObstacle({x: x, y: y}, state.obstacles) || occupied(x, y)) continue;
+            const wall = createWall({x: x, y: y}, {x: 1, y: 1});
+            wall.ticksLeft = duration;
+            addObstacle(state, wall);
+        }
+    }
+}
+
+// Once per tick: temporary obstacles count down and are taken away when their time is up.
+function expireObstacles(state){
+    state.obstacles.content.filter((obstacle) => obstacle.ticksLeft !== undefined).forEach(function(obstacle){
+        obstacle.ticksLeft -= 1;
+        if (obstacle.ticksLeft <= 0){
+            removeObstacle(state, obstacle);
         }
     });
 }
