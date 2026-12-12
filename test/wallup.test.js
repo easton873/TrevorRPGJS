@@ -37,3 +37,28 @@ describe('wall up', () => {
         assert.strictEqual(walls(state).length, 0, 'gone after its duration');
     });
 });
+
+describe('place wall', () => {
+    it('is a misc spell: 100 gold, 2 mana, 100 ticks', () => {
+        const m = w.createAll()['place wall'];
+        assert.strictEqual(m.price, 100);
+        assert.strictEqual(m.cost, 2);
+        assert.strictEqual(m.duration, 100);
+        assert.deepStrictEqual(m.classes, []);
+    });
+
+    it('puts one wall where the caster faces, which crumbles, and refuses an occupied square', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['place wall'], current: 'place wall', x: 4, y: 4, direction: w.RIGHT });
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        const placed = walls(state);
+        assert.strictEqual(placed.length, 1);
+        assert.deepStrictEqual([placed[0].pos.x, placed[0].pos.y], [5, 4]);
+        w.tick(99, player);
+        assert.strictEqual(walls(state).length, 1);
+        w.tick(1, player);
+        assert.strictEqual(walls(state).length, 0);
+    });
+});

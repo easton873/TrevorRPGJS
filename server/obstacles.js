@@ -10,6 +10,7 @@ module.exports = {
     addObstacle,
     removeObstacle,
     createWallRing,
+    placeTemporaryWall,
     expireObstacles,
 }
 
@@ -137,25 +138,28 @@ function handleObstacles(state){
         }
     });
 }
-// Raises a ring of walls two squares out from `center`, leaving the 3x3 square around it empty. The
-// walls vanish after `duration` ticks. Squares that are off the board, already hold an obstacle, or
-// have somebody standing on them are skipped (a wall must never trap or bury anyone).
+// Puts a one-square wall at (x, y) that vanishes after `duration` ticks. It is skipped (and false is
+// returned) if the square is off the board, already holds an obstacle, or has somebody standing on
+// it: a wall must never trap or bury anyone.
+function placeTemporaryWall(state, x, y, duration){
+    const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+    if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) return false;
+    if (lookUpObstacle({x: x, y: y}, state.obstacles)) return false;
+    if (Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here)) return false;
+    const wall = createWall({x: x, y: y}, {x: 1, y: 1});
+    wall.ticksLeft = duration;
+    addObstacle(state, wall);
+    return true;
+}
+
+// Raises a ring of walls two squares out from `center`, leaving the 3x3 square around it empty.
 function createWallRing(state, center, duration){
-    const occupied = (x, y) => {
-        const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
-        return Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here);
-    };
     const RADIUS = 2;
     for (let dx = -RADIUS; dx <= RADIUS; ++dx){
         for (let dy = -RADIUS; dy <= RADIUS; ++dy){
-            if (Math.max(Math.abs(dx), Math.abs(dy)) !== RADIUS) continue;
-            const x = center.x + dx;
-            const y = center.y + dy;
-            if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) continue;
-            if (lookUpObstacle({x: x, y: y}, state.obstacles) || occupied(x, y)) continue;
-            const wall = createWall({x: x, y: y}, {x: 1, y: 1});
-            wall.ticksLeft = duration;
-            addObstacle(state, wall);
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === RADIUS){
+                placeTemporaryWall(state, center.x + dx, center.y + dy, duration);
+            }
         }
     }
 }

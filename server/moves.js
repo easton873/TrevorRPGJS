@@ -26,11 +26,13 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
-const { createWallRing } = require('./obstacles.js');
+const { createWallRing, placeTemporaryWall } = require('./obstacles.js');
+const { inFront } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
 const WALL_TYPE = "wallup";
+const PLACE_WALL_TYPE = "placewall";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -45,6 +47,12 @@ function doMove(state, player, targets){
             createWallRing(state, player.pos, move.duration);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
             break;
+        case PLACE_WALL_TYPE: {
+            const spot = inFront(player.pos, player.pos.direction);
+            placeTemporaryWall(state, spot.x, spot.y, move.duration);
+            xpBusiness(move);
+            break;
+        }
     }
 }
 
@@ -223,6 +231,15 @@ function createSummonGhost(){
 // ticks. Misc spell: no class gets a discount. It levels up every time it is cast.
 function createWallUp(duration){
     let move = createMove("wall up", WALL_TYPE, 3, 150);
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move;
+}
+
+// One wall on the square the caster is facing, gone after `duration` ticks. Misc spell.
+function createPlaceWall(duration){
+    let move = createMove("place wall", PLACE_WALL_TYPE, 2, 100);
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
@@ -561,6 +578,7 @@ function createAll(){
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
+        "place wall": createPlaceWall(100),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
