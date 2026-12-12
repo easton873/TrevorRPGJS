@@ -6,6 +6,7 @@ const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
+const { directionOffset, awayFrom, pushEnemy, pushObstacle } = require('./push.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
 module.exports = {
@@ -161,6 +162,13 @@ function createProjectile(state, player, targets, startPos){
         return remover;
     }
 
+    // Shoves things: `getTargets` hands it the enemies and every obstacle, so one shot can hit either.
+    function pusher(proj, getTargets){
+        proj.getTargets = getTargets;
+        proj.distance = move.distance;
+        return proj;
+    }
+
     switch(move.name){
         case "magicbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, singleOnCollision);
@@ -179,6 +187,20 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "push": {
+            // starts in front of the caster and passes through walls, so it can reach a wall to push it
+            let push = pusher(baseProj(shooter, inFront(player.pos, player.pos.direction), null, move.name, moveStraight, checkPushCollision, pushOnCollision), enemiesAndObstacles);
+            push.targetTeam = targets;
+            push.range = move.range;
+            push.numUses = 1;
+            push.passesThroughWalls = true;
+            return push;
+        }
+        case "push wave": {
+            let wave = areaProj(playersPosPos, targets, moveArea, checkPushAreaCollision, pushAreaOnCollision);
+            wave.passesThroughWalls = true;
+            return fromCenter(pusher(wave, enemiesAndObstacles));
+        }
         case "remove wall":
             return obstacleRemover(checkWallCollision);
         case "remove obstacle":
@@ -428,6 +450,57 @@ function checkObstacleAreaCollision(proj, obstacle, state){
 // A wave isn't used up by what it destroys: it keeps spreading until its range runs out.
 function removeAreaObstacleOnCollision(proj, obstacle, state){
     removeObstacle(state, obstacle);
+}
+
+// ---- push and push wave ----
+
+function enemiesAndObstacles(state, proj){
+    return returnTargets(state, proj.targetTeam).concat(state.obstacles.content);
+}
+
+function isObstacle(guy){
+    return guy.dimensions !== undefined;
+}
+
+// What a push shot is standing on: an enemy on its square, or any obstacle covering its square.
+function checkPushCollision(proj, guy, state){
+    if (proj.numUses <= 0) return null;
+    return isObstacle(guy) ? checkAnyObstacleCollision(proj, guy, state) : guy.collisionFunc(guy, proj.pos);
+}
+
+function shove(state, guy, step, distance){
+    if (!step) return;
+    if (isObstacle(guy)){
+        pushObstacle(state, guy, step.dx, step.dy, distance);
+    }
+    else {
+        pushEnemy(state, guy, step.dx, step.dy, distance);
+    }
+}
+
+// Pushed the way the shot was flying, as far as its `distance`.
+function pushOnCollision(proj, guy, state){
+    baseOnCollision(proj, guy, state);
+    shove(state, guy, directionOffset(proj.pos.direction), proj.distance);
+}
+
+// The square of the wave's ring that is on this enemy or obstacle (not the wave's own center).
+function ringCellOn(proj, guy){
+    return proj.area.find((cell) => !posEqual(cell, proj.pos) &&
+        (isObstacle(guy) ? obstacleCoversProj({pos: cell}, guy) : guy.collisionFunc(guy, cell)));
+}
+
+function checkPushAreaCollision(proj, guy, state){
+    return ringCellOn(proj, guy) ? guy : null;
+}
+
+// One square straight away from the wave's center, each time the ring touches it. The ring grows a
+// square a tick too, so a thing it has pushed is caught up with and pushed again, carried along.
+function pushAreaOnCollision(proj, guy, state){
+    const cell = ringCellOn(proj, guy);
+    if (cell){
+        shove(state, guy, awayFrom(proj.pos, cell), 1);
+    }
 }
 
 function removeObstacleOnCollision(proj, obstacle, state){

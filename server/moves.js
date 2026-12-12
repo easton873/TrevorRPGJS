@@ -19,6 +19,8 @@ module.exports = {
     createShadowball,
     createPlaceWall,
     createRemoveWall,
+    createPush,
+    createPushWave,
     spellPrice,
 }
 
@@ -278,6 +280,25 @@ function createRemoveObstacleWave(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// Flies up to `range` squares and shoves the first enemy or obstacle it meets `distance` squares the
+// way it was flying. Defense spell.
+function createPush(range, distance){
+    let move = createMove("push", PROJ_TYPE, 1, 50);
+    move.range = range;
+    move.distance = distance;
+    move.upgrades = [createUpgrade("distance", UP)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// A ring that spreads out from the caster and shoves every enemy and obstacle it touches a square
+// away from the center, one square per hit. Defense spell.
+function createPushWave(range){
+    let move = createMove("push wave", PROJ_TYPE, 7, 600);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP)];
     return tagClasses(move, DEFENSE_CLASS);
 }
 
@@ -617,6 +638,8 @@ function createAll(){
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
         "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),
+        push: createPush(15, 3),
+        "push wave": createPushWave(WAVE_RANGE),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
