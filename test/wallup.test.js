@@ -118,3 +118,30 @@ describe('remove obstacle', () => {
         assert.ok(state.obstacles.content.includes(wall), 'the wall behind it stays');
     });
 });
+
+describe('remove obstacle on walls', () => {
+    it('destroys a wall, whether it is the only obstacle or part of a bigger one', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const wall = createWall({ x: 5, y: 3 }, { x: 1, y: 3 }); // 1x3, the shot meets its middle
+        w.addObstacle(state, wall);
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(10, player);
+        assert.ok(!state.obstacles.content.includes(wall), 'the wall is destroyed');
+        assert.ok(!lookUpObstacle({ x: 5, y: 4 }, state.obstacles), 'the square is walkable again');
+    });
+
+    it('destroys a wall standing right next to the caster', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const wall = createWall({ x: 3, y: 4 }, { x: 1, y: 1 });
+        w.addObstacle(state, wall);
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(3, player);
+        assert.ok(!state.obstacles.content.includes(wall));
+    });
+});
