@@ -152,12 +152,12 @@ function placeTemporaryWall(state, x, y, duration){
     return true;
 }
 
-// Raises a ring of walls two squares out from `center`, leaving the 3x3 square around it empty.
-function createWallRing(state, center, duration){
-    const RADIUS = 2;
-    for (let dx = -RADIUS; dx <= RADIUS; ++dx){
-        for (let dy = -RADIUS; dy <= RADIUS; ++dy){
-            if (Math.max(Math.abs(dx), Math.abs(dy)) === RADIUS){
+// Raises a ring of walls `radius` squares out from `center` (2 by default), leaving the square inside
+// it empty: a 3x3 clear space for radius 2, 5x5 for radius 3.
+function createWallRing(state, center, duration, radius = 2){
+    for (let dx = -radius; dx <= radius; ++dx){
+        for (let dy = -radius; dy <= radius; ++dy){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === radius){
                 placeTemporaryWall(state, center.x + dx, center.y + dy, duration);
             }
         }

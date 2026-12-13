@@ -5,7 +5,7 @@ const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.j
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
-const { lookUpObstacle, removeObstacle } = require('./obstacles.js');
+const { lookUpObstacle, removeObstacle, createWallRing } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
 module.exports = {
@@ -179,6 +179,11 @@ function createProjectile(state, player, targets, startPos){
             return ghostbolt;
         case "fireball":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, fireballOnCollision);
+        case "walled in": {
+            let walled = simpleProj(inFront(player.pos, player.pos.direction), targets, 1, moveStraight, checkSingleCollision, walledInOnCollision);
+            walled.duration = move.duration;
+            return walled;
+        }
         case "remove wall":
             return obstacleRemover(checkWallCollision);
         case "remove obstacle":
@@ -428,6 +433,15 @@ function checkObstacleAreaCollision(proj, obstacle, state){
 // A wave isn't used up by what it destroys: it keeps spreading until its range runs out.
 function removeAreaObstacleOnCollision(proj, obstacle, state){
     removeObstacle(state, obstacle);
+}
+
+// The enemy that was hit gets walled in: a ring of walls around it, with it in the middle. Only a real
+// enemy is walled (a hit on a segmented boss reports one of its body parts, which isn't).
+function walledInOnCollision(proj, enemy, state){
+    baseOnCollision(proj, enemy, state);
+    if (state.enemies.includes(enemy) && enemy.pos){
+        createWallRing(state, enemy.pos, proj.duration);
+    }
 }
 
 function removeObstacleOnCollision(proj, obstacle, state){

@@ -46,7 +46,7 @@ function doMove(state, player, targets){
             state.allies.push(createSummon(state, player, move));
             break;
         case WALL_TYPE:
-            createWallRing(state, player.pos, move.duration);
+            createWallRing(state, player.pos, move.duration, move.radius);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
             break;
         case PLACE_WALL_TYPE: {
@@ -233,6 +233,28 @@ function createSummonGhost(){
 // ticks. A defense spell. It levels up every time it is cast.
 function createWallUp(duration){
     let move = createMove("wall up", WALL_TYPE, 3, 150);
+    move.duration = duration;
+    move.radius = 2; // how far out the walls stand: 2 leaves a 3x3 clear space
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// Wall up with a wider ring: a 5x5 clear space to move around in. A defense spell.
+function createWallUpPlus(duration){
+    let move = createMove("wall up+", WALL_TYPE, 5, 300);
+    move.duration = duration;
+    move.radius = 3;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// Flies up to `range` squares; the enemy it hits gets a wall up (a ring of walls with a 3x3 clear space,
+// the enemy in the middle) that crumbles after `duration` ticks. A defense spell.
+function createWalledIn(range, duration){
+    let move = createMove("walled in", PROJ_TYPE, 4, 400);
+    move.range = range;
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
@@ -613,7 +635,9 @@ function createAll(){
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
+        "wall up+": createWallUpPlus(100),
         "place wall": createPlaceWall(100),
+        "walled in": createWalledIn(15, 100),
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
         "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),

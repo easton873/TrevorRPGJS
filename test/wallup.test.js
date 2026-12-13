@@ -203,10 +203,73 @@ describe('defense class', () => {
         assert.strictEqual(player.mana, 7);
     });
 
-    it('tags all five wall spells as defense and sells them to defense players at half price', () => {
+    it('tags all the wall spells as defense and sells them to defense players at half price', () => {
         const all = w.createAll();
-        const names = ['wall up', 'place wall', 'remove wall', 'remove obstacle', 'remove obstacle wave'];
+        const names = ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove obstacle', 'remove obstacle wave'];
         names.forEach((name) => assert.deepStrictEqual(all[name].classes, [5], name));
         assert.strictEqual(require('../server/moves.js').spellPrice(all['wall up'], 5), 75);
+    });
+});
+
+describe('wall up+', () => {
+    it('is a defense spell with the same upgrades as wall up', () => {
+        const m = w.createAll()['wall up+'];
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.strictEqual(m.duration, 100);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
+    });
+
+    it('rings the caster with walls around a clear 5x5', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['wall up+'], current: 'wall up+', x: 5, y: 5 });
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        const placed = walls(state);
+        assert.strictEqual(placed.length, 24);
+        for (const o of placed) {
+            assert.strictEqual(Math.max(Math.abs(o.pos.x - 5), Math.abs(o.pos.y - 5)), 3);
+        }
+    });
+});
+
+describe('walled in', () => {
+    it('is a defense spell: 400 gold, 4 mana, upgradable duration and cost', () => {
+        const m = w.createAll()['walled in'];
+        assert.strictEqual(m.price, 400);
+        assert.strictEqual(m.cost, 4);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
+    });
+
+    it('walls in the enemy it hits, then the walls crumble', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['walled in'], current: 'walled in', x: 2, y: 4, direction: w.RIGHT });
+        const enemy = w.placeEnemy(state, 8, 4);
+        enemy.speed = 1e9;
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(8, player);
+        const placed = walls(state);
+        assert.ok(placed.length > 0 && placed.length <= 16);
+        for (const o of placed) {
+            assert.strictEqual(Math.max(Math.abs(o.pos.x - enemy.pos.x), Math.abs(o.pos.y - enemy.pos.y)), 2, 'a ring two squares out from the enemy');
+        }
+        w.tick(100, player);
+        assert.strictEqual(walls(state).length, 0);
+    });
+
+    it('does not crash on a boss and puts no walls around its body parts', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BOSS_ROOM];
+        const boss = state.enemies.find((e) => e.segments);
+        const seg = boss.segments[0];
+        const { id, player } = w.addPlayer(state, { moves: ['walled in'], current: 'walled in', x: Math.max(0, seg.pos.x - 8), y: seg.pos.y + seg.offset.y, direction: w.RIGHT, keepStats: true });
+        player.mana = player.totalMana = 100;
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        assert.doesNotThrow(() => w.tick(30, player));
+        assert.strictEqual(walls(state).length, 0);
     });
 });
