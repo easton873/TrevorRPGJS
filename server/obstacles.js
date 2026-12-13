@@ -10,9 +10,15 @@ module.exports = {
     addObstacle,
     removeObstacle,
     createWallRing,
+    createMoatRing,
+    createHoleBlock,
+    createWater,
     placeTemporaryWall,
     expireObstacles,
 }
+
+const { createSlowEffect, giveEffect } = require('./effects.js');
+const { UP, DOWN, LEFT, RIGHT } = require('./constants.js');
 
 function hurt(guy){
     guy.takeDamage(guy, 1);
@@ -48,6 +54,25 @@ function createHole(pos, dimensions){
         actionFunc: kill,
         unpassable: false,
         image : "black",
+    }
+}
+
+// Standing in water slows you: every tick spent in it gives a short slow, which wears off a moment
+// after you step out (the same trick a fire aura uses to keep a fire ward on).
+const WATER_SLOW_DURATION = 2;
+const WATER_SLOW_MAGNITUDE = 3;
+
+function slowDown(guy){
+    giveEffect(guy, createSlowEffect(guy, WATER_SLOW_DURATION, WATER_SLOW_MAGNITUDE));
+}
+
+function createWater(pos, dimensions){
+    return{
+        pos: pos,
+        dimensions: dimensions,
+        actionFunc: slowDown,
+        unpassable: false,
+        image: "water",
     }
 }
 
@@ -138,28 +163,65 @@ function handleObstacles(state){
         }
     });
 }
-// Puts a one-square wall at (x, y) that vanishes after `duration` ticks. It is skipped (and false is
-// returned) if the square is off the board, already holds an obstacle, or has somebody standing on
-// it: a wall must never trap or bury anyone.
-function placeTemporaryWall(state, x, y, duration){
-    const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+// Puts a one-square obstacle (made by `make`) at (x, y) that vanishes after `duration` ticks. Skipped
+// (false is returned) if the square is off the board or already holds an obstacle. A solid obstacle is
+// also skipped if somebody is standing on the square: it must never trap or bury anyone.
+function placeTemporary(state, x, y, duration, make){
     if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) return false;
     if (lookUpObstacle({x: x, y: y}, state.obstacles)) return false;
-    if (Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here)) return false;
-    const wall = createWall({x: x, y: y}, {x: 1, y: 1});
-    wall.ticksLeft = duration;
-    addObstacle(state, wall);
+    const obstacle = make({x: x, y: y}, {x: 1, y: 1});
+    const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+    if (obstacle.unpassable &&
+        (Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here))) return false;
+    obstacle.ticksLeft = duration;
+    addObstacle(state, obstacle);
     return true;
 }
 
-// Raises a ring of walls two squares out from `center`, leaving the 3x3 square around it empty.
-function createWallRing(state, center, duration){
-    const RADIUS = 2;
-    for (let dx = -RADIUS; dx <= RADIUS; ++dx){
-        for (let dy = -RADIUS; dy <= RADIUS; ++dy){
-            if (Math.max(Math.abs(dx), Math.abs(dy)) === RADIUS){
+function placeTemporaryWall(state, x, y, duration){
+    return placeTemporary(state, x, y, duration, createWall);
+}
+
+// Raises a ring of walls `radius` squares out from `center` (2 by default), leaving the square inside
+// it empty: a 3x3 clear space for radius 2, 5x5 for radius 3.
+function createWallRing(state, center, duration, radius = 2){
+    for (let dx = -radius; dx <= radius; ++dx){
+        for (let dy = -radius; dy <= radius; ++dy){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === radius){
                 placeTemporaryWall(state, center.x + dx, center.y + dy, duration);
             }
+        }
+    }
+}
+
+// What a moat can be made of. Water only slows you, lava hurts, and a hole kills.
+const MOAT_MATERIALS = {water: createWater, lava: createLava, hole: createHole};
+
+// A square ring of `material` (see above) `thickness` squares thick around `center`. Its first row of
+// squares is `innerRadius` out, so everything closer than that (a 3x3 for radius 2, a 5x5 for radius 3)
+// is left open. Water, lava and holes can all be walked onto, so they go on occupied squares too.
+function createMoatRing(state, center, duration, material, innerRadius, thickness){
+    const make = MOAT_MATERIALS[material];
+    const outer = innerRadius + thickness - 1;
+    for (let dx = -outer; dx <= outer; ++dx){
+        for (let dy = -outer; dy <= outer; ++dy){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) >= innerRadius){
+                placeTemporary(state, center.x + dx, center.y + dy, duration, make);
+            }
+        }
+    }
+}
+
+// A 3x3 hole starting right in front of `pos` (the square it faces is the middle of its near side), so it
+// never covers the caster. Anyone standing in it dies. It fills back in after `duration` ticks.
+function createHoleBlock(state, pos, direction, duration){
+    const forward = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[direction];
+    if (!forward) return;
+    const sideways = {x: -forward.y, y: forward.x};
+    for (let ahead = 1; ahead <= 3; ++ahead){
+        for (let side = -1; side <= 1; ++side){
+            placeTemporary(state, pos.x + forward.x * ahead + sideways.x * side,
+                pos.y + forward.y * ahead + sideways.y * side, duration, createHole);
         }
     }
 }

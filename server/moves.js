@@ -19,8 +19,6 @@ module.exports = {
     createShadowball,
     createPlaceWall,
     createRemoveWall,
-    createPush,
-    createPushWave,
     spellPrice,
 }
 
@@ -30,13 +28,15 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
-const { createWallRing, placeTemporaryWall } = require('./obstacles.js');
+const { createWallRing, createMoatRing, createHoleBlock, placeTemporaryWall } = require('./obstacles.js');
 const { inFront } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
 const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
+const MOAT_TYPE = "moat";
+const PLACE_HOLE_TYPE = "placehole";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -48,8 +48,16 @@ function doMove(state, player, targets){
             state.allies.push(createSummon(state, player, move));
             break;
         case WALL_TYPE:
-            createWallRing(state, player.pos, move.duration);
+            createWallRing(state, player.pos, move.duration, move.radius);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
+            break;
+        case MOAT_TYPE:
+            createMoatRing(state, player.pos, move.duration, move.material, move.innerRadius, move.thickness);
+            xpBusiness(move);
+            break;
+        case PLACE_HOLE_TYPE:
+            createHoleBlock(state, player.pos, player.pos.direction, move.duration);
+            xpBusiness(move);
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -128,6 +136,17 @@ function tagClasses(move, ...classes){
 //   prerequisite: the name of a spell a player must already own before the teacher sells them this one
 //   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
 // e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE, upgrades, {prerequisite: "summon skeleton"})
+// Defense spells level up faster than the others: each level takes half the experience it would by
+// the default curve (a cast of a wall spell, or each thing a remove spell destroys, is one point).
+const DEFENSE_XP = {multiplier: 0.5};
+
+// Marks a spell as a defense spell: sold at half price to Defense players, and quicker to level.
+function tagDefense(move){
+    move.xpCurve = DEFENSE_XP;
+    move.nextLevel = xpNeeded(DEFENSE_XP, 1);
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
 function createMove(name, type, cost, price, options = {}){
     let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
     if (options.prerequisite){
@@ -236,9 +255,74 @@ function createSummonGhost(){
 function createWallUp(duration){
     let move = createMove("wall up", WALL_TYPE, 3, 150);
     move.duration = duration;
+    move.radius = 2; // how far out the walls stand: 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
+}
+
+// Wall up with a wider ring: a 5x5 clear space to move around in. A defense spell.
+function createWallUpPlus(duration){
+    let move = createMove("wall up+", WALL_TYPE, 5, 300);
+    move.duration = duration;
+    move.radius = 3;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
+}
+
+// Flies up to `range` squares; the enemy it hits gets a wall up (a ring of walls with a 3x3 clear space,
+// the enemy in the middle) that crumbles after `duration` ticks. A defense spell.
+function createWalledIn(range, duration){
+    let move = createMove("walled in", PROJ_TYPE, 4, 400);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
+}
+
+// A square of `material` (water, lava or hole) around the caster with an open space inside: the
+// first row of it is `innerRadius` squares out (2 leaves a 3x3 open). Defense spell.
+function createMoveMoat(name, cost, price, material, innerRadius, thickness, duration, upgrades){
+    let move = createMove(name, MOAT_TYPE, cost, price);
+    move.material = material;
+    move.innerRadius = innerRadius;
+    move.thickness = thickness;
+    move.duration = duration;
+    move.upgrades = upgrades;
+    return tagDefense(move);
+}
+
+const moatUpgrades = () => [createAmountUpgrade("duration", 20, UP), createMaxUpgrade("cost", DOWN, 1)];
+
+// Water around the caster, `thickness` squares thick, with a 3x3 open space inside. Walking through
+// water slows you down. Thickness, duration and mana cost can all be upgraded.
+function createMoat(thickness, duration){
+    return createMoveMoat("moat", 15, 800, "water", 2, thickness, duration,
+        [createUpgrade("thickness", UP)].concat(moatUpgrades()));
+}
+
+// The same, but lava, which hurts whoever stands in it.
+function createLavaMoat(thickness, duration){
+    return createMoveMoat("lava moat", 20, 1000, "lava", 2, thickness, duration,
+        [createUpgrade("thickness", UP)].concat(moatUpgrades()));
+}
+
+// A ring of holes, only one thick (so it can't be thickened), around a bigger open space: a 5x5, so it
+// ends up as wide across as a normal moat. Whoever is on a hole dies.
+function createHoleMoat(duration){
+    return createMoveMoat("hole moat", 30, 2000, "hole", 3, 1, duration, moatUpgrades());
+}
+
+// A 3x3 hole in front of the caster that fills back in after `duration` ticks. Anyone it opens under
+// dies. Defense spell.
+function createPlaceHole(duration){
+    let move = createMove("place hole", PLACE_HOLE_TYPE, 25, 1500);
+    move.duration = duration;
+    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
 }
 
 // One wall on the square the caster is facing, gone after `duration` ticks. Defense spell.
@@ -247,7 +331,7 @@ function createPlaceWall(duration){
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Flies up to `range` squares and destroys the first wall (impassable obstacle) it meets; lava, holes
@@ -258,7 +342,7 @@ function createRemoveWall(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
@@ -267,7 +351,7 @@ function createRemoveObstacle(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
@@ -280,27 +364,7 @@ function createRemoveObstacleWave(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
-}
-
-// Flies up to `range` squares and shoves the first enemy or obstacle it meets `distance` squares the
-// way it was flying. Defense spell.
-function createPush(range, distance){
-    let move = createMove("push", PROJ_TYPE, 1, 50);
-    move.range = range;
-    move.distance = distance;
-    move.upgrades = [createUpgrade("distance", UP)];
-    return tagClasses(move, DEFENSE_CLASS);
-}
-
-// A ring that spreads out from the caster and shoves every enemy and obstacle it touches a square
-// away from the center, one square per hit. Defense spell.
-function createPushWave(range){
-    let move = createMove("push wave", PROJ_TYPE, 7, 600);
-    move.range = range;
-    move.upgrades = [createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 function createSkeletonWave(){
@@ -635,12 +699,16 @@ function createAll(){
         firewall: createFireWall(.2, 2, 50),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
+        "wall up+": createWallUpPlus(100),
         "place wall": createPlaceWall(100),
+        "walled in": createWalledIn(15, 100),
+        moat: createMoat(2, 200),
+        "lava moat": createLavaMoat(2, 200),
+        "hole moat": createHoleMoat(200),
+        "place hole": createPlaceHole(100),
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
         "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),
-        push: createPush(15, 3),
-        "push wave": createPushWave(WAVE_RANGE),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
