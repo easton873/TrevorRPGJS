@@ -342,3 +342,87 @@ describe('water and the moat', () => {
         }
     });
 });
+
+describe('lava moat, hole moat and place hole', () => {
+    const made = (state, image) => state.obstacles.content.filter((o) => o.image === image && o.ticksLeft !== undefined); // only the spell's, not the room's own
+    const cast = (spell, extra = {}) => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, Object.assign({ moves: [spell], current: spell, x: 10, y: 15 }, extra));
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        return { state, player };
+    };
+
+    it('lava moat: 1000 gold, 20 mana, like the moat but lava', () => {
+        const m = w.createAll()['lava moat'];
+        assert.strictEqual(m.price, 1000);
+        assert.strictEqual(m.cost, 20);
+        assert.strictEqual(m.duration, 200);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'thickness']);
+        const { state, player } = cast('lava moat');
+        assert.strictEqual(made(state, 'fire').length, 40);
+        w.tick(200, player);
+        assert.strictEqual(made(state, 'fire').length, 0);
+    });
+
+    it('lava hurts whoever stands in it', () => {
+        const { state, player } = cast('lava moat');
+        const spot = made(state, 'fire')[0].pos;
+        player.pos.x = spot.x;
+        player.pos.y = spot.y;
+        const before = player.hp;
+        w.tick(3, player);
+        assert.ok(player.hp < before);
+    });
+
+    it('hole moat: 2000 gold, 30 mana, one thick around an open 5x5, no thickness upgrade', () => {
+        const m = w.createAll()['hole moat'];
+        assert.strictEqual(m.price, 2000);
+        assert.strictEqual(m.cost, 30);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
+        const { state } = cast('hole moat');
+        const holes = made(state, 'black');
+        assert.strictEqual(holes.length, 7 * 7 - 5 * 5);
+        for (const o of holes) {
+            assert.strictEqual(Math.max(Math.abs(o.pos.x - 10), Math.abs(o.pos.y - 15)), 3);
+        }
+    });
+
+    it('place hole: 1500 gold, 25 mana, a 3x3 hole just in front that fills back in', () => {
+        const m = w.createAll()['place hole'];
+        assert.strictEqual(m.price, 1500);
+        assert.strictEqual(m.cost, 25);
+        assert.strictEqual(m.duration, 100);
+        assert.deepStrictEqual(m.classes, [5]);
+        const { state, player } = cast('place hole', { x: 4, y: 15, direction: w.RIGHT });
+        const holes = made(state, 'black');
+        assert.strictEqual(holes.length, 9);
+        const xs = holes.map((o) => o.pos.x);
+        const ys = holes.map((o) => o.pos.y);
+        assert.deepStrictEqual([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)], [5, 7, 14, 16]);
+        w.tick(100, player);
+        assert.strictEqual(made(state, 'black').length, 0);
+    });
+
+    it('place hole never opens under the caster, whichever way they face', () => {
+        for (const direction of [w.UP, w.DOWN, w.LEFT, w.RIGHT]) {
+            const { state, player } = cast('place hole', { x: 10, y: 15, direction });
+            assert.strictEqual(made(state, 'black').length, 9);
+            assert.ok(!made(state, 'black').some((o) => o.pos.x === player.pos.x && o.pos.y === player.pos.y));
+        }
+    });
+
+    it('a hole kills what it opens under', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['place hole'], current: 'place hole', x: 4, y: 15, direction: w.RIGHT });
+        const enemy = w.placeEnemy(state, 6, 15);
+        enemy.speed = 1e9;
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(2, player);
+        assert.ok(enemy.hp <= 0 || !state.enemies.includes(enemy));
+    });
+});
