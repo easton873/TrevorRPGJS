@@ -116,9 +116,6 @@ export function drawArea(proj){
         case "remove obstacle wave":
             color = LIGHT_GRAY_COLOR;
             break;
-        case "push wave":
-            color = YELLOW_COLOR;
-            break;
         case "chainlightning":
             color = OFF_WHITE_COLOR;
             break;
@@ -214,7 +211,6 @@ export function paintProjectiles(proj){
         case "firewall":
         case "skeleton wave":
         case "remove obstacle wave":
-        case "push wave":
             drawArea(proj);
             break;
         case "healbeam":
