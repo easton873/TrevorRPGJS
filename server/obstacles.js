@@ -10,9 +10,13 @@ module.exports = {
     addObstacle,
     removeObstacle,
     createWallRing,
+    createWaterRing,
+    createWater,
     placeTemporaryWall,
     expireObstacles,
 }
+
+const { createSlowEffect, giveEffect } = require('./effects.js');
 
 function hurt(guy){
     guy.takeDamage(guy, 1);
@@ -48,6 +52,25 @@ function createHole(pos, dimensions){
         actionFunc: kill,
         unpassable: false,
         image : "black",
+    }
+}
+
+// Standing in water slows you: every tick spent in it gives a short slow, which wears off a moment
+// after you step out (the same trick a fire aura uses to keep a fire ward on).
+const WATER_SLOW_DURATION = 2;
+const WATER_SLOW_MAGNITUDE = 3;
+
+function slowDown(guy){
+    giveEffect(guy, createSlowEffect(guy, WATER_SLOW_DURATION, WATER_SLOW_MAGNITUDE));
+}
+
+function createWater(pos, dimensions){
+    return{
+        pos: pos,
+        dimensions: dimensions,
+        actionFunc: slowDown,
+        unpassable: false,
+        image: "water",
     }
 }
 
@@ -138,18 +161,23 @@ function handleObstacles(state){
         }
     });
 }
-// Puts a one-square wall at (x, y) that vanishes after `duration` ticks. It is skipped (and false is
-// returned) if the square is off the board, already holds an obstacle, or has somebody standing on
-// it: a wall must never trap or bury anyone.
-function placeTemporaryWall(state, x, y, duration){
-    const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+// Puts a one-square obstacle (made by `make`) at (x, y) that vanishes after `duration` ticks. Skipped
+// (false is returned) if the square is off the board or already holds an obstacle. A solid obstacle is
+// also skipped if somebody is standing on the square: it must never trap or bury anyone.
+function placeTemporary(state, x, y, duration, make){
     if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) return false;
     if (lookUpObstacle({x: x, y: y}, state.obstacles)) return false;
-    if (Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here)) return false;
-    const wall = createWall({x: x, y: y}, {x: 1, y: 1});
-    wall.ticksLeft = duration;
-    addObstacle(state, wall);
+    const obstacle = make({x: x, y: y}, {x: 1, y: 1});
+    const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
+    if (obstacle.unpassable &&
+        (Object.values(state.players).some(here) || state.allies.some(here) || state.enemies.some(here))) return false;
+    obstacle.ticksLeft = duration;
+    addObstacle(state, obstacle);
     return true;
+}
+
+function placeTemporaryWall(state, x, y, duration){
+    return placeTemporary(state, x, y, duration, createWall);
 }
 
 // Raises a ring of walls `radius` squares out from `center` (2 by default), leaving the square inside
@@ -159,6 +187,19 @@ function createWallRing(state, center, duration, radius = 2){
         for (let dy = -radius; dy <= radius; ++dy){
             if (Math.max(Math.abs(dx), Math.abs(dy)) === radius){
                 placeTemporaryWall(state, center.x + dx, center.y + dy, duration);
+            }
+        }
+    }
+}
+
+// A square of water `thickness` squares thick around `center`, leaving the 3x3 square around it open.
+// Water can be walked through (it only slows you), so it goes on occupied squares too.
+function createWaterRing(state, center, duration, thickness){
+    const INNER = 2; // the first square out from the open 3x3
+    for (let dx = -(INNER + thickness - 1); dx <= INNER + thickness - 1; ++dx){
+        for (let dy = -(INNER + thickness - 1); dy <= INNER + thickness - 1; ++dy){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) >= INNER){
+                placeTemporary(state, center.x + dx, center.y + dy, duration, createWater);
             }
         }
     }

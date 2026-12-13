@@ -28,13 +28,14 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
-const { createWallRing, placeTemporaryWall } = require('./obstacles.js');
+const { createWallRing, createWaterRing, placeTemporaryWall } = require('./obstacles.js');
 const { inFront } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
 const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
+const MOAT_TYPE = "moat";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -48,6 +49,10 @@ function doMove(state, player, targets){
         case WALL_TYPE:
             createWallRing(state, player.pos, move.duration, move.radius);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
+            break;
+        case MOAT_TYPE:
+            createWaterRing(state, player.pos, move.duration, move.thickness);
+            xpBusiness(move);
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -126,6 +131,17 @@ function tagClasses(move, ...classes){
 //   prerequisite: the name of a spell a player must already own before the teacher sells them this one
 //   xp:           how much experience it takes to level up (see xpNeeded), instead of the default curve
 // e.g. createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE, upgrades, {prerequisite: "summon skeleton"})
+// Defense spells level up faster than the others: each level takes half the experience it would by
+// the default curve (a cast of a wall spell, or each thing a remove spell destroys, is one point).
+const DEFENSE_XP = {multiplier: 0.5};
+
+// Marks a spell as a defense spell: sold at half price to Defense players, and quicker to level.
+function tagDefense(move){
+    move.xpCurve = DEFENSE_XP;
+    move.nextLevel = xpNeeded(DEFENSE_XP, 1);
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
 function createMove(name, type, cost, price, options = {}){
     let move = {name: name, type: type, cost: cost, price: price, classes: [], xp: 0, level: 1, skillPoints: 0, nextLevel: xpNeeded(options.xp, 1), last: 0};
     if (options.prerequisite){
@@ -237,7 +253,7 @@ function createWallUp(duration){
     move.radius = 2; // how far out the walls stand: 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Wall up with a wider ring: a 5x5 clear space to move around in. A defense spell.
@@ -247,7 +263,7 @@ function createWallUpPlus(duration){
     move.radius = 3;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Flies up to `range` squares; the enemy it hits gets a wall up (a ring of walls with a 3x3 clear space,
@@ -258,7 +274,19 @@ function createWalledIn(range, duration){
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
+}
+
+// A square of water around the caster, `thickness` squares thick, with a 3x3 open space inside. Walking
+// through water slows you down. Thickness, duration and mana cost can all be upgraded. A defense spell.
+function createMoat(thickness, duration){
+    let move = createMove("moat", MOAT_TYPE, 15, 800);
+    move.thickness = thickness;
+    move.duration = duration;
+    move.upgrades = [createUpgrade("thickness", UP),
+    createAmountUpgrade("duration", 20, UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
 }
 
 // One wall on the square the caster is facing, gone after `duration` ticks. Defense spell.
@@ -267,7 +295,7 @@ function createPlaceWall(duration){
     move.duration = duration;
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Flies up to `range` squares and destroys the first wall (impassable obstacle) it meets; lava, holes
@@ -278,7 +306,7 @@ function createRemoveWall(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
@@ -287,7 +315,7 @@ function createRemoveObstacle(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 // How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
@@ -300,7 +328,7 @@ function createRemoveObstacleWave(range){
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, DEFENSE_CLASS);
+    return tagDefense(move);
 }
 
 function createSkeletonWave(){
@@ -638,6 +666,7 @@ function createAll(){
         "wall up+": createWallUpPlus(100),
         "place wall": createPlaceWall(100),
         "walled in": createWalledIn(15, 100),
+        moat: createMoat(2, 200),
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
         "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),

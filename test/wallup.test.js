@@ -273,3 +273,72 @@ describe('walled in', () => {
         assert.strictEqual(walls(state).length, 0);
     });
 });
+
+describe('water and the moat', () => {
+    const water = (state) => state.obstacles.content.filter((o) => o.image === 'water');
+    const castMoat = (extra = {}) => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, Object.assign({ moves: ['moat'], current: 'moat', x: 10, y: 15 }, extra));
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        return { state, player };
+    };
+
+    it('moat: 800 gold, 15 mana, 200 ticks, two thick, with upgradable thickness, duration and cost', () => {
+        const m = w.createAll().moat;
+        assert.strictEqual(m.price, 800);
+        assert.strictEqual(m.cost, 15);
+        assert.strictEqual(m.duration, 200);
+        assert.strictEqual(m.thickness, 2);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'thickness']);
+    });
+
+    it('puts two squares of water around a clear 3x3, which dry up after 200 ticks', () => {
+        const { state, player } = castMoat();
+        const placed = water(state);
+        assert.strictEqual(placed.length, 7 * 7 - 3 * 3);
+        for (const o of placed) {
+            const ring = Math.max(Math.abs(o.pos.x - 10), Math.abs(o.pos.y - 15));
+            assert.ok(ring === 2 || ring === 3, 'two thick, starting just outside the 3x3');
+        }
+        w.tick(199, player);
+        assert.strictEqual(water(state).length, 40);
+        w.tick(1, player);
+        assert.strictEqual(water(state).length, 0);
+    });
+
+    it('a thicker moat makes a wider ring', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['moat'], current: 'moat', x: 10, y: 15 });
+        player.moves.moat.thickness = 3;
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        const placed = water(state);
+        assert.ok(placed.some((o) => Math.max(Math.abs(o.pos.x - 10), Math.abs(o.pos.y - 15)) === 4));
+    });
+
+    it('does not block movement, but slows whoever stands in it', () => {
+        const { state, player } = castMoat();
+        const spot = water(state)[0].pos;
+        player.pos.x = spot.x;
+        player.pos.y = spot.y;
+        const normal = w.createAll().magicbolt && require('../server/chain.js').getSpeed(player);
+        w.tick(2, player);
+        assert.ok(require('../server/chain.js').getSpeed(player) > normal, 'slowed in the water');
+        player.pos.x = 10;
+        player.pos.y = 15;
+        w.tick(4, player);
+        assert.strictEqual(require('../server/chain.js').getSpeed(player), normal, 'back to normal a moment after leaving');
+    });
+
+    it('defense spells level up faster than normal ones', () => {
+        const all = w.createAll();
+        assert.ok(all.moat.nextLevel < all.magicbolt.nextLevel);
+        for (const name of ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove obstacle', 'remove obstacle wave', 'moat']) {
+            assert.strictEqual(all[name].nextLevel, 5, name);
+        }
+    });
+});
