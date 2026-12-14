@@ -28,7 +28,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile } = require('./projectile.js');
-const { createWallRing, createMoatRing, createHoleBlock, placeTemporaryWall } = require('./obstacles.js');
+const { createWallRing, createMoatRing, placeTemporaryWall } = require('./obstacles.js');
 const { inFront } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
@@ -36,7 +36,6 @@ const SUM_TYPE = "summon";
 const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
 const MOAT_TYPE = "moat";
-const PLACE_HOLE_TYPE = "placehole";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -53,10 +52,6 @@ function doMove(state, player, targets){
             break;
         case MOAT_TYPE:
             createMoatRing(state, player.pos, move.duration, move.material, move.innerRadius, move.thickness);
-            xpBusiness(move);
-            break;
-        case PLACE_HOLE_TYPE:
-            createHoleBlock(state, player.pos, player.pos.direction, move.duration);
             xpBusiness(move);
             break;
         case PLACE_WALL_TYPE: {
@@ -282,7 +277,7 @@ function createWalledIn(range, duration){
     return tagDefense(move);
 }
 
-// A square of `material` (water, lava or hole) around the caster with an open space inside: the
+// A square of `material` (water or hole) around the caster with an open space inside: the
 // first row of it is `innerRadius` squares out (2 leaves a 3x3 open). Defense spell.
 function createMoveMoat(name, cost, price, material, innerRadius, thickness, duration, upgrades){
     let move = createMove(name, MOAT_TYPE, cost, price);
@@ -303,26 +298,10 @@ function createMoat(thickness, duration){
         [createUpgrade("thickness", UP)].concat(moatUpgrades()));
 }
 
-// The same, but lava, which hurts whoever stands in it.
-function createLavaMoat(thickness, duration){
-    return createMoveMoat("lava moat", 20, 1000, "lava", 2, thickness, duration,
-        [createUpgrade("thickness", UP)].concat(moatUpgrades()));
-}
-
 // A ring of holes, only one thick (so it can't be thickened), around a bigger open space: a 5x5, so it
 // ends up as wide across as a normal moat. Whoever is on a hole dies.
 function createHoleMoat(duration){
     return createMoveMoat("hole moat", 30, 2000, "hole", 3, 1, duration, moatUpgrades());
-}
-
-// A 3x3 hole in front of the caster that fills back in after `duration` ticks. Anyone it opens under
-// dies. Defense spell.
-function createPlaceHole(duration){
-    let move = createMove("place hole", PLACE_HOLE_TYPE, 25, 1500);
-    move.duration = duration;
-    move.upgrades = [createAmountUpgrade("duration", 10, UP),
-    createMaxUpgrade("cost", DOWN, 1)];
-    return tagDefense(move);
 }
 
 // One wall on the square the caster is facing, gone after `duration` ticks. Defense spell.
@@ -703,9 +682,7 @@ function createAll(){
         "place wall": createPlaceWall(100),
         "walled in": createWalledIn(15, 100),
         moat: createMoat(2, 200),
-        "lava moat": createLavaMoat(2, 200),
         "hole moat": createHoleMoat(200),
-        "place hole": createPlaceHole(100),
         "remove wall": createRemoveWall(15),
         "remove obstacle": createRemoveObstacle(15),
         "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),

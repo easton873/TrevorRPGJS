@@ -11,14 +11,12 @@ module.exports = {
     removeObstacle,
     createWallRing,
     createMoatRing,
-    createHoleBlock,
     createWater,
     placeTemporaryWall,
     expireObstacles,
 }
 
 const { createSlowEffect, giveEffect } = require('./effects.js');
-const { UP, DOWN, LEFT, RIGHT } = require('./constants.js');
 
 function hurt(guy){
     guy.takeDamage(guy, 1);
@@ -194,12 +192,12 @@ function createWallRing(state, center, duration, radius = 2){
     }
 }
 
-// What a moat can be made of. Water only slows you, lava hurts, and a hole kills.
-const MOAT_MATERIALS = {water: createWater, lava: createLava, hole: createHole};
+// What a moat can be made of. Water only slows you, and a hole kills.
+const MOAT_MATERIALS = {water: createWater, hole: createHole};
 
 // A square ring of `material` (see above) `thickness` squares thick around `center`. Its first row of
 // squares is `innerRadius` out, so everything closer than that (a 3x3 for radius 2, a 5x5 for radius 3)
-// is left open. Water, lava and holes can all be walked onto, so they go on occupied squares too.
+// is left open. Water and holes can both be walked onto, so they go on occupied squares too.
 function createMoatRing(state, center, duration, material, innerRadius, thickness){
     const make = MOAT_MATERIALS[material];
     const outer = innerRadius + thickness - 1;
@@ -208,20 +206,6 @@ function createMoatRing(state, center, duration, material, innerRadius, thicknes
             if (Math.max(Math.abs(dx), Math.abs(dy)) >= innerRadius){
                 placeTemporary(state, center.x + dx, center.y + dy, duration, make);
             }
-        }
-    }
-}
-
-// A 3x3 hole starting right in front of `pos` (the square it faces is the middle of its near side), so it
-// never covers the caster. Anyone standing in it dies. It fills back in after `duration` ticks.
-function createHoleBlock(state, pos, direction, duration){
-    const forward = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[direction];
-    if (!forward) return;
-    const sideways = {x: -forward.y, y: forward.x};
-    for (let ahead = 1; ahead <= 3; ++ahead){
-        for (let side = -1; side <= 1; ++side){
-            placeTemporary(state, pos.x + forward.x * ahead + sideways.x * side,
-                pos.y + forward.y * ahead + sideways.y * side, duration, createHole);
         }
     }
 }
