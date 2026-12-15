@@ -399,17 +399,19 @@ function createRingOfFire(damage, range, duration, thickness){
     return tagClasses(move, DEFENSE_CLASS);
 }
 
-// A wall of fire right in front of the caster, in whatever direction they face: its first row is `range`
-// squares out, `thickness` rows thick, and 2 * range + 1 squares across. Cheaper than ring of fire. A defense
-// spell that levels like the normal spells do.
-function createFireWall(damage, range, duration, thickness){
+// A wall of fire right in front of the caster, in whatever direction they face: always `range` squares
+// out, `width` squares across and `thickness` rows thick (extra rows go further away from the caster).
+// Cheaper than ring of fire. Thickness, width, damage, duration and mana cost can be upgraded, but not
+// range. A defense spell that levels like the normal spells do.
+function createFireWall(damage, range, duration, thickness, width){
     let move = createAuraMove("firewall", 5, 100, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
-    createMaxUpgrade("range", UP, 6),
     createUpgrade("thickness", UP),
+    createAmountUpgrade("width", 2, UP),
     createMaxUpgrade("cost", DOWN, 1),
     createAmountUpgrade("duration", 10, UP)]);
     move.thickness = thickness;
+    move.width = width;
     return tagClasses(move, DEFENSE_CLASS);
 }
 
@@ -687,7 +689,7 @@ function createAll(){
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
-        firewall: createFireWall(.2, 2, 50, 1),
+        firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
         "wall up+": createWallUpPlus(100),

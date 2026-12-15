@@ -171,13 +171,15 @@ describe('other repaired spells', () => {
         const m = all.firewall;
         assert.ok(m.cost < all['ring of fire'].cost && m.price < all['ring of fire'].price);
         assert.strictEqual(m.thickness, 1);
+        assert.strictEqual(m.width, 5);
         assert.deepStrictEqual(m.classes, [5]);
-        assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'damage', 'duration', 'thickness', 'width']);
+        assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
         assert.strictEqual(m.nextLevel, all.magicbolt.nextLevel, 'it levels at the normal rate');
         assert.strictEqual(m.xpCurve, undefined);
     });
 
-    it('firewall only burns in front of the caster, two cells out and five across', () => {
+    it('firewall only burns in front of the caster, two cells out and five across to start', () => {
         const { id, player } = caster('firewall'); // facing right from (3, 3)
         const front = w.placeEnemy(state, 5, 3, 0);
         const frontEdge = w.placeEnemy(state, 5, 5, 1);
@@ -189,7 +191,20 @@ describe('other repaired spells', () => {
         assert.strictEqual(behind.hp, 1000, 'nothing behind the caster');
     });
 
-    it('firewall follows the way the caster faces, and thickens upward', () => {
+    it('a wider firewall is longer, centered on the caster, and the range stays put', () => {
+        const { id, player } = w.addPlayer(state, { moves: ['firewall'], current: 'firewall', x: 8, y: 8, direction: w.UP });
+        player.moves.firewall.width = 7;
+        const edge = w.placeEnemy(state, 11, 6, 0);
+        const past = w.placeEnemy(state, 12, 6, 1);
+        const nearer = w.placeEnemy(state, 8, 7, 2);
+        [edge, past, nearer].forEach((e) => { e.speed = 1e9; });
+        cast(id, player, 8);
+        assert.ok(edge.hp < 1000, 'three to the side now burns');
+        assert.strictEqual(past.hp, 1000);
+        assert.strictEqual(nearer.hp, 1000, 'the wall still starts two squares out');
+    });
+
+    it('firewall follows the way the caster faces, and thickens away from them', () => {
         const { id, player } = w.addPlayer(state, { moves: ['firewall'], current: 'firewall', x: 8, y: 8, direction: w.UP });
         player.moves.firewall.thickness = 2;
         const near = w.placeEnemy(state, 8, 6, 0);

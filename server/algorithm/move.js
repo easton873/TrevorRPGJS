@@ -371,16 +371,17 @@ function moveThickAura(proj){
 }
 
 // A wall of fire in the direction the caster faces: `thickness` rows, the first `radius` squares out
-// and each next one a square further, each row 2 * radius + 1 squares across (as wide as that side of
-// the ring a thick aura would be).
+// and each next one a square further away from the caster, each row `width` squares across and
+// centered on the line the caster is facing along.
 function moveFrontWall(proj){
     if (proj.area.length == 0){
         const ahead = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[proj.pos.direction];
         if (!ahead) return;
         const across = {x: -ahead.y, y: ahead.x};
+        const half = Math.floor((proj.width || 1) / 2);
         for (let row = 0; row < (proj.thickness || 1); ++row){
             const distance = proj.radius + row;
-            for (let side = -proj.radius; side <= proj.radius; ++side){
+            for (let side = -half; side <= half; ++side){
                 proj.area.push(createPos(proj.pos.x + ahead.x * distance + across.x * side,
                     proj.pos.y + ahead.y * distance + across.y * side));
             }

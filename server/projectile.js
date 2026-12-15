@@ -240,6 +240,7 @@ function createProjectile(state, player, targets, startPos){
         case "firewall": {
             let firewall = auraProj(playersPosPos, targets, moveFrontWall, checkAreaCollision, singleAreaOnCollision);
             firewall.thickness = move.thickness;
+            firewall.width = move.width;
             return firewall;
         }
         case "landmine":
