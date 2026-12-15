@@ -137,7 +137,7 @@ function createTrapper(x, y){
 function spawnRandomEnemy(){
     let enemies = [createDummy, createLineWalker, createChaser,
         createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy];
+        createFreezer, createFireballGuy, createTrapper];
     return enemies[Math.floor(Math.random() * enemies.length)];
 }
 
