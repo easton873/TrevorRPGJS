@@ -401,7 +401,7 @@ function createFireUp(damage, range, duration, thickness){
 
 // A wall of fire right in front of the caster, in whatever direction they face: its first row is `range`
 // squares out, `thickness` rows thick, and 2 * range + 1 squares across. Cheaper than fire up. A defense
-// spell.
+// spell that levels like the normal spells do.
 function createFireWall(damage, range, duration, thickness){
     let move = createAuraMove("firewall", 5, 100, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
@@ -410,7 +410,7 @@ function createFireWall(damage, range, duration, thickness){
     createMaxUpgrade("cost", DOWN, 1),
     createAmountUpgrade("duration", 10, UP)]);
     move.thickness = thickness;
-    return tagDefense(move);
+    return tagClasses(move, DEFENSE_CLASS);
 }
 
 function createLandmine(damage){

@@ -173,6 +173,8 @@ describe('other repaired spells', () => {
         assert.strictEqual(m.thickness, 1);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
+        assert.strictEqual(m.nextLevel, all.magicbolt.nextLevel, 'it levels at the normal rate');
+        assert.strictEqual(m.xpCurve, undefined);
     });
 
     it('firewall only burns in front of the caster, two cells out and five across', () => {
