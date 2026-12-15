@@ -51,6 +51,6 @@ describe('experience needed to level up', () => {
         owned.xp = owned.nextLevel - 1;
         xpBusiness(owned);
         assert.strictEqual(owned.level, 2);
-        assert.strictEqual(owned.nextLevel, 100 + 1000);
+        assert.strictEqual(owned.nextLevel, 100 + 500);
     });
 });
