@@ -15,6 +15,7 @@ module.exports = {
     createManaBoostBolt,
     createFireWave,
     createEnergyStream,
+    createTeleport,
     createFireball,
     createSummonSkeleton,
     createShadowball,
@@ -30,7 +31,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
 const {createSummon} = require('./allies');
 const { createProjectile, createWallWaveProjectile } = require('./projectile.js');
 const { createWallRing, createMoatRing, placeTemporaryWall } = require('./obstacles.js');
-const { inFront } = require('./algorithm/move.js');
+const { inFront, checkMove, createStateBounds } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
@@ -38,6 +39,34 @@ const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
 const MOAT_TYPE = "moat";
 const WALL_WAVE_TYPE = "wallwave";
+const TELEPORT_TYPE = "teleport";
+
+const TELEPORT_DISTANCE = 5;
+// How far each teleport turns from the way the player is facing: the directions run clockwise
+// (UP, RIGHT, DOWN, LEFT), so a quarter turn is 1.
+const TELEPORT_TURNS = {forward: 0, right: 1, back: 2, left: 3};
+
+// Jumps the player `distance` squares, relative to the way they face (they keep facing it). Walls
+// don't get in the way of the jump, but the landing square must be free: if it isn't (or it is off
+// the board), the player lands on the furthest free square short of it.
+function teleportPlayer(state, player, turn, distance){
+    const direction = (player.pos.direction - 1 + turn) % 4 + 1;
+    const bounds = createStateBounds(state.gridsize);
+    for (let d = distance; d > 0; --d){
+        const spot = {x: player.pos.x, y: player.pos.y};
+        switch(direction){
+            case UP: spot.y -= d; break;
+            case DOWN: spot.y += d; break;
+            case LEFT: spot.x -= d; break;
+            case RIGHT: spot.x += d; break;
+        }
+        if (checkMove(spot, bounds, state.obstacles)){
+            player.pos.x = spot.x;
+            player.pos.y = spot.y;
+            return;
+        }
+    }
+}
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -59,6 +88,10 @@ function doMove(state, player, targets){
         case MOAT_TYPE:
             createMoatRing(state, player.pos, move.duration, move.material, move.innerRadius, move.thickness);
             xpBusiness(move);
+            break;
+        case TELEPORT_TYPE:
+            teleportPlayer(state, player, TELEPORT_TURNS[move.way], move.distance);
+            xpBusiness(move); // it hits nothing, so casting it is what levels it up
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -473,6 +506,15 @@ function createEnergyStream(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
+// "teleport forward", "teleport right", "teleport left" and "teleport back".
+function createTeleport(way, distance){
+    let move = createMove("teleport " + way, TELEPORT_TYPE, 3, 200);
+    move.way = way;
+    move.distance = distance;
+    move.upgrades = [createMaxUpgrade("cost", DOWN, 1)];
+    return tagClasses(move, CLASSIC_CLASS);
+}
+
 function createHealwave(damage, range){
     return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
     [createUpgrade("damage", DOWN),
@@ -731,6 +773,10 @@ function createAll(){
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
         energystream: createEnergyStream(8, 7),
+        "teleport forward": createTeleport("forward", TELEPORT_DISTANCE),
+        "teleport right": createTeleport("right", TELEPORT_DISTANCE),
+        "teleport left": createTeleport("left", TELEPORT_DISTANCE),
+        "teleport back": createTeleport("back", TELEPORT_DISTANCE),
         healwave: createHealwave(-5, 4),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),

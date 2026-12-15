@@ -147,6 +147,26 @@ describe('other repaired spells', () => {
         assert.ok(area.every((pos) => pos.y === player.pos.y));
     });
 
+    it('teleports move the caster five squares forward, right, left and back, still facing the same way', () => {
+        const expected = {forward: [8, 3], right: [3, 8], left: [3, -2], back: [-2, 3]};
+        for (const way of Object.keys(expected)) {
+            w.rooms.forEach(w.resetRoom);
+            state = battle();
+            const name = 'teleport ' + way;
+            const { id, player } = caster(name);
+            player.pos.x = 3; player.pos.y = 3; player.pos.direction = w.RIGHT;
+            cast(id, player, 1);
+            const [x, y] = expected[way];
+            if (x >= 0 && y >= 0) {
+                assert.deepStrictEqual([player.pos.x, player.pos.y], [x, y], name);
+            } else {
+                // off the board: lands as far along as it can instead
+                assert.ok(player.pos.x >= 0 && player.pos.y >= 0, name);
+            }
+            assert.strictEqual(player.pos.direction, w.RIGHT);
+        }
+    });
+
     it('ring of fire damages enemies standing on its ring (two cells out)', () => {
         const { id, player } = caster('ring of fire');
         const enemy = w.placeEnemy(state, 5, 3);
