@@ -500,10 +500,11 @@ function createShockwave(damage, range){
 }
 
 function createEnergyStream(damage, range){
-    return tagClasses(createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
+    // not tagged with a class, so it is misc
+    return createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+    createMaxUpgrade("cost", DOWN, 1)]);
 }
 
 // "teleport forward", "teleport right", "teleport left" and "teleport back".
@@ -512,7 +513,7 @@ function createTeleport(way, distance){
     move.way = way;
     move.distance = distance;
     move.upgrades = [createMaxUpgrade("cost", DOWN, 1)];
-    return tagClasses(move, CLASSIC_CLASS);
+    return move; // not tagged with a class, so it is misc
 }
 
 function createHealwave(damage, range){
