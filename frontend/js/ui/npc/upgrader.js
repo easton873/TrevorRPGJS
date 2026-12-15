@@ -62,6 +62,11 @@ function createMoveCard(move) {
         el('header', { class: 'upgrade-card__header' }, [
             el('h3', { class: 'upgrade-card__name', text: move.name }),
             points,
+            el('button', {
+                class: 'btn btn--sm', type: 'button', text: 'Respec',
+                title: 'Take back every upgrade on this spell and get its skill points back',
+                onclick: () => act('respecMove', move.name),
+            }),
         ]),
         list,
     ]);
