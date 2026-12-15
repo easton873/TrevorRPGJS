@@ -1,5 +1,5 @@
 // imports for the future
-const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, noMove,
+const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, moveThickAura, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
@@ -232,8 +232,11 @@ function createProjectile(state, player, targets, startPos){
             let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
-        case "firewall":
-            return auraProj(playersPosPos, targets, moveAura, checkAreaCollision, singleAreaOnCollision);
+        case "firewall": {
+            let firewall = auraProj(playersPosPos, targets, moveThickAura, checkAreaCollision, singleAreaOnCollision);
+            firewall.thickness = move.thickness;
+            return firewall;
+        }
         case "landmine":
             let landmine = normalProj(shooter, playersPosPos, targets, move.name, noMove, mineCollision);
             landmine.range = 3;

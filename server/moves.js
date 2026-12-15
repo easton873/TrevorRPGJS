@@ -385,12 +385,17 @@ function createAfterImage(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
-function createFireWall(damage, range, duration){
-    return tagClasses(createAuraMove("firewall", 10, 200, damage, range, duration,
+// A ring of fire around the caster: its first row is `range` squares out and it is `thickness` squares
+// thick (each extra row a square further out). A defense spell.
+function createFireWall(damage, range, duration, thickness){
+    let move = createAuraMove("firewall", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
     createMaxUpgrade("range", UP, 6),
+    createUpgrade("thickness", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]), CLASSIC_CLASS);
+    createAmountUpgrade("duration", 10, UP)]);
+    move.thickness = thickness;
+    return tagDefense(move);
 }
 
 function createLandmine(damage){
@@ -666,7 +671,7 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
-        firewall: createFireWall(.2, 2, 50),
+        firewall: createFireWall(.2, 2, 50, 2),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
         "wall up+": createWallUpPlus(100),

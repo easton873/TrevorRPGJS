@@ -143,6 +143,25 @@ describe('other repaired spells', () => {
         assert.ok(enemy.hp < 1000);
     });
 
+    it('firewall is two thick to start: a second ring one cell further out burns too, and no further', () => {
+        const { id, player } = caster('firewall');
+        const inner = w.placeEnemy(state, 5, 3);
+        const outer = w.placeEnemy(state, 6, 3, 1);
+        const beyond = w.placeEnemy(state, 7, 3, 2);
+        [inner, outer, beyond].forEach((e) => { e.speed = 1e9; });
+        cast(id, player, 8);
+        assert.ok(inner.hp < 1000);
+        assert.ok(outer.hp < 1000);
+        assert.strictEqual(beyond.hp, 1000);
+    });
+
+    it('firewall is a defense spell with a thickness upgrade', () => {
+        const m = w.createAll().firewall;
+        assert.strictEqual(m.thickness, 2);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
+    });
+
     it('armageddon damages enemies in the battle room', () => {
         const { id, player } = caster('armageddon');
         const enemy = w.placeEnemy(state, 8, 8);

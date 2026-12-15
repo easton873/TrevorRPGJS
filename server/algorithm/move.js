@@ -20,6 +20,7 @@ module.exports = {
     moveStraight,
     moveRandom,
     moveAura,
+    moveThickAura,
     moveArea,
     moveAreaFromCenter,
     moveDirectionalWave,
@@ -348,6 +349,23 @@ function moveAura(proj){
             proj.area.push(createPos(startX, startY));
             startY -= 1;
         }
+    }
+}
+
+// An aura ring that can be several squares thick: `thickness` rings, the first `radius` squares out
+// and each next one a square further out.
+function moveThickAura(proj){
+    if (proj.area.length == 0){
+        const inner = proj.radius;
+        let rings = [];
+        for (let radius = inner; radius < inner + (proj.thickness || 1); ++radius){
+            proj.radius = radius;
+            proj.area = [];
+            moveAura(proj);
+            rings = rings.concat(proj.area);
+        }
+        proj.radius = inner;
+        proj.area = rings;
     }
 }
 
