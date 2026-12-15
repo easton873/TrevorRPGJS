@@ -163,18 +163,15 @@ describe('other repaired spells', () => {
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
         assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
-        assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'the first level costs the same as a normal spell');
-        assert.deepStrictEqual(m.xpCurve, { type: 'exponential', start: 10, increase: 5 });
+        assert.deepStrictEqual(m.xpCurve, { type: 'exponential', start: 200, increase: 7 });
     });
 
-    it('ring of fire and firewall scale like an aura', () => {
+    it('firewall scales like an aura and ring of fire starts at 200 and multiplies by 7', () => {
         const { xpNeeded } = require('../server/moves.js');
         const all = w.createAll();
-        for (const name of ['ring of fire', 'firewall']){
-            const curve = all[name].xpCurve;
-            assert.deepStrictEqual([1, 2, 3, 4].map((l) => xpNeeded(curve, l)), [10, 50, 250, 1250]);
-            assert.ok(xpNeeded(curve, 3) > xpNeeded(undefined, 3), name + ' needs more xp for level 3 than a normal spell');
-        }
+        assert.deepStrictEqual([1, 2, 3, 4, 5].map((l) => xpNeeded(all.firewall.xpCurve, l)), [10, 50, 250, 1250, 6250]);
+        assert.deepStrictEqual([1, 2, 3, 4, 5].map((l) => xpNeeded(all['ring of fire'].xpCurve, l)), [200, 1400, 9800, 68600, 480200]);
+        assert.strictEqual(all['ring of fire'].nextLevel, 200);
     });
 
     it('firewall is a cheaper defense spell with a thickness upgrade', () => {

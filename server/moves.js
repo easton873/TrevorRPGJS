@@ -406,12 +406,15 @@ function createAfterImage(duration){
 // A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
+// Ring of fire levels far slower than an aura: 200 xp for the first level, then 7 times the last.
+const RING_OF_FIRE_XP = {type: "exponential", start: 200, increase: 7};
+
 function createRingOfFire(damage, range, duration, thickness){
     let move = createAuraMove("ring of fire", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
     createUpgrade("thickness", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    createAmountUpgrade("duration", 10, UP)], {xp: RING_OF_FIRE_XP});
     move.thickness = thickness;
     return tagClasses(move, DEFENSE_CLASS);
 }
