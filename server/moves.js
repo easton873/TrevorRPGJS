@@ -530,8 +530,8 @@ function createFireWave(damage, range){
 }
 
 // Every aura (heal, damage, fire and firewall) gives experience per target per tick, so they all level
-// on the same curve: 25, then 125, 625... (each level takes 5 times the last).
-const AURA_XP = {type: "exponential", start: 25, increase: 5};
+// on the same curve: 100, then 500, 2500... (each level takes 5 times the last).
+const AURA_XP = {type: "exponential", start: 100, increase: 5};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,

@@ -15,16 +15,16 @@ describe('damageaura', () => {
         ({ id, player } = w.addPlayer(state, { moves: ['damageaura'], current: 'damageaura' }));
     });
 
-    it('has radius 3, a 25 xp curve that grows x5, and no upgrade for projectile range', () => {
+    it('has radius 3, a 100 xp curve that grows x5, and no upgrade for projectile range', () => {
         const move = w.createAll().damageaura;
         assert.strictEqual(move.range, 3);
         assert.strictEqual(move.damage, .05);
         assert.strictEqual(move.price, 800);
         assert.strictEqual(move.cost, 10);
         assert.strictEqual(move.upgrades.find((u) => u.attribute === 'damage').amount, .05);
-        assert.strictEqual(move.nextLevel, 25);
+        assert.strictEqual(move.nextLevel, 100);
         const { xpNeeded } = require('../server/moves.js');
-        assert.deepStrictEqual([1, 2, 3].map((l) => xpNeeded(move.xpCurve, l)), [25, 125, 625]);
+        assert.deepStrictEqual([1, 2, 3].map((l) => xpNeeded(move.xpCurve, l)), [100, 500, 2500]);
         assert.ok(!move.upgrades.some((u) => u.attribute === 'projRange'));
     });
 
