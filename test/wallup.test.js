@@ -355,3 +355,62 @@ describe('hole moat', () => {
         assert.ok(!('remove obstacle wave' in all));
     });
 });
+
+describe('wall wave', () => {
+    const placed = (state) => state.obstacles.content.filter((o) => o.ticksLeft !== undefined);
+    const cast = (extra = {}) => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, Object.assign({ moves: ['wall wave'], current: 'wall wave', x: 2, y: 5, direction: w.RIGHT }, extra));
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        return { state, player };
+    };
+
+    it('is a defense spell that starts at range 6, with upgradable range, duration and mana cost', () => {
+        const m = w.createAll()['wall wave'];
+        assert.strictEqual(m.range, 6);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'range']);
+    });
+
+    it('raises a row of five walls a tick, each row a square further out, until its range', () => {
+        const { state, player } = cast();
+        w.tick(1, player);
+        assert.strictEqual(placed(state).length, 5, 'the first row');
+        assert.ok(placed(state).every((o) => o.pos.x === 3 && o.pos.y >= 3 && o.pos.y <= 7));
+        w.tick(1, player);
+        assert.strictEqual(placed(state).length, 10);
+        w.tick(10, player);
+        assert.strictEqual(placed(state).length, 30, 'six rows of five, then it stops');
+        assert.strictEqual(Math.max(...placed(state).map((o) => o.pos.x)), 8);
+    });
+
+    it('skips squares with obstacles or creatures, leaving an enemy walled in', () => {
+        const { state, player } = (() => {
+            w.rooms.forEach(w.resetRoom);
+            const room = w.rooms[w.BATTLE_ROOM];
+            const { id, player: p } = w.addPlayer(room, { moves: ['wall wave'], current: 'wall wave', x: 2, y: 5, direction: w.RIGHT });
+            const enemy = w.placeEnemy(room, 5, 5);
+            enemy.speed = 1e9;
+            w.tick(1, p);
+            w.shootProjectile(room, id);
+            return { state: room, player: p, enemy };
+        })();
+        const enemy = state.enemies.find((e) => e.pos && e.pos.x === 5 && e.pos.y === 5);
+        w.tick(8, player);
+        assert.ok(!state.obstacles.content.some((o) => o.pos.x === 5 && o.pos.y === 5), 'no wall on the enemy');
+        for (const [x, y] of [[4, 5], [6, 5], [5, 4], [5, 6]]) {
+            assert.ok(state.obstacles.content.some((o) => o.pos.x === x && o.pos.y === y), 'walled in at ' + x + ',' + y);
+        }
+        assert.ok(enemy);
+    });
+
+    it('goes the way the caster faces, and the walls crumble', () => {
+        const { state, player } = cast({ x: 10, y: 5, direction: w.UP });
+        w.tick(8, player);
+        assert.ok(placed(state).every((o) => o.pos.y < 5), 'all in front of the caster');
+        w.tick(100, player);
+        assert.strictEqual(placed(state).length, 0);
+    });
+});

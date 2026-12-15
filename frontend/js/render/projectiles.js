@@ -215,6 +215,8 @@ export function paintProjectiles(proj){
         case "remove wall wave":
             drawArea(proj);
             break;
+        case "wall wave":
+            break; // nothing flies; the walls it raises are what you see
         case "healbeam":
             drawLightning(proj, WHITE_COLOR);
             break;

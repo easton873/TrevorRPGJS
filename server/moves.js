@@ -27,7 +27,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CHAOS_BOLT_COST, SHOCK_WAVE_COST, SEEKER_COST, LIGHTNING_COST, ARMAGEDDON_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
-const { createProjectile } = require('./projectile.js');
+const { createProjectile, createWallWaveProjectile } = require('./projectile.js');
 const { createWallRing, createMoatRing, placeTemporaryWall } = require('./obstacles.js');
 const { inFront } = require('./algorithm/move.js');
 
@@ -36,6 +36,7 @@ const SUM_TYPE = "summon";
 const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
 const MOAT_TYPE = "moat";
+const WALL_WAVE_TYPE = "wallwave";
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -49,6 +50,10 @@ function doMove(state, player, targets){
         case WALL_TYPE:
             createWallRing(state, player.pos, move.duration, move.radius);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
+            break;
+        case WALL_WAVE_TYPE:
+            state.projectiles.push(createWallWaveProjectile(player, move));
+            xpBusiness(move); // it hits nothing, so casting it is what levels it up
             break;
         case MOAT_TYPE:
             createMoatRing(state, player.pos, move.duration, move.material, move.innerRadius, move.thickness);
@@ -333,6 +338,19 @@ function createRemoveWallWave(range){
     let move = createMove("remove wall wave", PROJ_TYPE, 25, 1000);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
+}
+
+// Sends out rows of walls in the way the caster faces, one row (5 across) a tick, each a square further
+// out, until `range` rows are up. Squares that already have an obstacle or someone on them are skipped,
+// so an enemy it passes over ends up walled in. The walls crumble after `duration` ticks. Defense spell.
+function createWallWave(range, duration){
+    let move = createMove("wall wave", WALL_WAVE_TYPE, 8, 500);
+    move.range = range;
+    move.duration = duration;
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)];
     return tagDefense(move);
 }
@@ -699,6 +717,7 @@ function createAll(){
         "hole moat": createHoleMoat(200),
         "remove wall": createRemoveWall(15),
         "remove wall wave": createRemoveWallWave(WAVE_RANGE),
+        "wall wave": createWallWave(6, 100),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),

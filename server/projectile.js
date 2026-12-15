@@ -5,13 +5,14 @@ const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.j
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
-const { lookUpObstacle, removeObstacle, createWallRing } = require('./obstacles.js');
+const { lookUpObstacle, removeObstacle, createWallRing, placeTemporaryWall } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
 module.exports = {
     createProjectile,
     createExplosion,
     directionlessShot,
+    createWallWaveProjectile,
 }
 
 // Magic orb. It rests every other frame (range is handed back so only moves use it up), but it
@@ -330,6 +331,37 @@ function projOnCollision(proj, enemy, state){
 // Out of range, or stopped by a wall: it blooms right where it stopped (on the wall, if it hit one).
 function projOnFinish(proj, state){
     bloomProj(proj, proj.pos);
+}
+
+// Wall wave: nothing flies. Every tick it raises a row of `width` walls one square further from the caster
+// than the last, across the way the caster faced, until `range` rows are up. Squares that already hold an
+// obstacle or have somebody on them are skipped, so what it passes over is left walled in on the other
+// sides. The proj stays on the caster's square and is never drawn (the walls are what you see).
+const WALL_WAVE_WIDTH = 5;
+
+function createWallWaveProjectile(player, move){
+    const proj = baseProj(player, createPos(player.pos.x, player.pos.y, player.pos.direction), () => [], move.name, moveWallWave, noCollision, noCollision);
+    proj.range = move.range;
+    proj.duration = move.duration;
+    proj.rows = 0;
+    proj.passesThroughWalls = true;
+    return proj;
+}
+
+function noCollision(){
+    return null;
+}
+
+function moveWallWave(proj, state){
+    const ahead = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[proj.pos.direction];
+    if (!ahead) return;
+    const across = {x: -ahead.y, y: ahead.x};
+    proj.rows += 1;
+    const half = Math.floor(WALL_WAVE_WIDTH / 2);
+    for (let side = -half; side <= half; ++side){
+        placeTemporaryWall(state, proj.pos.x + ahead.x * proj.rows + across.x * side,
+            proj.pos.y + ahead.y * proj.rows + across.y * side, proj.duration);
+    }
 }
 
 function createDud(){
