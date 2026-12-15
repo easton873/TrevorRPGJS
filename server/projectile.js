@@ -570,13 +570,15 @@ function singleAreaOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
 }
 
+// The whole square the aura is drawn as, edges included: `radius` squares out from the center in every
+// direction (so it is 2 * radius + 1 squares across).
 function inAura(proj, enemy){
     let startX = proj.pos.x - proj.radius;
     let startY = proj.pos.y - proj.radius;
-    let endX = startX + proj.radius * 2;
-    let endY = startY + proj.radius * 2;
-    for (let y = startY; y < endY; ++y){
-        for (let x = startX; x < endX; ++x){
+    let endX = proj.pos.x + proj.radius;
+    let endY = proj.pos.y + proj.radius;
+    for (let y = startY; y <= endY; ++y){
+        for (let x = startX; x <= endX; ++x){
             let collided = enemy.collisionFunc(enemy, createPos(x, y))
             if (collided){
                 return collided;
@@ -589,7 +591,6 @@ function inAura(proj, enemy){
 // Every tick, each target standing in the aura counts as a hit (so the spell earns experience for
 // it), and the aura's effect is applied to it.
 function checkAuraCollision(proj, enemy, state){
-    //make less-than-or-equal-to if you want drawn area to count as healing as well
     return inAura(proj, enemy) ? enemy : null;
     // tried to fix a bug here by making the valify health round instead of floor,
     // keep an eye on that if it breaks again

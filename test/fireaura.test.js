@@ -51,3 +51,22 @@ describe('fireaura', () => {
         assert.ok(hasEffect(friend, 'freeze'), 'freezable again outside');
     });
 });
+
+describe('aura boundaries', () => {
+    it('cover the whole drawn square, right and bottom edges included', () => {
+        w.rooms.forEach(w.resetRoom);
+        const state = w.rooms[w.BATTLE_ROOM];
+        const { id, player } = w.addPlayer(state, { moves: ['fireaura'], current: 'fireaura', x: 8, y: 8 });
+        const radius = w.createAll().fireaura.range; // 3
+        const bottomRight = w.placeEnemy(state, 8 + radius, 8 + radius, 0);
+        const topLeft = w.placeEnemy(state, 8 - radius, 8 - radius, 1);
+        const outside = w.placeEnemy(state, 8 + radius + 1, 8, 2);
+        [bottomRight, topLeft, outside].forEach((e) => { e.speed = 1e9; });
+        w.tick(1, player);
+        w.shootProjectile(state, id);
+        w.tick(3, player);
+        assert.ok(bottomRight.hp < 1000, 'bottom right corner is hurt');
+        assert.ok(topLeft.hp < 1000, 'top left corner is hurt');
+        assert.strictEqual(outside.hp, 1000, 'one square past the edge is not');
+    });
+});
