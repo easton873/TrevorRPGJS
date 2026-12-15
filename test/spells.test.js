@@ -160,6 +160,8 @@ describe('other repaired spells', () => {
         assert.strictEqual(m.thickness, 2);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
+        assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'it levels at the normal rate, not the faster defense one');
+        assert.strictEqual(m.xpCurve, undefined);
     });
 
     it('armageddon damages enemies in the battle room', () => {

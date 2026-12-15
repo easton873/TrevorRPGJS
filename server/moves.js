@@ -386,7 +386,7 @@ function createAfterImage(duration){
 }
 
 // A ring of fire around the caster: its first row is `range` squares out and it is `thickness` squares
-// thick (each extra row a square further out). A defense spell.
+// thick (each extra row a square further out). A defense spell, but it levels like the normal spells do.
 function createFireWall(damage, range, duration, thickness){
     let move = createAuraMove("firewall", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
@@ -395,7 +395,7 @@ function createFireWall(damage, range, duration, thickness){
     createMaxUpgrade("cost", DOWN, 1),
     createAmountUpgrade("duration", 10, UP)]);
     move.thickness = thickness;
-    return tagDefense(move);
+    return tagClasses(move, DEFENSE_CLASS); // defense class, but it levels at the normal rate
 }
 
 function createLandmine(damage){
