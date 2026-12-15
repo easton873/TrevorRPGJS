@@ -162,8 +162,19 @@ describe('other repaired spells', () => {
         assert.strictEqual(m.cost, 10);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
-        assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'it levels at the normal rate, not the faster defense one');
-        assert.strictEqual(m.xpCurve, undefined);
+        assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
+        assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'the first level costs the same as a normal spell');
+        assert.deepStrictEqual(m.xpCurve, { exponent: 7 });
+    });
+
+    it('ring of fire and firewall use a steeper curve after the first level', () => {
+        const { xpNeeded } = require('../server/moves.js');
+        const all = w.createAll();
+        for (const name of ['ring of fire', 'firewall']){
+            const curve = all[name].xpCurve;
+            assert.deepStrictEqual([1, 2, 3, 4].map((l) => xpNeeded(curve, l)), [10, 21, 158, 2227]);
+            assert.ok(xpNeeded(curve, 3) > xpNeeded(undefined, 3), name + ' needs more xp for level 3 than a normal spell');
+        }
     });
 
     it('firewall is a cheaper defense spell with a thickness upgrade', () => {
@@ -175,8 +186,8 @@ describe('other repaired spells', () => {
         assert.deepStrictEqual(m.classes, [5]);
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'damage', 'duration', 'thickness', 'width']);
         assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
-        assert.strictEqual(m.nextLevel, all.magicbolt.nextLevel, 'it levels at the normal rate');
-        assert.strictEqual(m.xpCurve, undefined);
+        assert.strictEqual(m.nextLevel, all.magicbolt.nextLevel, 'the first level costs the same as a normal spell');
+        assert.deepStrictEqual(m.xpCurve, { exponent: 7 });
     });
 
     it('firewall only burns in front of the caster, two cells out and five across to start', () => {

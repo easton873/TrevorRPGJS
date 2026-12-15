@@ -68,14 +68,15 @@ function doMove(state, player, targets){
     }
 }
 
-function basicXpFormula(lvl){
-    return 10 * lvl + (lvl - 1) * (lvl - 1);
+function basicXpFormula(lvl, exponent = 2){
+    return 10 * lvl + Math.pow(lvl - 1, exponent);
 }
 
 // How much experience a move needs to go from `level` to the next one. Every move levels by the
 // default curve (10, then 21 more, then 34 more...) unless it is made with an `xp` option:
 //   { type: "linear",      start: 5, increase: 5 }   5, then 10, then 15 more...   (each level adds `increase`)
 //   { type: "exponential", start: 5, increase: 2 }   5, then 10, then 20 more...   (each level is `increase` times the last)
+//   { type: "basic", exponent: 7 }                   the default curve with a steeper (or flatter) exponent, default 2
 //   { multiplier: 100 }                              any of these, scaled up (or down) by a factor
 // `start` is what level 1 -> 2 costs. Whatever the curve, the result is a whole number of at least 1.
 function xpNeeded(curve, level){
@@ -89,7 +90,7 @@ function xpNeeded(curve, level){
             needed = curve.start * Math.pow(curve.increase === undefined ? 2 : curve.increase, level - 1);
             break;
         default:
-            needed = basicXpFormula(level);
+            needed = basicXpFormula(level, curve && curve.exponent);
     }
     return Math.max(1, Math.round(needed * multiplier));
 }
@@ -406,13 +407,14 @@ function createAfterImage(duration){
 // A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
+const FIRE_XP = {exponent: 7};
+
 function createRingOfFire(damage, range, duration, thickness){
     let move = createAuraMove("ring of fire", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
-    createMaxUpgrade("range", UP, 6),
     createUpgrade("thickness", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]);
+    createAmountUpgrade("duration", 10, UP)], {xp: FIRE_XP});
     move.thickness = thickness;
     return tagClasses(move, DEFENSE_CLASS);
 }
@@ -427,7 +429,7 @@ function createFireWall(damage, range, duration, thickness, width){
     createUpgrade("thickness", UP),
     createAmountUpgrade("width", 2, UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]);
+    createAmountUpgrade("duration", 10, UP)], {xp: FIRE_XP});
     move.thickness = thickness;
     move.width = width;
     return tagClasses(move, DEFENSE_CLASS);
