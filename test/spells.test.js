@@ -136,15 +136,15 @@ describe('other repaired spells', () => {
         assert.ok(enemy.hp < 1000);
     });
 
-    it('firewall damages enemies standing on its ring (two cells out)', () => {
-        const { id, player } = caster('firewall');
+    it('fire up damages enemies standing on its ring (two cells out)', () => {
+        const { id, player } = caster('fire up');
         const enemy = w.placeEnemy(state, 5, 3);
         cast(id, player, 8);
         assert.ok(enemy.hp < 1000);
     });
 
-    it('firewall is two thick to start: a second ring one cell further out burns too, and no further', () => {
-        const { id, player } = caster('firewall');
+    it('fire up is two thick to start: a second ring one cell further out burns too, and no further', () => {
+        const { id, player } = caster('fire up');
         const inner = w.placeEnemy(state, 5, 3);
         const outer = w.placeEnemy(state, 6, 3, 1);
         const beyond = w.placeEnemy(state, 7, 3, 2);
@@ -155,13 +155,49 @@ describe('other repaired spells', () => {
         assert.strictEqual(beyond.hp, 1000);
     });
 
-    it('firewall is a defense spell with a thickness upgrade', () => {
-        const m = w.createAll().firewall;
+    it('fire up is a defense spell with a thickness upgrade that levels at the normal rate', () => {
+        const m = w.createAll()['fire up'];
         assert.strictEqual(m.thickness, 2);
+        assert.strictEqual(m.price, 200);
+        assert.strictEqual(m.cost, 10);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
         assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'it levels at the normal rate, not the faster defense one');
         assert.strictEqual(m.xpCurve, undefined);
+    });
+
+    it('firewall is a cheaper defense spell with a thickness upgrade', () => {
+        const all = w.createAll();
+        const m = all.firewall;
+        assert.ok(m.cost < all['fire up'].cost && m.price < all['fire up'].price);
+        assert.strictEqual(m.thickness, 1);
+        assert.deepStrictEqual(m.classes, [5]);
+        assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
+    });
+
+    it('firewall only burns in front of the caster, two cells out and five across', () => {
+        const { id, player } = caster('firewall'); // facing right from (3, 3)
+        const front = w.placeEnemy(state, 5, 3, 0);
+        const frontEdge = w.placeEnemy(state, 5, 5, 1);
+        const behind = w.placeEnemy(state, 1, 3, 2);
+        [front, frontEdge, behind].forEach((e) => { e.speed = 1e9; });
+        cast(id, player, 8);
+        assert.ok(front.hp < 1000, 'the middle of the wall');
+        assert.ok(frontEdge.hp < 1000, 'its far edge');
+        assert.strictEqual(behind.hp, 1000, 'nothing behind the caster');
+    });
+
+    it('firewall follows the way the caster faces, and thickens upward', () => {
+        const { id, player } = w.addPlayer(state, { moves: ['firewall'], current: 'firewall', x: 8, y: 8, direction: w.UP });
+        player.moves.firewall.thickness = 2;
+        const near = w.placeEnemy(state, 8, 6, 0);
+        const thick = w.placeEnemy(state, 8, 5, 1);
+        const beyond = w.placeEnemy(state, 8, 4, 2);
+        [near, thick, beyond].forEach((e) => { e.speed = 1e9; });
+        cast(id, player, 8);
+        assert.ok(near.hp < 1000);
+        assert.ok(thick.hp < 1000, 'the second row');
+        assert.strictEqual(beyond.hp, 1000);
     });
 
     it('armageddon damages enemies in the battle room', () => {

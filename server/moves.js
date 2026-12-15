@@ -385,17 +385,32 @@ function createAfterImage(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
-// A ring of fire around the caster: its first row is `range` squares out and it is `thickness` squares
-// thick (each extra row a square further out). A defense spell, but it levels like the normal spells do.
-function createFireWall(damage, range, duration, thickness){
-    let move = createAuraMove("firewall", 10, 200, damage, range, duration,
+// A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
+// `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
+// the normal spells do.
+function createFireUp(damage, range, duration, thickness){
+    let move = createAuraMove("fire up", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
     createMaxUpgrade("range", UP, 6),
     createUpgrade("thickness", UP),
     createMaxUpgrade("cost", DOWN, 1),
     createAmountUpgrade("duration", 10, UP)]);
     move.thickness = thickness;
-    return tagClasses(move, DEFENSE_CLASS); // defense class, but it levels at the normal rate
+    return tagClasses(move, DEFENSE_CLASS);
+}
+
+// A wall of fire right in front of the caster, in whatever direction they face: its first row is `range`
+// squares out, `thickness` rows thick, and 2 * range + 1 squares across. Cheaper than fire up. A defense
+// spell.
+function createFireWall(damage, range, duration, thickness){
+    let move = createAuraMove("firewall", 5, 100, damage, range, duration,
+    [createAmountUpgrade("damage", .1, UP),
+    createMaxUpgrade("range", UP, 6),
+    createUpgrade("thickness", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createAmountUpgrade("duration", 10, UP)]);
+    move.thickness = thickness;
+    return tagDefense(move);
 }
 
 function createLandmine(damage){
@@ -671,7 +686,8 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
-        firewall: createFireWall(.2, 2, 50, 2),
+        "fire up": createFireUp(.2, 2, 50, 2),
+        firewall: createFireWall(.2, 2, 50, 1),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
         "wall up+": createWallUpPlus(100),
