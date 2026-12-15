@@ -83,7 +83,7 @@ export function drawArea(proj){
     switch(proj.type){
         case "explosion":
         case "firewall":
-        case "fire up":
+        case "ring of fire":
         case "firewave":
         case "armageddon":
             color = RED_COLOR;
@@ -210,7 +210,7 @@ export function paintProjectiles(proj){
         case "chainlightning":
         case "armageddon":
         case "firewall":
-        case "fire up":
+        case "ring of fire":
         case "skeleton wave":
         case "remove wall wave":
             drawArea(proj);

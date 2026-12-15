@@ -388,8 +388,8 @@ function createAfterImage(duration){
 // A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
-function createFireUp(damage, range, duration, thickness){
-    let move = createAuraMove("fire up", 10, 200, damage, range, duration,
+function createRingOfFire(damage, range, duration, thickness){
+    let move = createAuraMove("ring of fire", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
     createMaxUpgrade("range", UP, 6),
     createUpgrade("thickness", UP),
@@ -400,7 +400,7 @@ function createFireUp(damage, range, duration, thickness){
 }
 
 // A wall of fire right in front of the caster, in whatever direction they face: its first row is `range`
-// squares out, `thickness` rows thick, and 2 * range + 1 squares across. Cheaper than fire up. A defense
+// squares out, `thickness` rows thick, and 2 * range + 1 squares across. Cheaper than ring of fire. A defense
 // spell that levels like the normal spells do.
 function createFireWall(damage, range, duration, thickness){
     let move = createAuraMove("firewall", 5, 100, damage, range, duration,
@@ -686,7 +686,7 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
-        "fire up": createFireUp(.2, 2, 50, 2),
+        "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),

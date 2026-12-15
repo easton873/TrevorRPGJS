@@ -136,15 +136,15 @@ describe('other repaired spells', () => {
         assert.ok(enemy.hp < 1000);
     });
 
-    it('fire up damages enemies standing on its ring (two cells out)', () => {
-        const { id, player } = caster('fire up');
+    it('ring of fire damages enemies standing on its ring (two cells out)', () => {
+        const { id, player } = caster('ring of fire');
         const enemy = w.placeEnemy(state, 5, 3);
         cast(id, player, 8);
         assert.ok(enemy.hp < 1000);
     });
 
-    it('fire up is two thick to start: a second ring one cell further out burns too, and no further', () => {
-        const { id, player } = caster('fire up');
+    it('ring of fire is two thick to start: a second ring one cell further out burns too, and no further', () => {
+        const { id, player } = caster('ring of fire');
         const inner = w.placeEnemy(state, 5, 3);
         const outer = w.placeEnemy(state, 6, 3, 1);
         const beyond = w.placeEnemy(state, 7, 3, 2);
@@ -155,8 +155,8 @@ describe('other repaired spells', () => {
         assert.strictEqual(beyond.hp, 1000);
     });
 
-    it('fire up is a defense spell with a thickness upgrade that levels at the normal rate', () => {
-        const m = w.createAll()['fire up'];
+    it('ring of fire is a defense spell with a thickness upgrade that levels at the normal rate', () => {
+        const m = w.createAll()['ring of fire'];
         assert.strictEqual(m.thickness, 2);
         assert.strictEqual(m.price, 200);
         assert.strictEqual(m.cost, 10);
@@ -169,7 +169,7 @@ describe('other repaired spells', () => {
     it('firewall is a cheaper defense spell with a thickness upgrade', () => {
         const all = w.createAll();
         const m = all.firewall;
-        assert.ok(m.cost < all['fire up'].cost && m.price < all['fire up'].price);
+        assert.ok(m.cost < all['ring of fire'].cost && m.price < all['ring of fire'].price);
         assert.strictEqual(m.thickness, 1);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));

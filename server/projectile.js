@@ -232,7 +232,7 @@ function createProjectile(state, player, targets, startPos){
             let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
-        case "fire up": {
+        case "ring of fire": {
             let fireUp = auraProj(playersPosPos, targets, moveThickAura, checkAreaCollision, singleAreaOnCollision);
             fireUp.thickness = move.thickness;
             return fireUp;
