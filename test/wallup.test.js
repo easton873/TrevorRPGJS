@@ -2,7 +2,7 @@
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
-const { createWall, lookUpObstacle } = require('../server/obstacles.js');
+const { createWall, createWater, lookUpObstacle } = require('../server/obstacles.js');
 
 const walls = (state) => state.obstacles.content.filter((o) => o.ticksLeft !== undefined);
 
@@ -94,36 +94,11 @@ describe('remove wall', () => {
     });
 });
 
-describe('remove obstacle', () => {
-    it('is a defense spell: 800 gold, 15 mana, range 15', () => {
-        const m = w.createAll()['remove obstacle'];
-        assert.strictEqual(m.price, 800);
-        assert.strictEqual(m.cost, 15);
-        assert.strictEqual(m.range, 15);
-        assert.deepStrictEqual(m.classes, [5]);
-    });
-
-    it('destroys the first obstacle of any kind, corpses included', () => {
-        w.rooms.forEach(w.resetRoom);
-        const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
-        const corpse = w.createCorpse({ x: 4, y: 4 }, { x: 1, y: 1 });
-        const wall = createWall({ x: 8, y: 4 }, { x: 1, y: 1 });
-        w.addObstacle(state, corpse);
-        w.addObstacle(state, wall);
-        w.tick(1, player);
-        w.shootProjectile(state, id);
-        w.tick(12, player);
-        assert.ok(!state.obstacles.content.includes(corpse), 'the corpse is destroyed');
-        assert.ok(state.obstacles.content.includes(wall), 'the wall behind it stays');
-    });
-});
-
-describe('remove obstacle on walls', () => {
+describe('remove wall on walls', () => {
     it('destroys a wall, whether it is the only obstacle or part of a bigger one', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const { id, player } = w.addPlayer(state, { moves: ['remove wall'], current: 'remove wall', x: 2, y: 4, direction: w.RIGHT });
         const wall = createWall({ x: 5, y: 3 }, { x: 1, y: 3 }); // 1x3, the shot meets its middle
         w.addObstacle(state, wall);
         w.tick(1, player);
@@ -136,7 +111,7 @@ describe('remove obstacle on walls', () => {
     it('destroys a wall standing right next to the caster', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle'], current: 'remove obstacle', x: 2, y: 4, direction: w.RIGHT });
+        const { id, player } = w.addPlayer(state, { moves: ['remove wall'], current: 'remove wall', x: 2, y: 4, direction: w.RIGHT });
         const wall = createWall({ x: 3, y: 4 }, { x: 1, y: 1 });
         w.addObstacle(state, wall);
         w.tick(1, player);
@@ -146,10 +121,10 @@ describe('remove obstacle on walls', () => {
     });
 });
 
-describe('remove obstacle wave', () => {
+describe('remove wall wave', () => {
     it('is a defense spell: 1000 gold, 25 mana, the same range as skeleton wave', () => {
         const all = w.createAll();
-        const m = all['remove obstacle wave'];
+        const m = all['remove wall wave'];
         assert.strictEqual(m.price, 1000);
         assert.strictEqual(m.cost, 25);
         assert.strictEqual(m.range, all['skeleton wave'].range);
@@ -157,37 +132,42 @@ describe('remove obstacle wave', () => {
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'range']);
     });
 
-    it('destroys every obstacle in reach, of every kind, and leaves the rest', () => {
+    it('destroys every wall in reach, and leaves corpses, water and what is out of range', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle wave'], current: 'remove obstacle wave', x: 5, y: 5 });
+        const { id, player } = w.addPlayer(state, { moves: ['remove wall wave'], current: 'remove wall wave', x: 5, y: 5 });
         const near = [
             createWall({ x: 6, y: 5 }, { x: 1, y: 1 }),
             createWall({ x: 5, y: 3 }, { x: 1, y: 1 }),
-            w.createCorpse({ x: 4, y: 4 }, { x: 1, y: 1 }),
             createWall({ x: 3, y: 5 }, { x: 1, y: 1 }),
         ];
+        const corpse = w.createCorpse({ x: 4, y: 4 }, { x: 1, y: 1 });
+        const water = createWater({ x: 7, y: 7 }, { x: 1, y: 1 });
         const far = createWall({ x: 12, y: 12 }, { x: 1, y: 1 });
-        near.concat(far).forEach((o) => w.addObstacle(state, o));
+        near.concat(far, corpse, water).forEach((o) => w.addObstacle(state, o));
         w.tick(1, player);
         w.shootProjectile(state, id);
         w.tick(8, player);
         near.forEach((o) => assert.ok(!state.obstacles.content.includes(o), 'destroyed'));
         assert.ok(state.obstacles.content.includes(far), 'out of range, so it stays');
+        assert.ok(state.obstacles.content.includes(corpse), 'a corpse is left alone');
+        assert.ok(state.obstacles.content.includes(water), 'water is left alone');
     });
 });
 
-describe('remove obstacle wave start', () => {
-    it('starts on the square the caster is standing on', () => {
+describe('remove wall wave start', () => {
+    it('starts on the caster and reaches the walls right next to them on its first ring', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['remove obstacle wave'], current: 'remove obstacle wave', x: 5, y: 5 });
-        const under = w.createCorpse({ x: 5, y: 5 }, { x: 1, y: 1 });
-        w.addObstacle(state, under);
+        const { id, player } = w.addPlayer(state, { moves: ['remove wall wave'], current: 'remove wall wave', x: 5, y: 5 });
+        const beside = createWall({ x: 6, y: 5 }, { x: 1, y: 1 });
+        w.addObstacle(state, beside);
         w.tick(1, player);
         w.shootProjectile(state, id);
         w.tick(1, player);
-        assert.ok(!state.obstacles.content.includes(under), 'the obstacle under the caster goes on the first tick');
+        assert.ok(state.obstacles.content.includes(beside), 'the first tick is only the center square');
+        w.tick(1, player);
+        assert.ok(!state.obstacles.content.includes(beside), 'the next one reaches the neighbours');
     });
 });
 
@@ -205,7 +185,7 @@ describe('defense class', () => {
 
     it('tags all the wall spells as defense and sells them to defense players at half price', () => {
         const all = w.createAll();
-        const names = ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove obstacle', 'remove obstacle wave'];
+        const names = ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove wall wave'];
         names.forEach((name) => assert.deepStrictEqual(all[name].classes, [5], name));
         assert.strictEqual(require('../server/moves.js').spellPrice(all['wall up'], 5), 75);
     });
@@ -337,7 +317,7 @@ describe('water and the moat', () => {
     it('defense spells level up faster than normal ones', () => {
         const all = w.createAll();
         assert.ok(all.moat.nextLevel < all.magicbolt.nextLevel);
-        for (const name of ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove obstacle', 'remove obstacle wave', 'moat']) {
+        for (const name of ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove wall wave', 'moat']) {
             assert.strictEqual(all[name].nextLevel, 5, name);
         }
     });
@@ -371,5 +351,7 @@ describe('hole moat', () => {
         const all = w.createAll();
         assert.ok(!('lava moat' in all));
         assert.ok(!('place hole' in all));
+        assert.ok(!('remove obstacle' in all));
+        assert.ok(!('remove obstacle wave' in all));
     });
 });

@@ -186,8 +186,6 @@ function createProjectile(state, player, targets, startPos){
         }
         case "remove wall":
             return obstacleRemover(checkWallCollision);
-        case "remove obstacle":
-            return obstacleRemover(checkAnyObstacleCollision);
         case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
@@ -200,9 +198,9 @@ function createProjectile(state, player, targets, startPos){
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
             return fromCenter(areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision));
-        case "remove obstacle wave": {
+        case "remove wall wave": {
             // a copy of the list, because every obstacle it destroys is taken out of the real one mid-pass
-            let wave = areaNecroProj(playersPosPos, moveArea, checkObstacleAreaCollision, removeAreaObstacleOnCollision);
+            let wave = areaNecroProj(playersPosPos, moveArea, checkWallAreaCollision, removeAreaObstacleOnCollision);
             wave.getTargets = (state) => state.obstacles.content.slice();
             return fromCenter(wave);
         }
@@ -420,14 +418,10 @@ function checkWallCollision(proj, obstacle, state){
     return proj.numUses > 0 && obstacle.unpassable && obstacleCoversProj(proj, obstacle) ? obstacle : null;
 }
 
-// Any obstacle (wall, lava, hole, corpse) covering the square the proj is on.
-function checkAnyObstacleCollision(proj, obstacle, state){
-    return proj.numUses > 0 && obstacleCoversProj(proj, obstacle) ? obstacle : null;
-}
-
-// Any obstacle that one of the squares of the proj's ring is on.
-function checkObstacleAreaCollision(proj, obstacle, state){
-    return proj.area.some((pos) => obstacleCoversProj({pos: pos}, obstacle)) ? obstacle : null;
+// Any wall (impassable obstacle) that one of the squares of the proj's ring is on. Lava, holes, water
+// and corpses are left alone.
+function checkWallAreaCollision(proj, obstacle, state){
+    return obstacle.unpassable && proj.area.some((pos) => obstacleCoversProj({pos: pos}, obstacle)) ? obstacle : null;
 }
 
 // A wave isn't used up by what it destroys: it keeps spreading until its range runs out.

@@ -324,22 +324,13 @@ function createRemoveWall(range){
     return tagDefense(move);
 }
 
-// Like remove wall, but destroys the first obstacle of any kind it meets (walls, lava, holes, corpses).
-function createRemoveObstacle(range){
-    let move = createMove("remove obstacle", PROJ_TYPE, 15, 800);
-    move.range = range;
-    move.upgrades = [createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)];
-    return tagDefense(move);
-}
-
-// How far the necromancer's skeleton wave (and the remove obstacle wave) spreads to begin with.
+// How far the necromancer's skeleton wave (and the remove wall wave) spreads to begin with.
 const WAVE_RANGE = 3;
 
-// A ring that spreads out from the caster and destroys every obstacle it passes over (walls, lava,
-// holes, corpses). Defense spell.
-function createRemoveObstacleWave(range){
-    let move = createMove("remove obstacle wave", PROJ_TYPE, 25, 1000);
+// A ring that spreads out from the caster and destroys every wall it passes over; lava, holes, water
+// and corpses are left alone. Defense spell.
+function createRemoveWallWave(range){
+    let move = createMove("remove wall wave", PROJ_TYPE, 25, 1000);
     move.range = range;
     move.upgrades = [createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
@@ -684,8 +675,7 @@ function createAll(){
         moat: createMoat(2, 200),
         "hole moat": createHoleMoat(200),
         "remove wall": createRemoveWall(15),
-        "remove obstacle": createRemoveObstacle(15),
-        "remove obstacle wave": createRemoveObstacleWave(WAVE_RANGE),
+        "remove wall wave": createRemoveWallWave(WAVE_RANGE),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
