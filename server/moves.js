@@ -429,7 +429,7 @@ function createFireWall(damage, range, duration, thickness, width){
     createUpgrade("thickness", UP),
     createAmountUpgrade("width", 2, UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP});
     move.thickness = thickness;
     move.width = width;
     return tagClasses(move, DEFENSE_CLASS);
@@ -529,31 +529,30 @@ function createFireWave(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
-// The aura gives experience every tick for every ally it heals, so it needs far more of it per level:
-// 100, then 1000, 10000...
-const HEAL_AURA_XP = {type: "exponential", start: 100, increase: 10};
+// Every aura (heal, damage, fire and firewall) gives experience per target per tick, so they all level
+// on the same curve: 25, then 125, 625... (each level takes 5 times the last).
+const AURA_XP = {type: "exponential", start: 25, increase: 5};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
     [createAmountUpgrade("damage", .1, DOWN),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP}), HEAL_CLASS);
 }
 
 // A damage aura is cast as a proj that flies up to DAMAGE_AURA_PROJ_RANGE blocks (not upgradable) and
 // blooms into an aura where it hits an enemy, hits an obstacle, or runs out of range. The proj does no
 // damage. `range` is the aura's radius. Auras earn experience per target hit per tick, so it levels on
-// its own, faster-than-heal-aura curve (25, 125, 625...).
+// its own, on the shared AURA_XP curve.
 const DAMAGE_AURA_PROJ_RANGE = 10;
-const DAMAGE_AURA_XP = {type: "exponential", start: 25, increase: 5};
 
 function createDamageAura(damage, range, duration){
     let move = createAuraMove("damageaura", 10, 800, damage, range, duration,
     [createAmountUpgrade("damage", .05, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP});
     move.projRange = DAMAGE_AURA_PROJ_RANGE;
     return tagClasses(move, CLASSIC_CLASS);
 }
@@ -565,7 +564,7 @@ function createFireAura(damage, range, duration){
     [createAmountUpgrade("damage", .01, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP}), EFFECT_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP}), EFFECT_CLASS);
 }
 
 // The boost spells: a ring that spreads out from the caster (like skeleton wave) and boosts
