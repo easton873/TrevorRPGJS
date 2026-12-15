@@ -80,7 +80,7 @@ function doMove(state, player, targets){
             state.allies.push(createSummon(state, player, move));
             break;
         case WALL_TYPE:
-            createWallRing(state, player.pos, move.duration, move.radius);
+            createWallRing(state, player.pos, move.duration, move.range);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
             break;
         case WALL_WAVE_TYPE:
@@ -291,18 +291,9 @@ function createSummonGhost(){
 function createWallUp(duration){
     let move = createMove("wall up", WALL_TYPE, 3, 150);
     move.duration = duration;
-    move.radius = 2; // how far out the walls stand: 2 leaves a 3x3 clear space
+    move.range = 2; // how far out the walls stand (the ring's radius): 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
-    createMaxUpgrade("cost", DOWN, 1)];
-    return tagDefense(move);
-}
-
-// Wall up with a wider ring: a 5x5 clear space to move around in. A defense spell.
-function createWallUpPlus(duration){
-    let move = createMove("wall up+", WALL_TYPE, 5, 300);
-    move.duration = duration;
-    move.radius = 3;
-    move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
     return tagDefense(move);
 }
@@ -764,7 +755,6 @@ function createAll(){
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),
         "wall up": createWallUp(100),
-        "wall up+": createWallUpPlus(100),
         "place wall": createPlaceWall(100),
         "walled in": createWalledIn(15, 100),
         moat: createMoat(2, 200),

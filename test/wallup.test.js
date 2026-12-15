@@ -13,13 +13,13 @@ describe('wall up', () => {
         state = w.rooms[w.BATTLE_ROOM];
     });
 
-    it('is a defense spell: 150 gold, 3 mana, 100 ticks, upgradable duration and cost', () => {
+    it('is a defense spell: 150 gold, 3 mana, 100 ticks, upgradable duration, range and cost', () => {
         const m = w.createAll()['wall up'];
         assert.strictEqual(m.price, 150);
         assert.strictEqual(m.cost, 3);
         assert.strictEqual(m.duration, 100);
         assert.deepStrictEqual(m.classes, [5]);
-        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'range']);
     });
 
     it('rings the caster with walls around a clear 3x3, then they crumble', () => {
@@ -185,24 +185,20 @@ describe('defense class', () => {
 
     it('tags all the wall spells as defense and sells them to defense players at half price', () => {
         const all = w.createAll();
-        const names = ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove wall wave'];
+        const names = ['wall up', 'place wall', 'walled in', 'remove wall', 'remove wall wave'];
         names.forEach((name) => assert.deepStrictEqual(all[name].classes, [5], name));
         assert.strictEqual(require('../server/moves.js').spellPrice(all['wall up'], 5), 75);
     });
 });
 
-describe('wall up+', () => {
-    it('is a defense spell with the same upgrades as wall up', () => {
-        const m = w.createAll()['wall up+'];
-        assert.deepStrictEqual(m.classes, [5]);
-        assert.strictEqual(m.duration, 100);
-        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration']);
-    });
-
-    it('rings the caster with walls around a clear 5x5', () => {
+describe('wall up range upgrade', () => {
+    it('is an upgrade on wall up, and a bigger range makes a wider ring', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['wall up+'], current: 'wall up+', x: 5, y: 5 });
+        const { id, player } = w.addPlayer(state, { moves: ['wall up'], current: 'wall up', x: 5, y: 5 });
+        const m = player.moves['wall up'];
+        assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'range']);
+        m.range += 1; // what one range upgrade does
         w.tick(1, player);
         w.shootProjectile(state, id);
         const placed = walls(state);
@@ -317,7 +313,7 @@ describe('water and the moat', () => {
     it('defense spells level up faster than normal ones', () => {
         const all = w.createAll();
         assert.ok(all.moat.nextLevel < all.magicbolt.nextLevel);
-        for (const name of ['wall up', 'wall up+', 'place wall', 'walled in', 'remove wall', 'remove wall wave', 'moat']) {
+        for (const name of ['wall up', 'place wall', 'walled in', 'remove wall', 'remove wall wave', 'moat']) {
             assert.strictEqual(all[name].nextLevel, 5, name);
         }
     });
