@@ -1,6 +1,6 @@
 // imports for the future
 const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, moveThickAura, moveFrontWall, noMove,
-findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
+findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, moveStreamWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
@@ -259,6 +259,8 @@ function createProjectile(state, player, targets, startPos){
                 return createDud();
             }
             return areaProj(playersPosPos, EVERYONE, moveDirectionalWave, checkAreaCollision, singleAreaOnCollision);
+        case "energystream":
+            return areaProj(playersPosPos, targets, moveStreamWave, checkAreaCollision, singleAreaOnCollision);
         case "healaura":
             return auraProj(playersPosPos, targets * -1, moveAura, checkAuraCollision, auraOnCollision);
         case "healthboost":
@@ -470,11 +472,13 @@ function removeAreaObstacleOnCollision(proj, obstacle, state){
     removeObstacle(state, obstacle);
 }
 
-// The enemy that was hit gets walled in: a ring of walls around it, with it in the middle. Only a real
-// enemy is walled (a hit on a segmented boss reports one of its body parts, which isn't).
+// Whoever was hit gets walled in: a ring of walls around them, with them in the middle. Only a real
+// enemy, player or ally is walled (a hit on a segmented boss reports one of its body parts, which isn't).
 function walledInOnCollision(proj, enemy, state){
     baseOnCollision(proj, enemy, state);
-    if (state.enemies.includes(enemy) && enemy.pos){
+    const real = state.enemies.includes(enemy) || state.allies.includes(enemy) ||
+        Object.values(state.players).includes(enemy);
+    if (real && enemy.pos){
         createWallRing(state, enemy.pos, proj.duration);
     }
 }

@@ -1,11 +1,11 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
-const { addObstacle, createCorpse, lookUpObstacle } = require('./obstacles.js');
+const { addObstacle, createCorpse, lookUpObstacle, isWalledIn } = require('./obstacles.js');
 const { hasEffect } = require('./effects.js');
 const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
@@ -17,6 +17,7 @@ module.exports = {
     createLineWalker,
     createFreezer,
     createFireballGuy,
+    createTrapper,
     createBoss,
     createSpawner,
     createRandomEnemies,
@@ -121,10 +122,22 @@ function createFireballGuy(x, y){
     return guy;
 }
 
+// Walls its target in, and once they really are shut in (see isWalledIn) shoots ghost bolts at them
+// through the walls. If the walls come down it goes back to walling them in.
+function createTrapper(x, y){
+    let trapper = createEnemy(createPos(x, y), 8, 1, "#8844CC", 5, trapperMove, 8);
+    trapper.range = 15;
+    trapper.target = null;
+    trapper.moves = {"walled in": createWalledIn(15, 100),
+                    ghostbolt: createGhostBolt(1, 15)};
+    trapper.currentMove = "walled in";
+    return trapper;
+}
+
 function spawnRandomEnemy(){
     let enemies = [createDummy, createLineWalker, createChaser,
         createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy];
+        createFreezer, createFireballGuy, createTrapper];
     return enemies[Math.floor(Math.random() * enemies.length)];
 }
 
@@ -283,6 +296,23 @@ function freezerMove(state, enemy){
         }
         lShapedSeek(enemy, state);
     }
+}
+
+function trapperMove(state, enemy){
+    enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
+    if (!enemy.target){
+        return;
+    }
+    enemy.currentMove = isWalledIn(state, enemy.target.pos) ? "ghostbolt" : "walled in";
+    const direction = targetInLine(enemy, enemy.target);
+    if (direction){
+        enemy.pos.direction = direction;
+        if (enemy.moves[enemy.currentMove].range > getDistance(enemy.pos, enemy.target.pos)){
+            state.projectiles.push(createProjectile(state, enemy, GOOD));
+            return;
+        }
+    }
+    lShapedSeek(enemy, state);
 }
 
 function enemyDamage(goodGuys, enemy){
