@@ -83,6 +83,7 @@ export function drawArea(proj){
     switch(proj.type){
         case "explosion":
         case "firewall":
+        case "ring of fire":
         case "firewave":
         case "armageddon":
             color = RED_COLOR;
@@ -113,7 +114,7 @@ export function drawArea(proj){
         case "skeleton wave":
             color = WHITE_COLOR;
             break;
-        case "remove obstacle wave":
+        case "remove wall wave":
             color = LIGHT_GRAY_COLOR;
             break;
         case "chainlightning":
@@ -209,10 +210,13 @@ export function paintProjectiles(proj){
         case "chainlightning":
         case "armageddon":
         case "firewall":
+        case "ring of fire":
         case "skeleton wave":
-        case "remove obstacle wave":
+        case "remove wall wave":
             drawArea(proj);
             break;
+        case "wall wave":
+            break; // nothing flies; the walls it raises are what you see
         case "healbeam":
             drawLightning(proj, WHITE_COLOR);
             break;

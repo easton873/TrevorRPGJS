@@ -1,17 +1,18 @@
 // imports for the future
-const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, noMove,
+const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, moveThickAura, moveFrontWall, noMove,
 findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
-const { lookUpObstacle, removeObstacle, createWallRing } = require('./obstacles.js');
+const { lookUpObstacle, removeObstacle, createWallRing, placeTemporaryWall } = require('./obstacles.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
 module.exports = {
     createProjectile,
     createExplosion,
     directionlessShot,
+    createWallWaveProjectile,
 }
 
 // Magic orb. It rests every other frame (range is handed back so only moves use it up), but it
@@ -186,8 +187,6 @@ function createProjectile(state, player, targets, startPos){
         }
         case "remove wall":
             return obstacleRemover(checkWallCollision);
-        case "remove obstacle":
-            return obstacleRemover(checkAnyObstacleCollision);
         case "lichbolt":
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, lichboltOnCollision);
         case "shadowball":
@@ -200,9 +199,9 @@ function createProjectile(state, player, targets, startPos){
             return necroProj(playersPosPos, 1, moveStraight, checkCorpseCollision, lichCorpseOnCollision);
         case "skeleton wave":
             return fromCenter(areaNecroProj(playersPosPos, moveArea, checkCorpseAreaCollision, skeletonCorpseOnCollision));
-        case "remove obstacle wave": {
+        case "remove wall wave": {
             // a copy of the list, because every obstacle it destroys is taken out of the real one mid-pass
-            let wave = areaNecroProj(playersPosPos, moveArea, checkObstacleAreaCollision, removeAreaObstacleOnCollision);
+            let wave = areaNecroProj(playersPosPos, moveArea, checkWallAreaCollision, removeAreaObstacleOnCollision);
             wave.getTargets = (state) => state.obstacles.content.slice();
             return fromCenter(wave);
         }
@@ -234,8 +233,17 @@ function createProjectile(state, player, targets, startPos){
             let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
             return regen;
-        case "firewall":
-            return auraProj(playersPosPos, targets, moveAura, checkAreaCollision, singleAreaOnCollision);
+        case "ring of fire": {
+            let fireUp = auraProj(playersPosPos, targets, moveThickAura, checkAreaCollision, singleAreaOnCollision);
+            fireUp.thickness = move.thickness;
+            return fireUp;
+        }
+        case "firewall": {
+            let firewall = auraProj(playersPosPos, targets, moveFrontWall, checkAreaCollision, singleAreaOnCollision);
+            firewall.thickness = move.thickness;
+            firewall.width = move.width;
+            return firewall;
+        }
         case "landmine":
             let landmine = normalProj(shooter, playersPosPos, targets, move.name, noMove, mineCollision);
             landmine.range = 3;
@@ -323,6 +331,37 @@ function projOnCollision(proj, enemy, state){
 // Out of range, or stopped by a wall: it blooms right where it stopped (on the wall, if it hit one).
 function projOnFinish(proj, state){
     bloomProj(proj, proj.pos);
+}
+
+// Wall wave: nothing flies. Every tick it raises a row of `width` walls one square further from the caster
+// than the last, across the way the caster faced, until `range` rows are up. Squares that already hold an
+// obstacle or have somebody on them are skipped, so what it passes over is left walled in on the other
+// sides. The proj stays on the caster's square and is never drawn (the walls are what you see).
+const WALL_WAVE_WIDTH = 5;
+
+function createWallWaveProjectile(player, move){
+    const proj = baseProj(player, createPos(player.pos.x, player.pos.y, player.pos.direction), () => [], move.name, moveWallWave, noCollision, noCollision);
+    proj.range = move.range;
+    proj.duration = move.duration;
+    proj.rows = 0;
+    proj.passesThroughWalls = true;
+    return proj;
+}
+
+function noCollision(){
+    return null;
+}
+
+function moveWallWave(proj, state){
+    const ahead = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[proj.pos.direction];
+    if (!ahead) return;
+    const across = {x: -ahead.y, y: ahead.x};
+    proj.rows += 1;
+    const half = Math.floor(WALL_WAVE_WIDTH / 2);
+    for (let side = -half; side <= half; ++side){
+        placeTemporaryWall(state, proj.pos.x + ahead.x * proj.rows + across.x * side,
+            proj.pos.y + ahead.y * proj.rows + across.y * side, proj.duration);
+    }
 }
 
 function createDud(){
@@ -420,14 +459,10 @@ function checkWallCollision(proj, obstacle, state){
     return proj.numUses > 0 && obstacle.unpassable && obstacleCoversProj(proj, obstacle) ? obstacle : null;
 }
 
-// Any obstacle (wall, lava, hole, corpse) covering the square the proj is on.
-function checkAnyObstacleCollision(proj, obstacle, state){
-    return proj.numUses > 0 && obstacleCoversProj(proj, obstacle) ? obstacle : null;
-}
-
-// Any obstacle that one of the squares of the proj's ring is on.
-function checkObstacleAreaCollision(proj, obstacle, state){
-    return proj.area.some((pos) => obstacleCoversProj({pos: pos}, obstacle)) ? obstacle : null;
+// Any wall (impassable obstacle) that one of the squares of the proj's ring is on. Lava, holes, water
+// and corpses are left alone.
+function checkWallAreaCollision(proj, obstacle, state){
+    return obstacle.unpassable && proj.area.some((pos) => obstacleCoversProj({pos: pos}, obstacle)) ? obstacle : null;
 }
 
 // A wave isn't used up by what it destroys: it keeps spreading until its range runs out.
@@ -573,13 +608,15 @@ function singleAreaOnCollision(proj, enemy, state){
     enemy.takeDamage(enemy, proj.damage);
 }
 
+// The whole square the aura is drawn as, edges included: `radius` squares out from the center in every
+// direction (so it is 2 * radius + 1 squares across).
 function inAura(proj, enemy){
     let startX = proj.pos.x - proj.radius;
     let startY = proj.pos.y - proj.radius;
-    let endX = startX + proj.radius * 2;
-    let endY = startY + proj.radius * 2;
-    for (let y = startY; y < endY; ++y){
-        for (let x = startX; x < endX; ++x){
+    let endX = proj.pos.x + proj.radius;
+    let endY = proj.pos.y + proj.radius;
+    for (let y = startY; y <= endY; ++y){
+        for (let x = startX; x <= endX; ++x){
             let collided = enemy.collisionFunc(enemy, createPos(x, y))
             if (collided){
                 return collided;
@@ -592,7 +629,6 @@ function inAura(proj, enemy){
 // Every tick, each target standing in the aura counts as a hit (so the spell earns experience for
 // it), and the aura's effect is applied to it.
 function checkAuraCollision(proj, enemy, state){
-    //make less-than-or-equal-to if you want drawn area to count as healing as well
     return inAura(proj, enemy) ? enemy : null;
     // tried to fix a bug here by making the valify health round instead of floor,
     // keep an eye on that if it breaks again

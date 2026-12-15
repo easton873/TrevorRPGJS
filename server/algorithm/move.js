@@ -20,6 +20,8 @@ module.exports = {
     moveStraight,
     moveRandom,
     moveAura,
+    moveThickAura,
+    moveFrontWall,
     moveArea,
     moveAreaFromCenter,
     moveDirectionalWave,
@@ -347,6 +349,42 @@ function moveAura(proj){
         for (let i = 0; i < proj.radius * 2; ++i){
             proj.area.push(createPos(startX, startY));
             startY -= 1;
+        }
+    }
+}
+
+// An aura ring that can be several squares thick: `thickness` rings, the first `radius` squares out
+// and each next one a square further out.
+function moveThickAura(proj){
+    if (proj.area.length == 0){
+        const inner = proj.radius;
+        let rings = [];
+        for (let radius = inner; radius < inner + (proj.thickness || 1); ++radius){
+            proj.radius = radius;
+            proj.area = [];
+            moveAura(proj);
+            rings = rings.concat(proj.area);
+        }
+        proj.radius = inner;
+        proj.area = rings;
+    }
+}
+
+// A wall of fire in the direction the caster faces: `thickness` rows, the first `radius` squares out
+// and each next one a square further away from the caster, each row `width` squares across and
+// centered on the line the caster is facing along.
+function moveFrontWall(proj){
+    if (proj.area.length == 0){
+        const ahead = {[UP]: {x: 0, y: -1}, [DOWN]: {x: 0, y: 1}, [LEFT]: {x: -1, y: 0}, [RIGHT]: {x: 1, y: 0}}[proj.pos.direction];
+        if (!ahead) return;
+        const across = {x: -ahead.y, y: ahead.x};
+        const half = Math.floor((proj.width || 1) / 2);
+        for (let row = 0; row < (proj.thickness || 1); ++row){
+            const distance = proj.radius + row;
+            for (let side = -half; side <= half; ++side){
+                proj.area.push(createPos(proj.pos.x + ahead.x * distance + across.x * side,
+                    proj.pos.y + ahead.y * distance + across.y * side));
+            }
         }
     }
 }
