@@ -288,8 +288,8 @@ function createSummonGhost(){
 
 // Raises a ring of walls around the caster (a 3x3 clear space inside) that crumbles after `duration`
 // ticks. A defense spell. It levels up every time it is cast.
-function createWallUp(duration){
-    let move = createMove("wall up", WALL_TYPE, 3, 150);
+function createRingOfWalls(duration){
+    let move = createMove("ring of walls", WALL_TYPE, 3, 150);
     move.duration = duration;
     move.range = 2; // how far out the walls stand (the ring's radius): 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
@@ -298,7 +298,7 @@ function createWallUp(duration){
     return tagDefense(move);
 }
 
-// Flies up to `range` squares; the enemy it hits gets a wall up (a ring of walls with a 3x3 clear space,
+// Flies up to `range` squares; the enemy it hits gets a ring of walls (a ring of walls with a 3x3 clear space,
 // the enemy in the middle) that crumbles after `duration` ticks. A defense spell.
 function createWalledIn(range, duration){
     let move = createMove("walled in", PROJ_TYPE, 4, 400);
@@ -430,7 +430,7 @@ function createAfterImage(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
-// A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
+// A ring of fire around the caster, like ring of walls: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
 // Ring of fire levels far slower than an aura: 200 xp for the first level, then 7 times the last.
@@ -755,7 +755,7 @@ function createAll(){
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),
-        "wall up": createWallUp(100),
+        "ring of walls": createRingOfWalls(100),
         "place wall": createPlaceWall(100),
         "walled in": createWalledIn(15, 100),
         moat: createMoat(2, 200),

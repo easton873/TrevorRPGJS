@@ -6,7 +6,7 @@ const { createWall, createWater, lookUpObstacle } = require('../server/obstacles
 
 const walls = (state) => state.obstacles.content.filter((o) => o.ticksLeft !== undefined);
 
-describe('wall up', () => {
+describe('ring of walls', () => {
     let state;
     beforeEach(() => {
         w.rooms.forEach(w.resetRoom);
@@ -14,7 +14,7 @@ describe('wall up', () => {
     });
 
     it('is a defense spell: 150 gold, 3 mana, 100 ticks, upgradable duration, range and cost', () => {
-        const m = w.createAll()['wall up'];
+        const m = w.createAll()['ring of walls'];
         assert.strictEqual(m.price, 150);
         assert.strictEqual(m.cost, 3);
         assert.strictEqual(m.duration, 100);
@@ -23,7 +23,7 @@ describe('wall up', () => {
     });
 
     it('rings the caster with walls around a clear 3x3, then they crumble', () => {
-        const { id, player } = w.addPlayer(state, { moves: ['wall up'], current: 'wall up', x: 4, y: 4 });
+        const { id, player } = w.addPlayer(state, { moves: ['ring of walls'], current: 'ring of walls', x: 4, y: 4 });
         w.tick(1, player);
         w.shootProjectile(state, id);
         const placed = walls(state);
@@ -31,7 +31,7 @@ describe('wall up', () => {
         for (const o of placed) {
             assert.strictEqual(Math.max(Math.abs(o.pos.x - 4), Math.abs(o.pos.y - 4)), 2);
         }
-        assert.strictEqual(player.moves['wall up'].xp, 1, 'casting levels it');
+        assert.strictEqual(player.moves['ring of walls'].xp, 1, 'casting levels it');
         w.tick(99, player);
         assert.strictEqual(walls(state).length, 16, 'still standing just before the end');
         w.tick(1, player);
@@ -185,18 +185,18 @@ describe('defense class', () => {
 
     it('tags all the wall spells as defense and sells them to defense players at half price', () => {
         const all = w.createAll();
-        const names = ['wall up', 'place wall', 'walled in', 'remove wall', 'remove wall wave'];
+        const names = ['ring of walls', 'place wall', 'walled in', 'remove wall', 'remove wall wave'];
         names.forEach((name) => assert.deepStrictEqual(all[name].classes, [5], name));
-        assert.strictEqual(require('../server/moves.js').spellPrice(all['wall up'], 5), 75);
+        assert.strictEqual(require('../server/moves.js').spellPrice(all['ring of walls'], 5), 75);
     });
 });
 
-describe('wall up range upgrade', () => {
-    it('is an upgrade on wall up, and a bigger range makes a wider ring', () => {
+describe('ring of walls range upgrade', () => {
+    it('is an upgrade on ring of walls, and a bigger range makes a wider ring', () => {
         w.rooms.forEach(w.resetRoom);
         const state = w.rooms[w.BATTLE_ROOM];
-        const { id, player } = w.addPlayer(state, { moves: ['wall up'], current: 'wall up', x: 5, y: 5 });
-        const m = player.moves['wall up'];
+        const { id, player } = w.addPlayer(state, { moves: ['ring of walls'], current: 'ring of walls', x: 5, y: 5 });
+        const m = player.moves['ring of walls'];
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'duration', 'range']);
         m.range += 1; // what one range upgrade does
         w.tick(1, player);
@@ -313,7 +313,7 @@ describe('water and the moat', () => {
     it('defense spells level up faster than normal ones', () => {
         const all = w.createAll();
         assert.ok(all.moat.nextLevel < all.magicbolt.nextLevel);
-        for (const name of ['wall up', 'place wall', 'walled in', 'remove wall', 'remove wall wave', 'moat']) {
+        for (const name of ['ring of walls', 'place wall', 'walled in', 'remove wall', 'remove wall wave', 'moat']) {
             assert.strictEqual(all[name].nextLevel, 5, name);
         }
     });
