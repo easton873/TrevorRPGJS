@@ -505,7 +505,8 @@ function createTeleport(way, distance){
     let move = createMove("teleport " + way, TELEPORT_TYPE, 3, 200);
     move.way = way;
     move.distance = distance;
-    move.upgrades = [createMaxUpgrade("cost", DOWN, 1)];
+    move.upgrades = [createUpgrade("distance", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
     return move; // not tagged with a class, so it is misc
 }
 

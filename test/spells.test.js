@@ -167,6 +167,16 @@ describe('other repaired spells', () => {
         }
     });
 
+    it('teleports have a distance upgrade that makes the jump longer', () => {
+        const { id, player } = caster('teleport forward');
+        const move = player.moves['teleport forward'];
+        assert.deepStrictEqual(move.upgrades.map((u) => u.attribute).sort(), ['cost', 'distance']);
+        move.distance += 2;
+        player.pos.x = 3; player.pos.y = 3; player.pos.direction = w.RIGHT;
+        cast(id, player, 1);
+        assert.strictEqual(player.pos.x, 10);
+    });
+
     it('ring of fire damages enemies standing on its ring (two cells out)', () => {
         const { id, player } = caster('ring of fire');
         const enemy = w.placeEnemy(state, 5, 3);
