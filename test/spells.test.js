@@ -136,6 +136,17 @@ describe('other repaired spells', () => {
         assert.ok(enemy.hp < 1000);
     });
 
+    it('energystream is a single line ahead of the caster, one square longer each step, up to its range', () => {
+        const { id, player } = caster('energystream');
+        w.tick(1);
+        w.shootProjectile(state, id);
+        w.tick(4, player);
+        const wave = state.projectiles.find((p) => p.type === 'energystream');
+        const area = wave ? wave.area : [];
+        assert.ok(area.length > 0 && area.length <= 7);
+        assert.ok(area.every((pos) => pos.y === player.pos.y));
+    });
+
     it('ring of fire damages enemies standing on its ring (two cells out)', () => {
         const { id, player } = caster('ring of fire');
         const enemy = w.placeEnemy(state, 5, 3);

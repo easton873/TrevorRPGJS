@@ -14,6 +14,7 @@ module.exports = {
     createHealthBoostBolt,
     createManaBoostBolt,
     createFireWave,
+    createEnergyStream,
     createFireball,
     createSummonSkeleton,
     createShadowball,
@@ -465,6 +466,13 @@ function createShockwave(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
+function createEnergyStream(damage, range){
+    return tagClasses(createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+}
+
 function createHealwave(damage, range){
     return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
     [createUpgrade("damage", DOWN),
@@ -722,6 +730,7 @@ function createAll(){
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
+        energystream: createEnergyStream(8, 7),
         healwave: createHealwave(-5, 4),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),

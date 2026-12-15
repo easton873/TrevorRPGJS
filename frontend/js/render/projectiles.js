@@ -95,6 +95,7 @@ export function drawArea(proj){
             color = PURPLE_COLOR;
             break;
         case "shockwave":
+        case "energystream":
             color = CYAN_COLOR;
             break;
         case "lichblast":
@@ -199,6 +200,7 @@ export function paintProjectiles(proj){
         case "explosion":
         case "lichblast":
         case "shockwave":
+        case "energystream":
         case "healwave":
         case "firewave":
         case "healaura":
