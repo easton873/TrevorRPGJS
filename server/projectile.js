@@ -472,11 +472,13 @@ function removeAreaObstacleOnCollision(proj, obstacle, state){
     removeObstacle(state, obstacle);
 }
 
-// The enemy that was hit gets walled in: a ring of walls around it, with it in the middle. Only a real
-// enemy is walled (a hit on a segmented boss reports one of its body parts, which isn't).
+// Whoever was hit gets walled in: a ring of walls around them, with them in the middle. Only a real
+// enemy, player or ally is walled (a hit on a segmented boss reports one of its body parts, which isn't).
 function walledInOnCollision(proj, enemy, state){
     baseOnCollision(proj, enemy, state);
-    if (state.enemies.includes(enemy) && enemy.pos){
+    const real = state.enemies.includes(enemy) || state.allies.includes(enemy) ||
+        Object.values(state.players).includes(enemy);
+    if (real && enemy.pos){
         createWallRing(state, enemy.pos, proj.duration);
     }
 }
