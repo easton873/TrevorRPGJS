@@ -237,7 +237,7 @@ export function drawAlly(ally){
     const x = position.x * size;
     const y = position.y * size;
     let fileName;
-    if (ally.type == "afterimage"){
+    if (ally.type == "afterimage" || ally.type == "decoy"){
         fileName = getHeroStillFileName(position, ally.image);
     }
     else {
