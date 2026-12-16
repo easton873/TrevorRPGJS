@@ -8,8 +8,10 @@
 
 const {gameLoop, resetPlayerlessState} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createRestRoom} = require('./db.js');
+const {states, createRestRoom, createDuelRoom} = require('./db.js');
+const { lookUpObstacle } = require('./obstacles.js');
 const { len, getCenter } = require('./utils.js');
+const { LEFT, RIGHT } = require('./constants.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction, nurseHeal } = require('./npc.js');
@@ -40,12 +42,46 @@ function createEngine() {
     function leftRoom(state){
         if (state.instance){
             if (len(state.players) == 0){
+                sendDuelEnemyHome(state);
                 delete game.instances[state.instance.key];
             }
         }
         else {
             resetPlayerlessState(state);
         }
+    }
+
+    // The nearest free square to `at` in `room` (`at` itself if it is free).
+    function freeSquare(room, at){
+        const free = (x, y) => x >= 0 && y >= 0 && x < room.gridsize && y < room.gridsize &&
+            !lookUpObstacle({x: x, y: y}, room.obstacles);
+        for (let r = 0; r < room.gridsize; ++r){
+            for (let dx = -r; dx <= r; ++dx){
+                for (let dy = -r; dy <= r; ++dy){
+                    if (Math.max(Math.abs(dx), Math.abs(dy)) == r && free(at.x + dx, at.y + dy)){
+                        return {x: at.x + dx, y: at.y + dy};
+                    }
+                }
+            }
+        }
+        return {x: at.x, y: at.y};
+    }
+
+    // A duel ended without the enemy dying (its player died or left): it goes back to the room it was
+    // taken from, as wounded as it is, unless that room has been refreshed since (then it has a fresh
+    // copy of everything and this one is just gone).
+    function sendDuelEnemyHome(arena){
+        const duel = arena.instance;
+        if (duel.kind !== "duel" || !arena.enemies.includes(duel.enemy)) return;
+        const origin = game.states[duel.origin];
+        if ((origin.generation || 0) !== duel.generation) return;
+        const enemy = duel.enemy;
+        removeAllEffects(enemy);
+        enemy.target = null;
+        const spot = freeSquare(origin, duel.enemyFrom);
+        enemy.pos.x = spot.x;
+        enemy.pos.y = spot.y;
+        origin.enemies.push(enemy);
     }
 
     // Takes a player out of `fromState` and puts them in room `destination`, and tells their
@@ -239,7 +275,62 @@ function createEngine() {
             while (room.transfers && room.transfers.length > 0){
                 const request = room.transfers.shift();
                 if (request.kind === "rest") restTransfer(room, request.players);
+                else if (request.kind === "duel") duelTransfer(room, request.player, request.enemy);
             }
+        }
+    }
+
+    // Frames to wait after the enemy dies before the winner is taken back, so the kill is seen.
+    const DUEL_RETURN_DELAY = 10;
+
+    // The caster and the enemy their bolt hit go to a private arena. Everything else in the room stays
+    // (and the room isn't reset while it is missing a player). A player who died or left, or an enemy
+    // that died in the same frame, means no duel.
+    function duelTransfer(room, player, enemy){
+        const origin = game.states.indexOf(room);
+        if (origin < 0) return;
+        if (room.players[player.id] !== player || player.hp <= 0) return;
+        const at = room.enemies.indexOf(enemy);
+        if (at < 0 || enemy.hp <= 0) return;
+        const key = "duel" + (++instanceCount);
+        const arena = createDuelRoom();
+        arena.instance = {key: key, kind: "duel", origin: origin, enemy: enemy,
+            generation: room.generation || 0, won: 0,
+            from: {x: player.pos.x, y: player.pos.y},
+            enemyFrom: {x: enemy.pos.x, y: enemy.pos.y}};
+        room.enemies.splice(at, 1);
+        removeAllEffects(enemy);
+        enemy.target = null;
+        enemy.pos.x = 7;
+        enemy.pos.y = 4;
+        enemy.pos.direction = LEFT;
+        arena.enemies.push(enemy);
+        game.instances[key] = arena;
+        player.pos.x = 2;
+        player.pos.y = 4;
+        player.pos.direction = RIGHT;
+        player.door = null;
+        player.npc = null;
+        moveToRoom(player.id, player, room, key, true);
+    }
+
+    // A duel is won when the enemy is dead and the player is still standing: after a short wait the
+    // winner goes back where they were. (A loser goes through the normal death flow instead.)
+    function runDuels(){
+        for (const key of Object.keys(game.instances)){
+            const arena = game.instances[key];
+            const duel = arena.instance;
+            if (duel.kind !== "duel") continue;
+            const players = Object.values(arena.players);
+            if (players.length != 1 || arena.enemies.length > 0 || players[0].hp <= 0){
+                continue;
+            }
+            if (++duel.won < DUEL_RETURN_DELAY) continue;
+            const winner = players[0];
+            const spot = freeSquare(game.states[duel.origin], duel.from);
+            winner.pos.x = spot.x;
+            winner.pos.y = spot.y;
+            moveToRoom(winner.id, winner, arena, duel.origin, true);
         }
     }
 
@@ -268,6 +359,7 @@ function createEngine() {
     function tick() {
         gameLoop(allRooms());
         runTransfers();
+        runDuels();
         if (joined.size === 0) return;
         for (const clientId of joined) {
             sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));

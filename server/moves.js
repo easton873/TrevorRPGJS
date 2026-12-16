@@ -19,6 +19,7 @@ module.exports = {
     createWalledIn,
     createTeleport,
     createRestWave,
+    createDuel,
     createFireball,
     createSummonSkeleton,
     createShadowball,
@@ -521,6 +522,16 @@ function createRestWave(range){
     return move; // not tagged with a class, so it is misc
 }
 
+// A bolt that, when it hits an enemy, takes you and that enemy to a private 10x10 room for a fight to
+// the death. Win and you come back (the enemy is dead); lose and you respawn as usual, and the enemy
+// goes back where it was, wounded. Not for bosses.
+function createDuel(range){
+    let move = createOffensiveMove("duel", 12, 500, 0, range,
+    [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]);
+    return move; // not tagged with a class, so it is misc
+}
+
 function createHealwave(damage, range){
     return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
     [createUpgrade("damage", DOWN),
@@ -784,6 +795,7 @@ function createAll(){
         "teleport back": createTeleport("back", TELEPORT_DISTANCE),
         healwave: createHealwave(-5, 4),
         "rest wave": createRestWave(4),
+        duel: createDuel(10),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),

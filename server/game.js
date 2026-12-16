@@ -102,6 +102,7 @@ function gameLoop(states) {
 // (auras, rings, shots) goes too: an empty room doesn't run, so it would otherwise wait there for
 // the next visitor.
 function resetState(state){
+    state.generation = (state.generation || 0) + 1; // lets a duel tell the room has been refreshed since
     state.projectiles.length = 0;
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();

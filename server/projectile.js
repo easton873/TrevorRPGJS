@@ -230,6 +230,12 @@ function createProjectile(state, player, targets, startPos){
             rest.onFinish = restOnFinish;
             return fromCenter(rest);
         }
+        case "duel":
+            // Only from a battle room, and never from inside a duel or a rest room.
+            if (state.type == SAFE_PLACE || state.instance){
+                return createDud();
+            }
+            return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, duelOnCollision);
         case "healwave":
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
@@ -619,6 +625,16 @@ function checkAreaCollision(proj, enemy, state){
         }
     }
     return null;
+}
+
+// Whoever the bolt hits is dragged into a duel with the caster. Only a real enemy counts (a boss is
+// made of segments, so a hit on one doesn't). The engine does the moving, after this frame.
+function duelOnCollision(proj, enemy, state){
+    baseOnCollision(proj, enemy, state);
+    const caster = proj.shooter;
+    if (state.enemies.includes(enemy) && !enemy.segments && caster && caster.id && state.players[caster.id] === caster){
+        state.transfers.push({kind: "duel", player: caster, enemy: enemy});
+    }
 }
 
 // The rest wave gathers every player it passes over, once each. It isn't used up by them.

@@ -157,7 +157,15 @@ function createRestRoom(origin){
     return room;
 }
 
+// A private 10x10 arena for one duel. No door: you leave by winning (or by dying). The engine puts
+// the one enemy in.
+function createDuelRoom(){
+    const room = createBattlePlace(10, emptyList, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    return room;
+}
+
 module.exports = {
     states,
     createRestRoom,
+    createDuelRoom,
 }
