@@ -24,6 +24,21 @@ function createEngine() {
     const sends = new Map();   // clientId -> send function, for every connected client
     const joined = new Set();  // clientIds that have joined the game (receive gameState)
 
+    // Takes a player out of `fromState` and puts them in room `destination`, and tells their
+    // client. The caller has already set player.pos for the new room. The room they left
+    // resets if nobody is left in it, unless `keepRoom` (people who leave on purpose, like
+    // through a spell, shouldn't hand the room's enemies a refresh).
+    function moveToRoom(clientId, player, fromState, destination, keepRoom = false){
+        game.clientRooms[clientId] = destination;
+        game.states[destination].players[clientId] = player;
+        delete fromState.players[clientId];
+        if (!keepRoom){
+            resetPlayerlessState(fromState);
+        }
+        const send = sends.get(clientId);
+        if (send) send('changeRoom', gamePaint(game, clientId));
+    }
+
     function connect(clientId, send) {
         sends.set(clientId, send);
         const allowMessage = createRateLimiter();
@@ -69,15 +84,10 @@ function createEngine() {
                 }
                 else if (keyCode == 84){ // 't'
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
-                        let newRoomIndex = currentPlayer.door.destination;
-                        let newRoom = game.states[newRoomIndex];
-                        newRoom.players[clientId] = currentPlayer;
-                        game.clientRooms[clientId] = newRoomIndex;
-                        currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
-                        delete currState.players[clientId];
-                        resetPlayerlessState(currState);
+                        const door = currentPlayer.door;
+                        door.spawnFunc(currentPlayer.pos, game.states[door.destination].gridsize);
                         currentPlayer.door = null;
-                        send('changeRoom', gamePaint(game, clientId));
+                        moveToRoom(clientId, currentPlayer, currState, door.destination);
                     }
                 }
                 else if (keyCode == 72){ // 'h'
@@ -147,11 +157,7 @@ function createEngine() {
                 player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
                 player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
                 player.gold = 0;
-                game.clientRooms[clientId] = destination;
-                delete currState.players[clientId];
-                nextState.players[clientId] = player;
-                resetPlayerlessState(currState);
-                send('changeRoom', gamePaint(game, clientId));
+                moveToRoom(clientId, player, currState, destination);
             }
         }
 
