@@ -33,7 +33,7 @@ describe('decoys', () => {
         assert.strictEqual(player.moves['invincible decoy'].cost, 8);
         assert.strictEqual(player.moves.decoy.duration, 10);
         assert.strictEqual(player.moves['invincible decoy'].duration, 10);
-        assert.strictEqual(player.moves.decoy.upgrades.find((u) => u.attribute === 'hp').amount, undefined, 'one health per upgrade');
+        assert.strictEqual(player.moves.decoy.upgrades.find((u) => u.attribute === 'hp').amount, 5, 'five health per upgrade');
     });
 
     for (const [name, direction, axis, sign] of [['right', w.RIGHT, 'x', 1], ['left', w.LEFT, 'x', -1], ['up', w.UP, 'y', -1], ['down', w.DOWN, 'y', 1]]) {

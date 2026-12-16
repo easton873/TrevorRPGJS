@@ -410,7 +410,7 @@ function createAfterImage(duration){
 // and dies when it is spent.
 function createDecoy(hp, duration){
     return tagClasses(createSummonMove("decoy", 3, 90, null, null, 1, hp, duration,
-    [createUpgrade("hp", UP),
+    [createAmountUpgrade("hp", 5, UP),
     createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
