@@ -29,6 +29,8 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
         all: [],
         obstaclesFunc: obstaclesFunc,
         obstacles: obstaclesFunc(),
+        id: null,               // set when the room is registered (see rooms.js); doors lead to a room by its id
+        lifetime: "permanent",  // or "temporary": made for one cast of a spell and thrown away when empty
         allowsInstances: type == BATTLE_PLACE,  // spells that make an instance (rest wave, duel) only work in these
         gridsize: GRID_SIZE,
         backgroundImage: image,
@@ -130,21 +132,22 @@ function initStates(){
         bossPlace,
         endlessPlace
     ];
+    states.forEach((room, i) => { room.id = i; }); // doors lead to a room by id, so they come first
     setupDoors(states);
     return states
 }
 
 function setupDoors(states){
-    homePlace.friends.push(createTopDoor(states, homePlace.gridsize, firstPlace));
-    firstPlace.friends.push(createBottomDoor(states, firstPlace.gridsize, homePlace),
-     createTopDoor(states, firstPlace.gridsize, fireballHole, 2),
-     createLeftDoor(states, firstPlace.gridsize, armyPlace, 0),
-     createRightDoor(states, firstPlace.gridsize, endlessPlace, 0));
-    fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, firstPlace),
-     createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
-    armyPlace.friends.push(createRightDoor(states, armyPlace.gridsize, firstPlace, 0));
-    bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
-    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, firstPlace, 10));
+    homePlace.friends.push(createTopDoor(homePlace.gridsize, firstPlace));
+    firstPlace.friends.push(createBottomDoor(firstPlace.gridsize, homePlace),
+     createTopDoor(firstPlace.gridsize, fireballHole, 2),
+     createLeftDoor(firstPlace.gridsize, armyPlace, 0),
+     createRightDoor(firstPlace.gridsize, endlessPlace, 0));
+    fireballHole.friends.push(createBottomDoor(fireballHole.gridsize, firstPlace),
+     createTopDoor(fireballHole.gridsize, bossPlace, 0));
+    armyPlace.friends.push(createRightDoor(armyPlace.gridsize, firstPlace, 0));
+    bossPlace.friends.push(createBottomDoor(bossPlace.gridsize, fireballHole, 1));
+    endlessPlace.friends.push(createLeftDoor(endlessPlace.gridsize, firstPlace, 10));
 }
 
 const states = initStates();
@@ -154,7 +157,7 @@ const states = initStates();
 function createRestRoom(origin){
     const size = 10;
     const room = createPlace(size, emptyList, emptyList, [], emptyObstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
-    room.friends.push(createBottomDoor(states, size, origin));
+    room.friends.push(createBottomDoor(size, origin));
     return room;
 }
 

@@ -11,7 +11,7 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { len } = require('./utils.js');
 const { removeAllEffects } = require('./effects.js');
-const { findRoom } = require('./rooms.js');
+const { createRegistry, addRoom, removeRoom, isPermanent } = require('./rooms.js');
 const { instanceTypes } = require('./instances.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction, nurseHeal } = require('./npc.js');
@@ -21,32 +21,31 @@ const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestinati
 module.exports = { createEngine };
 
 function createEngine() {
-    const game = {states: states,
-                  instances: {},   // rooms made on demand (see instances.js), by key like "rest1"; gone when empty
-                  clientRooms: {}};
-    let instanceCount = 0;
+    const game = Object.assign(createRegistry(states), {clientRooms: {}}); // game.rooms: every room, by id
     const staticRoutes = createStaticRoutes(game);
     const sends = new Map();   // clientId -> send function, for every connected client
     const joined = new Set();  // clientIds that have joined the game (receive gameState)
 
-    const getRoom = (key) => findRoom(game, key);
+    const getRoom = (id) => game.rooms[id];
 
     function allRooms(){
-        return game.states.concat(Object.values(game.instances));
+        return Object.values(game.rooms);
     }
 
-    // Somebody left `state`: a normal room resets once empty, an instance says its goodbyes and is
-    // thrown away.
+    function temporaryRooms(){
+        return allRooms().filter((room) => !isPermanent(room));
+    }
+
+    // Somebody left `state`. Once nobody is in it, a permanent room resets and a temporary one says its
+    // goodbyes and is thrown away.
     function leftRoom(state){
-        if (state.instance){
-            if (len(state.players) == 0){
-                const type = instanceTypes[state.instance.kind];
-                if (type && type.onEmpty) type.onEmpty(world, state);
-                delete game.instances[state.instance.key];
-            }
-        }
-        else {
+        if (isPermanent(state)){
             resetPlayerlessState(state);
+        }
+        else if (len(state.players) == 0){
+            const type = state.instance && instanceTypes[state.instance.kind];
+            if (type && type.onEmpty) type.onEmpty(world, state);
+            removeRoom(game, state);
         }
     }
 
@@ -58,7 +57,7 @@ function createEngine() {
         game.clientRooms[clientId] = destination;
         getRoom(destination).players[clientId] = player;
         delete fromState.players[clientId];
-        if (!keepRoom || fromState.instance){
+        if (!keepRoom || !isPermanent(fromState)){
             leftRoom(fromState);
         }
         const send = sends.get(clientId);
@@ -82,7 +81,7 @@ function createEngine() {
             game.clientRooms[clientId] = 0;
 
             joined.add(clientId);
-            createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
+            createPlayer(game.rooms[0], clientId, request.color, request.name, request.playerClass);
             send('init', gamePaint(game, clientId), clientId);
         }
 
@@ -114,7 +113,7 @@ function createEngine() {
                 else if (keyCode == 84){ // 't'
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
                         const door = currentPlayer.door;
-                        door.spawnFunc(currentPlayer.pos, game.states[door.destination].gridsize);
+                        door.spawnFunc(currentPlayer.pos, game.rooms[door.destination].gridsize);
                         currentPlayer.door = null;
                         moveToRoom(clientId, currentPlayer, currState, door.destination);
                     }
@@ -167,7 +166,7 @@ function createEngine() {
         function playerDeath(destination){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
-            destination = validateDeathDestination(destination, game.states.length);
+            destination = validateDeathDestination(destination, (id) => isPermanent(game.rooms[id]));
             if (destination === null) return;
             let currState = getRoom(roomName);
             let player = currState.players[clientId];
@@ -246,19 +245,17 @@ function createEngine() {
 
     // Makes the instance a request asks for and moves its travelers in. What is particular to the kind
     // of instance is the type's business (see instances.js); this is what all of them share. An instance
-    // leads back to a normal room, so only a normal room can ask for one. The room the travelers leave is
-    // not reset, so a spell never hands its enemies a refresh.
+    // leads back to a room that lasts, so only a permanent room can ask for one. The room the travelers
+    // leave is not reset, so a spell never hands its enemies a refresh.
     function startInstance(room, request){
         const type = instanceTypes[request.kind];
-        const origin = game.states.indexOf(room);
-        if (!type || origin < 0) return;
-        const started = type.start(world, room, request, origin);
+        if (!type || !isPermanent(room)) return;
+        const started = type.start(world, room, request, room.id);
         if (!started) return;
-        const key = request.kind + (++instanceCount);
         const instance = started.room;
-        instance.instance = Object.assign({key: key, kind: request.kind, origin: origin}, started.data);
+        instance.instance = Object.assign({kind: request.kind, origin: room.id}, started.data);
         instance.allowsInstances = false; // no instances inside an instance
-        game.instances[key] = instance;
+        addRoom(game, instance);
         for (const traveler of started.travelers){
             const player = traveler.player;
             player.pos.x = traveler.x;
@@ -266,14 +263,14 @@ function createEngine() {
             if (traveler.direction) player.pos.direction = traveler.direction;
             player.door = null;
             player.npc = null;
-            moveToRoom(player.id, player, room, key, true);
+            moveToRoom(player.id, player, room, instance.id, true);
         }
     }
 
     function tickInstances(){
-        for (const instance of Object.values(game.instances)){
-            const type = instanceTypes[instance.instance.kind];
-            if (type && type.onTick) type.onTick(world, instance);
+        for (const room of temporaryRooms()){
+            const type = room.instance && instanceTypes[room.instance.kind];
+            if (type && type.onTick) type.onTick(world, room);
         }
     }
 
@@ -288,5 +285,10 @@ function createEngine() {
         }
     }
 
-    return { connect, tick, instances: () => game.instances };
+    // The temporary rooms that exist right now, by id (for tests and tools).
+    function instances(){
+        return Object.fromEntries(temporaryRooms().map((room) => [room.id, room]));
+    }
+
+    return { connect, tick, instances };
 }

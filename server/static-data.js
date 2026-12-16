@@ -15,7 +15,7 @@ module.exports = {
 /** Every move a teacher sells, by name. Also the only moves a client may add to itself. */
 function teacherCatalog(game){
     const catalog = {};
-    game.states.forEach(function(state){
+    Object.values(game.rooms).forEach(function(state){
         state.friends.forEach(function(friend){
             if (friend.type == "teacher" && friend.moves){
                 Object.assign(catalog, friend.moves);

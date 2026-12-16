@@ -1,17 +1,44 @@
-// Looking rooms up. A room is named by a key: a number for the rooms the world is built from (an index
-// into game.states) or a string for an instance, a room made on demand for one cast of a spell
-// (game.instances, e.g. "rest1"). Nothing else should care which kind a key is.
+// Rooms. Every room in a game, however it came to be, is in one registry (game.rooms) under its id,
+// a number, and anything that needs a room (a client's position, a door's destination, the painter)
+// uses the id. A room has a `lifetime`:
+//   "permanent"  one of the rooms the world is built from (db.js). When the last player leaves, it resets.
+//   "temporary"  made for one cast of a spell (see instances.js). When the last player leaves, it is
+//                thrown away. Its id is never used again.
 
 const { lookUpObstacle } = require('./obstacles.js');
 
 module.exports = {
-    findRoom,
+    createRegistry,
+    addRoom,
+    removeRoom,
+    isPermanent,
     freeSquare,
 };
 
-/** The room a key names, or undefined. */
-function findRoom(game, key){
-    return typeof key === 'string' ? game.instances[key] : game.states[key];
+/** The registry for a new game: the world's rooms (which already have ids), and the next free id. */
+function createRegistry(permanentRooms){
+    const registry = {rooms: {}, nextRoomId: 0};
+    permanentRooms.forEach(function(room){
+        registry.rooms[room.id] = room;
+        registry.nextRoomId = Math.max(registry.nextRoomId, room.id + 1);
+    });
+    return registry;
+}
+
+/** Registers a new temporary room and gives it its id. */
+function addRoom(game, room){
+    room.lifetime = "temporary";
+    room.id = game.nextRoomId++;
+    game.rooms[room.id] = room;
+    return room.id;
+}
+
+function removeRoom(game, room){
+    delete game.rooms[room.id];
+}
+
+function isPermanent(room){
+    return room !== undefined && room.lifetime === "permanent";
 }
 
 /** The nearest square to `at` in `room` that nothing blocks (`at` itself if it is free). */

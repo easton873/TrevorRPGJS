@@ -59,11 +59,11 @@ function validateKeyCode(keyCode) {
 }
 
 /**
- * Returns the room index, or null if it isn't a real room. Only a number names one of the world's
- * rooms: an instance's key is a string, so a client can never ask to respawn in one.
+ * Returns the room id, or null if a player can't respawn there. `canRespawnIn(id)` says whether the id is
+ * a room a player may be sent to (the engine allows only permanent rooms, never a temporary one).
  */
-function validateDeathDestination(destination, roomCount) {
-    return Number.isInteger(destination) && destination >= 0 && destination < roomCount ? destination : null;
+function validateDeathDestination(destination, canRespawnIn) {
+    return Number.isInteger(destination) && canRespawnIn(destination) ? destination : null;
 }
 
 /**

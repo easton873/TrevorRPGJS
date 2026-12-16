@@ -43,6 +43,19 @@ so single player needs no backend. Open the page with `?server` to talk to `npm 
 and again after changing anything in `server/`** (`npm start` does it for you). The Pages workflow
 builds it before deploying.
 
+## Rooms and instances
+
+Every room in a game is in one registry, `game.rooms`, under a numeric id (`server/rooms.js`). Clients, doors
+and the painter all name a room by its id. A room's `lifetime` is `permanent` (the world's rooms in
+`db.js`: reset when the last player leaves) or `temporary` (made for one cast of a spell: thrown away when
+the last player leaves; its id is never reused). A player can only respawn in a permanent room.
+
+A spell that needs a temporary room (rest wave, duel) queues a request, `state.transfers.push({kind: "duel", ...})`,
+and the engine runs it between frames. Each kind is a type in `server/instances.js` with `start` (can it go
+ahead? build the room and say who stands where), and optional `onTick` and `onEmpty`. To add one, register a
+type there and have the spell queue its kind; `engine.js` doesn't change. Rooms made by a type have
+`allowsInstances: false`, so a spell that makes an instance does nothing inside another one.
+
 ## Effects and chains
 
 Effects (slow, freeze...) never overwrite a stat. Every entity made by `makeEntity` has `chains` (see

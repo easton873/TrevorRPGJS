@@ -7,14 +7,14 @@
 //
 //   start(world, room, request, origin)
 //       Decide whether the request can go ahead. Return null if not (and change nothing), otherwise
-//       { room: the new room,
+//       { room: the new room (a temporary room: see rooms.js),
 //         travelers: [{player, x, y, direction?}] who goes in, and where they stand,
-//         data: fields to keep on room.instance (it also gets key, kind and origin) }.
-//       `room` is the room the request came from and `origin` its index in game.states.
+//         data: fields to keep on room.instance (it also gets kind and origin) }.
+//       `room` is the room the request came from and `origin` its id.
 //   onTick(world, arena)    optional: called every frame while the instance exists.
 //   onEmpty(world, arena)   optional: called when the last player has left, just before it is thrown away.
 //
-// `world` is { game, moveToRoom(clientId, player, fromRoom, destinationKey, keepRoom) }.
+// `world` is { game, moveToRoom(clientId, player, fromRoom, destinationId, keepRoom) }.
 //
 // To add a type: write one here (or call registerInstanceType from anywhere) and have the spell queue
 // {kind: "<its name>"}. Nothing in engine.js changes.
@@ -99,7 +99,7 @@ registerInstanceType("duel", {
         }
         if (++duel.won < DUEL_RETURN_DELAY) return;
         const winner = players[0];
-        const spot = freeSquare(world.game.states[duel.origin], duel.from);
+        const spot = freeSquare(world.game.rooms[duel.origin], duel.from);
         winner.pos.x = spot.x;
         winner.pos.y = spot.y;
         world.moveToRoom(winner.id, winner, arena, duel.origin, true);
@@ -111,7 +111,7 @@ registerInstanceType("duel", {
     onEmpty(world, arena){
         const duel = arena.instance;
         if (!arena.enemies.includes(duel.enemy)) return;
-        const origin = world.game.states[duel.origin];
+        const origin = world.game.rooms[duel.origin];
         if ((origin.resets || 0) !== duel.resets) return;
         const enemy = duel.enemy;
         removeAllEffects(enemy);

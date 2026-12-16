@@ -17,16 +17,9 @@ module.exports = {
     createBanker,
 }
 
-function findStateIndex(states, state){
-    for (let i = 0; i < states.length; ++i){
-        if (states[i] == state){
-            return i;
-        }
-    }
-    return null;
-}
-
-function createDoor(states, x, y, direction, destination, spawnFunc, requiredKills){
+// `destination` is the room the door leads to: any room that has an id (a normal room, or an instance
+// that has been made).
+function createDoor(x, y, direction, destination, spawnFunc, requiredKills){
     if (!requiredKills){
         requiredKills = 0;
     }
@@ -37,7 +30,7 @@ function createDoor(states, x, y, direction, destination, spawnFunc, requiredKil
             y: y,
             direction: direction
         },
-        destination: findStateIndex(states, destination),
+        destination: destination.id,
         spawnFunc: spawnFunc,
         color: "#7E3535",
         unlocked: false,
@@ -87,20 +80,20 @@ function createBanker(x, y){
 
 // door buisness
 
-function createTopDoor(states, gridsize, destination, requiredKills,){
-    return createDoor(states, getCenter(gridsize), 0, UP, destination, spawnBottom, requiredKills);
+function createTopDoor(gridsize, destination, requiredKills,){
+    return createDoor(getCenter(gridsize), 0, UP, destination, spawnBottom, requiredKills);
 }
 
-function createBottomDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, getCenter(gridsize), gridsize - 1, DOWN, destination, spawnTop, requiredKills);
+function createBottomDoor(gridsize, destination, requiredKills){
+    return createDoor(getCenter(gridsize), gridsize - 1, DOWN, destination, spawnTop, requiredKills);
 }
 
-function createLeftDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, 0, getCenter(gridsize), LEFT, destination, spawnRight, requiredKills);
+function createLeftDoor(gridsize, destination, requiredKills){
+    return createDoor(0, getCenter(gridsize), LEFT, destination, spawnRight, requiredKills);
 }
 
-function createRightDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, gridsize - 1, getCenter(gridsize), RIGHT, destination, spawnLeft, requiredKills);
+function createRightDoor(gridsize, destination, requiredKills){
+    return createDoor(gridsize - 1, getCenter(gridsize), RIGHT, destination, spawnLeft, requiredKills);
 }
 
 function doorDistanceCheck(player, door){

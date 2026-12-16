@@ -1,7 +1,6 @@
 // Turns live game state into the plain objects sent to clients.
 
 const { NECRO_CLASS } = require('./constants.js');
-const { findRoom } = require('./rooms.js');
 
 module.exports = { gamePaint, paintableNpcPlayer };
 
@@ -176,22 +175,14 @@ function paintRoom(currState){
     };
 }
 
-// The rooms that have someone in them, by room key (an index for the world's rooms, a string for an
-// instance), or just `onlyRoom`.
+// The rooms that have someone in them, by room id, or just `onlyRoom`.
 function makePaintableStates(gameState, onlyRoom){
-    const rooms = {};
-    if (onlyRoom !== undefined){
-        const room = findRoom(gameState, onlyRoom);
-        if (room) rooms[onlyRoom] = room;
-    }
-    else {
-        gameState.states.forEach((room, i) => { rooms[i] = room; });
-        Object.assign(rooms, gameState.instances);
-    }
     const painted = {};
-    for (const key in rooms){
-        if (Object.keys(rooms[key].players).length > 0){
-            painted[key] = paintRoom(rooms[key]);
+    const ids = onlyRoom !== undefined ? [onlyRoom] : Object.keys(gameState.rooms);
+    for (const id of ids){
+        const room = gameState.rooms[id];
+        if (room && Object.keys(room.players).length > 0){
+            painted[id] = paintRoom(room);
         }
     }
     return painted;

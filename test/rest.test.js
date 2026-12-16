@@ -131,13 +131,13 @@ describe('rest wave', () => {
         run(10);
         const rest = restRoomOf('hero');
         rest.players.hero.hp = 0;
-        hero.handle('death', 'rest1');
+        hero.handle('death', rest.id);
         assert.ok(rest.players.hero, 'ignored: still there');
     });
 });
 
 describe('rest room frames', () => {
-    it('a client in a rest room is sent that room, under its key', () => {
+    it('a client in a rest room is sent that room, under its id', () => {
         const w2 = require('./helpers/world.js');
         w2.rooms.forEach(w2.resetRoom);
         const engine = w2.createEngine();
@@ -156,7 +156,7 @@ describe('rest room frames', () => {
         for (let i = 0; i < 10; i++) engine.tick();
         const frame = JSON.parse(c.last('gameState').args[0]);
         const key = frame.clientRooms.solo;
-        assert.strictEqual(typeof key, 'string');
+        assert.ok(key >= w2.rooms.length, 'a temporary room has an id past the world\'s rooms');
         assert.strictEqual(frame.states[key].gridsize, 10);
         assert.ok(frame.states[key].players.solo);
     });
