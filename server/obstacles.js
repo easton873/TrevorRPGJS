@@ -14,6 +14,7 @@ module.exports = {
     createWater,
     placeTemporaryWall,
     expireObstacles,
+    isWalledIn,
 }
 
 const { createSlowEffect, giveEffect } = require('./effects.js');
@@ -218,4 +219,35 @@ function expireObstacles(state){
             removeObstacle(state, obstacle);
         }
     });
+}
+
+// Is somebody at `pos` shut in right now? Flood-fills over the free squares around them (4 ways, the
+// board's edge and unpassable obstacles stop it): if it runs out of squares before it has found `limit`
+// of them, there is no way out. Walls that expire or get destroyed change the answer on their own.
+const WALLED_IN_LIMIT = 30;
+
+function isWalledIn(state, pos, limit = WALLED_IN_LIMIT){
+    const key = (x, y) => x + "," + y;
+    const seen = new Set([key(pos.x, pos.y)]);
+    const queue = [{x: pos.x, y: pos.y}];
+    while (queue.length > 0){
+        const spot = queue.shift();
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){
+            const x = spot.x + dx;
+            const y = spot.y + dy;
+            if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize || seen.has(key(x, y))){
+                continue;
+            }
+            const obstacle = lookUpObstacle({x: x, y: y}, state.obstacles);
+            if (obstacle && obstacle.unpassable){
+                continue;
+            }
+            seen.add(key(x, y));
+            if (seen.size >= limit){
+                return false;
+            }
+            queue.push({x: x, y: y});
+        }
+    }
+    return true;
 }

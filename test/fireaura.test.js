@@ -18,8 +18,8 @@ describe('fireaura', () => {
     it('has the requested numbers', () => {
         const m = w.createAll().fireaura;
         assert.deepStrictEqual([m.range, m.cost, m.duration, m.price, m.damage], [3, 5, 150, 300, .01]);
-        assert.strictEqual(m.nextLevel, 10);
-        assert.deepStrictEqual([1, 2, 3].map((l) => require('../server/moves.js').xpNeeded(m.xpCurve, l)), [10, 50, 250]);
+        assert.strictEqual(m.nextLevel, 100);
+        assert.deepStrictEqual([1, 2, 3].map((l) => require('../server/moves.js').xpNeeded(m.xpCurve, l)), [100, 500, 2500]);
         assert.strictEqual(m.upgrades.find((u) => u.attribute === 'damage').amount, .01);
         assert.strictEqual(m.type, 'projectile');
     });

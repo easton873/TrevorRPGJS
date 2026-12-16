@@ -17,6 +17,10 @@ module.exports = {
     createHealthBoostBolt,
     createManaBoostBolt,
     createFireWave,
+    createEnergyStream,
+    createGhostBolt,
+    createWalledIn,
+    createTeleport,
     createFireball,
     createSummonSkeleton,
     createShadowball,
@@ -32,7 +36,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
 const {createSummon} = require('./allies');
 const { createProjectile, createWallWaveProjectile } = require('./projectile.js');
 const { createWallRing, createMoatRing, placeTemporaryWall } = require('./obstacles.js');
-const { inFront } = require('./algorithm/move.js');
+const { inFront, checkMove, createStateBounds } = require('./algorithm/move.js');
 
 const PROJ_TYPE = "projectile";
 const SUM_TYPE = "summon";
@@ -40,6 +44,34 @@ const WALL_TYPE = "wallup";
 const PLACE_WALL_TYPE = "placewall";
 const MOAT_TYPE = "moat";
 const WALL_WAVE_TYPE = "wallwave";
+const TELEPORT_TYPE = "teleport";
+
+const TELEPORT_DISTANCE = 5;
+// How far each teleport turns from the way the player is facing: the directions run clockwise
+// (UP, RIGHT, DOWN, LEFT), so a quarter turn is 1.
+const TELEPORT_TURNS = {forward: 0, right: 1, back: 2, left: 3};
+
+// Jumps the player `distance` squares, relative to the way they face (they keep facing it). Walls
+// don't get in the way of the jump, but the landing square must be free: if it isn't (or it is off
+// the board), the player lands on the furthest free square short of it.
+function teleportPlayer(state, player, turn, distance){
+    const direction = (player.pos.direction - 1 + turn) % 4 + 1;
+    const bounds = createStateBounds(state.gridsize);
+    for (let d = distance; d > 0; --d){
+        const spot = {x: player.pos.x, y: player.pos.y};
+        switch(direction){
+            case UP: spot.y -= d; break;
+            case DOWN: spot.y += d; break;
+            case LEFT: spot.x -= d; break;
+            case RIGHT: spot.x += d; break;
+        }
+        if (checkMove(spot, bounds, state.obstacles)){
+            player.pos.x = spot.x;
+            player.pos.y = spot.y;
+            return;
+        }
+    }
+}
 
 function doMove(state, player, targets){
     let move = player.moves[player.currentMove];
@@ -51,7 +83,7 @@ function doMove(state, player, targets){
             state.allies.push(createSummon(state, player, move));
             break;
         case WALL_TYPE:
-            createWallRing(state, player.pos, move.duration, move.radius);
+            createWallRing(state, player.pos, move.duration, move.range);
             xpBusiness(move); // there's nothing to hit, so just casting it is what levels it up
             break;
         case WALL_WAVE_TYPE:
@@ -61,6 +93,10 @@ function doMove(state, player, targets){
         case MOAT_TYPE:
             createMoatRing(state, player.pos, move.duration, move.material, move.innerRadius, move.thickness);
             xpBusiness(move);
+            break;
+        case TELEPORT_TYPE:
+            teleportPlayer(state, player, TELEPORT_TURNS[move.way], move.distance);
+            xpBusiness(move); // it hits nothing, so casting it is what levels it up
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -255,26 +291,17 @@ function createSummonGhost(){
 
 // Raises a ring of walls around the caster (a 3x3 clear space inside) that crumbles after `duration`
 // ticks. A defense spell. It levels up every time it is cast.
-function createWallUp(duration){
-    let move = createMove("wall up", WALL_TYPE, 3, 150);
+function createRingOfWalls(duration){
+    let move = createMove("ring of walls", WALL_TYPE, 3, 150);
     move.duration = duration;
-    move.radius = 2; // how far out the walls stand: 2 leaves a 3x3 clear space
+    move.range = 2; // how far out the walls stand (the ring's radius): 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
+    createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)];
     return tagDefense(move);
 }
 
-// Wall up with a wider ring: a 5x5 clear space to move around in. A defense spell.
-function createWallUpPlus(duration){
-    let move = createMove("wall up+", WALL_TYPE, 5, 300);
-    move.duration = duration;
-    move.radius = 3;
-    move.upgrades = [createAmountUpgrade("duration", 10, UP),
-    createMaxUpgrade("cost", DOWN, 1)];
-    return tagDefense(move);
-}
-
-// Flies up to `range` squares; the enemy it hits gets a wall up (a ring of walls with a 3x3 clear space,
+// Flies up to `range` squares; the enemy it hits gets a ring of walls (a ring of walls with a 3x3 clear space,
 // the enemy in the middle) that crumbles after `duration` ticks. A defense spell.
 function createWalledIn(range, duration){
     let move = createMove("walled in", PROJ_TYPE, 4, 400);
@@ -422,16 +449,18 @@ function createInvincibleDecoy(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
-// A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
+// A ring of fire around the caster, like ring of walls: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
+// Ring of fire levels far slower than an aura: 200 xp for the first level, then 7 times the last.
+const RING_OF_FIRE_XP = {type: "exponential", start: 200, increase: 7};
+
 function createRingOfFire(damage, range, duration, thickness){
     let move = createAuraMove("ring of fire", 10, 200, damage, range, duration,
     [createAmountUpgrade("damage", .1, UP),
-    createMaxUpgrade("range", UP, 6),
     createUpgrade("thickness", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]);
+    createAmountUpgrade("duration", 10, UP)], {xp: RING_OF_FIRE_XP});
     move.thickness = thickness;
     return tagClasses(move, DEFENSE_CLASS);
 }
@@ -446,7 +475,7 @@ function createFireWall(damage, range, duration, thickness, width){
     createUpgrade("thickness", UP),
     createAmountUpgrade("width", 2, UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)]);
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP});
     move.thickness = thickness;
     move.width = width;
     return tagClasses(move, DEFENSE_CLASS);
@@ -480,6 +509,24 @@ function createShockwave(damage, range){
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+}
+
+function createEnergyStream(damage, range){
+    // not tagged with a class, so it is misc
+    return createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]);
+}
+
+// "teleport forward", "teleport right", "teleport left" and "teleport back".
+function createTeleport(way, distance){
+    let move = createMove("teleport " + way, TELEPORT_TYPE, 3, 200);
+    move.way = way;
+    move.distance = distance;
+    move.upgrades = [createUpgrade("distance", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move; // not tagged with a class, so it is misc
 }
 
 // A bolt that hurts an enemy and gives you back as much health as it took from them (what it really
@@ -555,31 +602,30 @@ function createFireWave(damage, range){
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
 }
 
-// The aura gives experience every tick for every ally it heals, so it needs far more of it per level:
-// 100, then 1000, 10000...
-const HEAL_AURA_XP = {type: "exponential", start: 100, increase: 10};
+// Every aura (heal, damage, fire and firewall) gives experience per target per tick, so they all level
+// on the same curve: 100, then 500, 2500... (each level takes 5 times the last).
+const AURA_XP = {type: "exponential", start: 100, increase: 5};
 
 function createHealAura(damage, range, duration){
     return tagClasses(createAuraMove("healaura", 30, 1400, damage, range, duration,
     [createAmountUpgrade("damage", .1, DOWN),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: HEAL_AURA_XP}), HEAL_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP}), HEAL_CLASS);
 }
 
 // A damage aura is cast as a proj that flies up to DAMAGE_AURA_PROJ_RANGE blocks (not upgradable) and
 // blooms into an aura where it hits an enemy, hits an obstacle, or runs out of range. The proj does no
 // damage. `range` is the aura's radius. Auras earn experience per target hit per tick, so it levels on
-// its own, faster-than-heal-aura curve (10, 50, 250...).
+// its own, on the shared AURA_XP curve.
 const DAMAGE_AURA_PROJ_RANGE = 10;
-const DAMAGE_AURA_XP = {type: "exponential", start: 10, increase: 5};
 
 function createDamageAura(damage, range, duration){
     let move = createAuraMove("damageaura", 10, 800, damage, range, duration,
     [createAmountUpgrade("damage", .05, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: DAMAGE_AURA_XP});
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP});
     move.projRange = DAMAGE_AURA_PROJ_RANGE;
     return tagClasses(move, CLASSIC_CLASS);
 }
@@ -591,7 +637,7 @@ function createFireAura(damage, range, duration){
     [createAmountUpgrade("damage", .01, UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1),
-    createAmountUpgrade("duration", 10, UP)], {xp: {type: "exponential", start: 10, increase: 5}}), EFFECT_CLASS);
+    createAmountUpgrade("duration", 10, UP)], {xp: AURA_XP}), EFFECT_CLASS);
 }
 
 // The boost spells: a ring that spreads out from the caster (like skeleton wave) and boosts
@@ -739,8 +785,7 @@ function createAll(){
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),
-        "wall up": createWallUp(100),
-        "wall up+": createWallUpPlus(100),
+        "ring of walls": createRingOfWalls(100),
         "place wall": createPlaceWall(100),
         "walled in": createWalledIn(15, 100),
         moat: createMoat(2, 200),
@@ -751,6 +796,11 @@ function createAll(){
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
+        energystream: createEnergyStream(8, 7),
+        "teleport forward": createTeleport("forward", TELEPORT_DISTANCE),
+        "teleport right": createTeleport("right", TELEPORT_DISTANCE),
+        "teleport left": createTeleport("left", TELEPORT_DISTANCE),
+        "teleport back": createTeleport("back", TELEPORT_DISTANCE),
         healwave: createHealwave(-5, 4),
         "siphon health": createSiphonHealth(2, 15),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),

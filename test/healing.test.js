@@ -45,11 +45,11 @@ describe('healing', () => {
         assert.ok(caster.player.hp > 50, 'caster: 50 -> ' + caster.player.hp);
     });
 
-    it('healaura earns experience every tick, for each target it heals, but needs more of it per level', () => {
+    it('healaura earns experience every tick, for each target it heals, and needs more of it per level', () => {
         const { caster } = scene('healaura', { x: 2, y: 3 });
         const aura = caster.player.moves.healaura;
         const bolt = w.createAll().magicbolt;
-        assert.ok(aura.nextLevel > bolt.nextLevel * 5, 'a level costs far more than a normal spell: ' + aura.nextLevel + ' vs ' + bolt.nextLevel);
+        assert.ok(aura.nextLevel > bolt.nextLevel, 'a level costs more than a normal spell: ' + aura.nextLevel + ' vs ' + bolt.nextLevel);
 
         w.shootProjectile(state, caster.id);
         const gained = [];

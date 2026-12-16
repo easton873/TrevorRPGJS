@@ -170,6 +170,42 @@ describe('NPC transactions (server-checked)', () => {
             assert.strictEqual(upgrade.tier, 1);
         });
 
+        it('respec gives a spell its original numbers and all its skill points back', () => {
+            at('upgrader');
+            const aura = JSON.parse(JSON.stringify(w.createAll().damageaura));
+            p.moves.damageaura = aura;
+            const original = JSON.parse(JSON.stringify(aura));
+            aura.skillPoints = 5;
+            const damageAt = aura.upgrades.findIndex((u) => u.attribute === 'damage');
+            const costAt = aura.upgrades.findIndex((u) => u.attribute === 'cost');
+            for (let i = 0; i < 3; i++) ask('upgradeMove', 'damageaura', damageAt);
+            for (let i = 0; i < 2; i++) ask('upgradeMove', 'damageaura', costAt);
+            assert.strictEqual(aura.skillPoints, 0);
+            ask('respecMove', 'damageaura');
+            assert.strictEqual(aura.skillPoints, 5);
+            assert.strictEqual(aura.damage, original.damage);
+            assert.strictEqual(aura.cost, original.cost);
+            assert.ok(aura.upgrades.every((u) => u.tier === 0));
+            // and the points can go somewhere else
+            ask('upgradeMove', 'damageaura', costAt);
+            assert.strictEqual(aura.skillPoints, 4);
+        });
+
+        it('respec refuses away from an upgrader, for unknown spells, or with nothing to take back', () => {
+            at('upgrader');
+            const m = move();
+            m.skillPoints = 1;
+            ask('upgradeMove', 'magicbolt', 0);
+            p.npc = null;
+            ask('respecMove', 'magicbolt');
+            assert.strictEqual(m.skillPoints, 0);
+            at('upgrader');
+            for (const name of ['nope', '__proto__', 5]) ask('respecMove', name);
+            ask('respecMove', 'magicbolt');
+            ask('respecMove', 'magicbolt'); // nothing left to take back
+            assert.strictEqual(m.skillPoints, 1);
+        });
+
         it('keeps small upgrade steps: damage aura +0.05 each time, fire aura +0.01', () => {
             at('upgrader');
             const aura = JSON.parse(JSON.stringify(w.createAll().damageaura));

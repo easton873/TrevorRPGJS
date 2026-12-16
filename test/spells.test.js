@@ -136,6 +136,47 @@ describe('other repaired spells', () => {
         assert.ok(enemy.hp < 1000);
     });
 
+    it('energystream is a single line ahead of the caster, one square longer each step, up to its range', () => {
+        const { id, player } = caster('energystream');
+        w.tick(1);
+        w.shootProjectile(state, id);
+        w.tick(4, player);
+        const wave = state.projectiles.find((p) => p.type === 'energystream');
+        const area = wave ? wave.area : [];
+        assert.ok(area.length > 0 && area.length <= 7);
+        assert.ok(area.every((pos) => pos.y === player.pos.y));
+    });
+
+    it('teleports move the caster five squares forward, right, left and back, still facing the same way', () => {
+        const expected = {forward: [8, 3], right: [3, 8], left: [3, -2], back: [-2, 3]};
+        for (const way of Object.keys(expected)) {
+            w.rooms.forEach(w.resetRoom);
+            state = battle();
+            const name = 'teleport ' + way;
+            const { id, player } = caster(name);
+            player.pos.x = 3; player.pos.y = 3; player.pos.direction = w.RIGHT;
+            cast(id, player, 1);
+            const [x, y] = expected[way];
+            if (x >= 0 && y >= 0) {
+                assert.deepStrictEqual([player.pos.x, player.pos.y], [x, y], name);
+            } else {
+                // off the board: lands as far along as it can instead
+                assert.ok(player.pos.x >= 0 && player.pos.y >= 0, name);
+            }
+            assert.strictEqual(player.pos.direction, w.RIGHT);
+        }
+    });
+
+    it('teleports have a distance upgrade that makes the jump longer', () => {
+        const { id, player } = caster('teleport forward');
+        const move = player.moves['teleport forward'];
+        assert.deepStrictEqual(move.upgrades.map((u) => u.attribute).sort(), ['cost', 'distance']);
+        move.distance += 2;
+        player.pos.x = 3; player.pos.y = 3; player.pos.direction = w.RIGHT;
+        cast(id, player, 1);
+        assert.strictEqual(player.pos.x, 10);
+    });
+
     it('ring of fire damages enemies standing on its ring (two cells out)', () => {
         const { id, player } = caster('ring of fire');
         const enemy = w.placeEnemy(state, 5, 3);
@@ -162,8 +203,16 @@ describe('other repaired spells', () => {
         assert.strictEqual(m.cost, 10);
         assert.deepStrictEqual(m.classes, [5]);
         assert.ok(m.upgrades.some((u) => u.attribute === 'thickness'));
-        assert.strictEqual(m.nextLevel, w.createAll().magicbolt.nextLevel, 'it levels at the normal rate, not the faster defense one');
-        assert.strictEqual(m.xpCurve, undefined);
+        assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
+        assert.deepStrictEqual(m.xpCurve, { type: 'exponential', start: 200, increase: 7 });
+    });
+
+    it('firewall scales like an aura and ring of fire starts at 200 and multiplies by 7', () => {
+        const { xpNeeded } = require('../server/moves.js');
+        const all = w.createAll();
+        assert.deepStrictEqual([1, 2, 3, 4, 5].map((l) => xpNeeded(all.firewall.xpCurve, l)), [100, 500, 2500, 12500, 62500]);
+        assert.deepStrictEqual([1, 2, 3, 4, 5].map((l) => xpNeeded(all['ring of fire'].xpCurve, l)), [200, 1400, 9800, 68600, 480200]);
+        assert.strictEqual(all['ring of fire'].nextLevel, 200);
     });
 
     it('firewall is a cheaper defense spell with a thickness upgrade', () => {
@@ -175,8 +224,8 @@ describe('other repaired spells', () => {
         assert.deepStrictEqual(m.classes, [5]);
         assert.deepStrictEqual(m.upgrades.map((u) => u.attribute).sort(), ['cost', 'damage', 'duration', 'thickness', 'width']);
         assert.ok(!m.upgrades.some((u) => u.attribute === 'range'), 'no range upgrade');
-        assert.strictEqual(m.nextLevel, all.magicbolt.nextLevel, 'it levels at the normal rate');
-        assert.strictEqual(m.xpCurve, undefined);
+        assert.strictEqual(m.nextLevel, 100, 'the first level costs 100 xp, like the other auras');
+        assert.deepStrictEqual(m.xpCurve, { type: 'exponential', start: 100, increase: 5 });
     });
 
     it('firewall only burns in front of the caster, two cells out and five across to start', () => {

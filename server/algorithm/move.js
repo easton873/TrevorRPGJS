@@ -25,6 +25,7 @@ module.exports = {
     moveArea,
     moveAreaFromCenter,
     moveDirectionalWave,
+    moveStreamWave,
     instantMove,
     chainMove,
     moveXTowardsTarget,
@@ -477,6 +478,19 @@ function moveDirectionalWave(proj){
         proj.area.push(newArea[i]);
     }
     //increase radius
+    proj.radius += 1;
+}
+
+// A single line of squares: one new square per step, straight ahead of the caster.
+function moveStreamWave(proj){
+    let pos = createPos(proj.pos.x, proj.pos.y);
+    switch(proj.pos.direction){
+        case UP: pos.y -= proj.radius; break;
+        case DOWN: pos.y += proj.radius; break;
+        case LEFT: pos.x -= proj.radius; break;
+        case RIGHT: pos.x += proj.radius; break;
+    }
+    proj.area.push(pos);
     proj.radius += 1;
 }
 

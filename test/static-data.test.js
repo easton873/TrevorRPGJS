@@ -104,7 +104,8 @@ describe('spell class tags', () => {
         for (const move of Object.values(catalog)) {
             assert.ok(Array.isArray(move.classes), move.name);
         }
-        assert.deepStrictEqual(Object.values(catalog).filter((m) => m.classes.length === 0).map((m) => m.name), ['chaosbolt', 'siphon health']);
+        assert.deepStrictEqual(Object.values(catalog).filter((m) => m.classes.length === 0).map((m) => m.name),
+            ['chaosbolt', 'energystream', 'teleport forward', 'teleport right', 'teleport left', 'teleport back', 'siphon health']);
         assert.strictEqual(catalog.fireball.price, 130);
         assert.strictEqual(catalog.chaosbolt.price, 15, 'misc spells keep their original price');
         assert.deepStrictEqual(catalog['summon skeleton'].classes, [4]);

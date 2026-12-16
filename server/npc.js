@@ -36,6 +36,7 @@ function npcAction(player, action, arg, extra, catalog) {
         case "depositAll": return transfer(player, "gold", "savings", player.gold);
         case "withdrawAll": return transfer(player, "savings", "gold", player.savings);
         case "upgradeMove": return upgradeMove(player, arg, extra);
+        case "respecMove": return respecMove(player, arg);
     }
     return false;
 }
@@ -116,6 +117,29 @@ function upgradeMove(player, name, index) {
     move.skillPoints -= 1;
     upgrade.tier += 1;
     return true;
+}
+
+/**
+ * Take back every upgrade made to one spell: each attribute goes back the way it came and the skill
+ * points spent come back to be spent again. Free; false if the spell has nothing to take back.
+ */
+function respecMove(player, name) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name)) return false;
+    if (!isAt(player, "upgrader")) return false;
+    if (!hasOwn(player.moves, name)) return false;
+    const move = player.moves[name];
+    if (!Array.isArray(move.upgrades)) return false;
+    let refunded = 0;
+    for (const upgrade of move.upgrades) {
+        if (!(upgrade.tier > 0) || RESERVED_KEYS.has(upgrade.attribute)) continue;
+        const { amount } = limits(upgrade);
+        move[upgrade.attribute] -= (upgrade.direction == UP ? amount : -amount) * upgrade.tier;
+        move[upgrade.attribute] = Math.round(move[upgrade.attribute] * 1000) / 1000;
+        refunded += upgrade.tier;
+        upgrade.tier = 0;
+    }
+    move.skillPoints += refunded;
+    return refunded > 0;
 }
 
 function nurseCost(player) {
