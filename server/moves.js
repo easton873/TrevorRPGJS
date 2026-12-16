@@ -8,6 +8,8 @@ module.exports = {
     createLichBolt,
     createFireball,
     createAfterImage,
+    createDecoy,
+    createInvincibleDecoy,
     createHeal,
     createSlow,
     createFreeze,
@@ -403,6 +405,22 @@ function createAfterImage(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
+// A copy of the caster that runs off in the way they face, drawing enemies to it. It has `hp` health
+// and dies when it is spent.
+function createDecoy(hp, duration){
+    return tagClasses(createSummonMove("decoy", 5, 90, null, null, 1, hp, duration,
+    [createUpgrade("hp", UP),
+    createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
+}
+
+// The same, but nothing hurts it: it only goes when its time is up.
+function createInvincibleDecoy(duration){
+    return tagClasses(createSummonMove("invincible decoy", 10, 200, null, null, 1, 1, duration,
+    [createAmountUpgrade("duration", 10, UP),
+    createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
+}
+
 // A ring of fire around the caster, like wall up: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
@@ -706,6 +724,8 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
+        decoy: createDecoy(5, 50),
+        "invincible decoy": createInvincibleDecoy(50),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),

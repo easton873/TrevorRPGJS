@@ -6,11 +6,11 @@ module.exports = {
     createLich,
 }
 
-const {GOOD, BAD} = require('./constants');
+const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
 const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
-const { chaseTarget, readyToMove, createPos, burnOut, inVicinity } = require('./algorithm/move');
+const { chaseTarget, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 
 function createSummon(state, player, move){
@@ -21,6 +21,10 @@ function createSummon(state, player, move){
             return createTurret(player, move);
         case "afterimage":
             return createAfterImage(player, move);
+        case "decoy":
+            return createDecoy(player, move, false);
+        case "invincible decoy":
+            return createDecoy(player, move, true);
         case "summon healer":
             return createHealer(player, move);
     }
@@ -116,6 +120,31 @@ function createAfterImage(player, move){
     let afterImage = createAlly(player.pos, "afterimage", move, player.color + "_hero", afterImageMove, player);
     afterImage.transparent = true;
     return afterImage;
+}
+
+const STEP_FUNCS = {[UP]: up, [RIGHT]: right, [DOWN]: down, [LEFT]: left};
+
+// Looks like the caster (like an after image) but isn't transparent: enemies go for it. It runs in a
+// straight line the way the caster was facing, and stops against a wall or the edge of the room. Every
+// hit it takes levels up the spell. An invincible one takes no damage at all and only goes away when
+// its duration runs out; a plain one has `move.hp` health and dies when it is spent.
+function createDecoy(player, move, invincible){
+    function decoyMove(state, ally){
+        stepForward(ally.pos, STEP_FUNCS[ally.pos.direction], createStateBounds(state.gridsize), state.obstacles);
+    }
+    const name = invincible ? "invincible decoy" : "decoy";
+    let decoy = createAlly(player.pos, "decoy", move, player.color + "_hero", decoyMove, player);
+    const takeHit = decoy.takeDamage;
+    decoy.takeDamage = function(entity, damage){
+        if (damage > 0 && decoy.summoner.moves[name]){
+            xpBusiness(decoy.summoner.moves[name]);
+        }
+        if (invincible && damage > 0){
+            return;
+        }
+        return takeHit(entity, damage);
+    };
+    return decoy;
 }
 
 function createHealer(player, move){
