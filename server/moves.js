@@ -10,6 +10,7 @@ module.exports = {
     createAfterImage,
     createDecoy,
     createInvincibleDecoy,
+    createSiphonHealth,
     createHeal,
     createSlow,
     createFreeze,
@@ -408,15 +409,15 @@ function createAfterImage(duration){
 // A copy of the caster that runs off in the way they face, drawing enemies to it. It has `hp` health
 // and dies when it is spent.
 function createDecoy(hp, duration){
-    return tagClasses(createSummonMove("decoy", 5, 90, null, null, 1, hp, duration,
-    [createUpgrade("hp", UP),
+    return tagClasses(createSummonMove("decoy", 3, 90, null, null, 1, hp, duration,
+    [createAmountUpgrade("hp", 10, UP),
     createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
 // The same, but nothing hurts it: it only goes when its time is up.
 function createInvincibleDecoy(duration){
-    return tagClasses(createSummonMove("invincible decoy", 10, 200, null, null, 1, 1, duration,
+    return tagClasses(createSummonMove("invincible decoy", 8, 200, null, null, 1, 1, duration,
     [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
@@ -479,6 +480,15 @@ function createShockwave(damage, range){
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+}
+
+// A bolt that hurts an enemy and gives you back as much health as it took from them (what it really
+// took: it can't steal more than the enemy had left, and you can't go past your full health).
+function createSiphonHealth(damage, range){
+    return tagClasses(createOffensiveMove("siphon health", 4, 250, damage, range,
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
 }
 
 function createHealwave(damage, range){
@@ -724,8 +734,8 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
-        decoy: createDecoy(5, 50),
-        "invincible decoy": createInvincibleDecoy(50),
+        decoy: createDecoy(100, 10),
+        "invincible decoy": createInvincibleDecoy(10),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),
@@ -742,6 +752,7 @@ function createAll(){
         freeze: createFreeze(15, 30),
         shockwave: createShockwave(8, 4),
         healwave: createHealwave(-5, 4),
+        "siphon health": createSiphonHealth(2, 15),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),

@@ -217,6 +217,8 @@ function createProjectile(state, player, targets, startPos){
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, freezeOnCollision);
         case "shockwave":
             return fromCenter(areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision));
+        case "siphon health":
+            return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, siphonOnCollision);
         case "healwave":
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
@@ -499,6 +501,18 @@ function normalOnCollision(proj, enemy, state){
 function singleOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
     enemy.takeDamage(enemy, proj.damage);
+}
+
+// Hurts the enemy like any bolt, then heals the caster by the health the enemy actually lost.
+function siphonOnCollision(proj, enemy, state){
+    normalOnCollision(proj, enemy, state);
+    const before = enemy.hp;
+    enemy.takeDamage(enemy, proj.damage);
+    const taken = before - Math.max(enemy.hp, 0);
+    const caster = proj.shooter;
+    if (taken > 0 && caster && caster.takeDamage && caster.hp > 0){
+        caster.takeDamage(caster, -taken);
+    }
 }
 
 function necroOnCollision(proj, corpse, state, summonFunc, summonName){

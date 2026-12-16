@@ -28,6 +28,12 @@ describe('decoys', () => {
         assert.strictEqual(decoy.image, 'red_hero');
         assert.notStrictEqual(decoy.transparent, true);
         assert.strictEqual(decoy.hp, player.moves.decoy.hp);
+        assert.strictEqual(player.moves.decoy.hp, 100);
+        assert.strictEqual(player.moves.decoy.cost, 3);
+        assert.strictEqual(player.moves['invincible decoy'].cost, 8);
+        assert.strictEqual(player.moves.decoy.duration, 10);
+        assert.strictEqual(player.moves['invincible decoy'].duration, 10);
+        assert.strictEqual(player.moves.decoy.upgrades.find((u) => u.attribute === 'hp').amount, 10);
     });
 
     for (const [name, direction, axis, sign] of [['right', w.RIGHT, 'x', 1], ['left', w.LEFT, 'x', -1], ['up', w.UP, 'y', -1], ['down', w.DOWN, 'y', 1]]) {
@@ -45,7 +51,7 @@ describe('decoys', () => {
     it('stops at the edge of the room instead of leaving it', () => {
         player.pos = { x: 1, y: 3, direction: w.LEFT };
         const decoy = cast('decoy');
-        w.tick(20, player);
+        w.tick(6, player);
         assert.strictEqual(decoy.pos.x, 0);
         assert.ok(state.allies.includes(decoy), 'still there');
     });
@@ -54,7 +60,7 @@ describe('decoys', () => {
         // the first battle room has a wall along y = 10 from x = 7 to 13
         player.pos = { x: 9, y: 8, direction: w.DOWN };
         const decoy = cast('decoy');
-        w.tick(20, player);
+        w.tick(6, player);
         assert.strictEqual(decoy.pos.y, 9);
     });
 
