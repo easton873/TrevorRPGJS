@@ -485,10 +485,10 @@ function createShockwave(damage, range){
 // A bolt that hurts an enemy and gives you back as much health as it took from them (what it really
 // took: it can't steal more than the enemy had left, and you can't go past your full health).
 function createSiphonHealth(damage, range){
-    return tagClasses(createOffensiveMove("siphon health", 4, 250, damage, range,
+    return createOffensiveMove("siphon health", 4, 250, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
+    createMaxUpgrade("cost", DOWN, 1)]); // not tagged with a class, so it is misc
 }
 
 function createHealwave(damage, range){
