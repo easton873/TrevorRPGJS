@@ -29,6 +29,7 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
         all: [],
         obstaclesFunc: obstaclesFunc,
         obstacles: obstaclesFunc(),
+        allowsInstances: type == BATTLE_PLACE,  // spells that make an instance (rest wave, duel) only work in these
         gridsize: GRID_SIZE,
         backgroundImage: image,
         type: type,

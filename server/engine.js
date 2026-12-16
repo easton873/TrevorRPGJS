@@ -8,11 +8,11 @@
 
 const {gameLoop, resetPlayerlessState} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createRestRoom, createDuelRoom} = require('./db.js');
-const { lookUpObstacle } = require('./obstacles.js');
-const { len, getCenter } = require('./utils.js');
-const { LEFT, RIGHT } = require('./constants.js');
+const {states} = require('./db.js');
+const { len } = require('./utils.js');
 const { removeAllEffects } = require('./effects.js');
+const { findRoom } = require('./rooms.js');
+const { instanceTypes } = require('./instances.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction, nurseHeal } = require('./npc.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
@@ -22,66 +22,32 @@ module.exports = { createEngine };
 
 function createEngine() {
     const game = {states: states,
-                  instances: {},   // rooms made on demand (a rest room), by key like "rest1"; gone when empty
+                  instances: {},   // rooms made on demand (see instances.js), by key like "rest1"; gone when empty
                   clientRooms: {}};
     let instanceCount = 0;
     const staticRoutes = createStaticRoutes(game);
     const sends = new Map();   // clientId -> send function, for every connected client
     const joined = new Set();  // clientIds that have joined the game (receive gameState)
 
-    // A room is a number (index into states) or the key of an instance (a string).
-    function getRoom(key){
-        return typeof key === 'string' ? game.instances[key] : game.states[key];
-    }
+    const getRoom = (key) => findRoom(game, key);
 
     function allRooms(){
         return game.states.concat(Object.values(game.instances));
     }
 
-    // Somebody left `state`: a normal room resets once empty, an instance is thrown away.
+    // Somebody left `state`: a normal room resets once empty, an instance says its goodbyes and is
+    // thrown away.
     function leftRoom(state){
         if (state.instance){
             if (len(state.players) == 0){
-                sendDuelEnemyHome(state);
+                const type = instanceTypes[state.instance.kind];
+                if (type && type.onEmpty) type.onEmpty(world, state);
                 delete game.instances[state.instance.key];
             }
         }
         else {
             resetPlayerlessState(state);
         }
-    }
-
-    // The nearest free square to `at` in `room` (`at` itself if it is free).
-    function freeSquare(room, at){
-        const free = (x, y) => x >= 0 && y >= 0 && x < room.gridsize && y < room.gridsize &&
-            !lookUpObstacle({x: x, y: y}, room.obstacles);
-        for (let r = 0; r < room.gridsize; ++r){
-            for (let dx = -r; dx <= r; ++dx){
-                for (let dy = -r; dy <= r; ++dy){
-                    if (Math.max(Math.abs(dx), Math.abs(dy)) == r && free(at.x + dx, at.y + dy)){
-                        return {x: at.x + dx, y: at.y + dy};
-                    }
-                }
-            }
-        }
-        return {x: at.x, y: at.y};
-    }
-
-    // A duel ended without the enemy dying (its player died or left): it goes back to the room it was
-    // taken from, as wounded as it is, unless that room has been refreshed since (then it has a fresh
-    // copy of everything and this one is just gone).
-    function sendDuelEnemyHome(arena){
-        const duel = arena.instance;
-        if (duel.kind !== "duel" || !arena.enemies.includes(duel.enemy)) return;
-        const origin = game.states[duel.origin];
-        if ((origin.generation || 0) !== duel.generation) return;
-        const enemy = duel.enemy;
-        removeAllEffects(enemy);
-        enemy.target = null;
-        const spot = freeSquare(origin, duel.enemyFrom);
-        enemy.pos.x = spot.x;
-        enemy.pos.y = spot.y;
-        origin.enemies.push(enemy);
     }
 
     // Takes a player out of `fromState` and puts them in room `destination`, and tells their
@@ -92,15 +58,15 @@ function createEngine() {
         game.clientRooms[clientId] = destination;
         getRoom(destination).players[clientId] = player;
         delete fromState.players[clientId];
-        if (keepRoom){
-            if (fromState.instance) leftRoom(fromState);
-        }
-        else {
+        if (!keepRoom || fromState.instance){
             leftRoom(fromState);
         }
         const send = sends.get(clientId);
         if (send) send('changeRoom', gamePaint(game, clientId));
     }
+
+    // What instance types get to work with (see instances.js).
+    const world = {game: game, moveToRoom: moveToRoom};
 
     function connect(clientId, send) {
         sends.set(clientId, send);
@@ -273,93 +239,49 @@ function createEngine() {
     function runTransfers(){
         for (const room of allRooms()){
             while (room.transfers && room.transfers.length > 0){
-                const request = room.transfers.shift();
-                if (request.kind === "rest") restTransfer(room, request.players);
-                else if (request.kind === "duel") duelTransfer(room, request.player, request.enemy);
+                startInstance(room, room.transfers.shift());
             }
         }
     }
 
-    // Frames to wait after the enemy dies before the winner is taken back, so the kill is seen.
-    const DUEL_RETURN_DELAY = 10;
-
-    // The caster and the enemy their bolt hit go to a private arena. Everything else in the room stays
-    // (and the room isn't reset while it is missing a player). A player who died or left, or an enemy
-    // that died in the same frame, means no duel.
-    function duelTransfer(room, player, enemy){
+    // Makes the instance a request asks for and moves its travelers in. What is particular to the kind
+    // of instance is the type's business (see instances.js); this is what all of them share. An instance
+    // leads back to a normal room, so only a normal room can ask for one. The room the travelers leave is
+    // not reset, so a spell never hands its enemies a refresh.
+    function startInstance(room, request){
+        const type = instanceTypes[request.kind];
         const origin = game.states.indexOf(room);
-        if (origin < 0) return;
-        if (room.players[player.id] !== player || player.hp <= 0) return;
-        const at = room.enemies.indexOf(enemy);
-        if (at < 0 || enemy.hp <= 0) return;
-        const key = "duel" + (++instanceCount);
-        const arena = createDuelRoom();
-        arena.instance = {key: key, kind: "duel", origin: origin, enemy: enemy,
-            generation: room.generation || 0, won: 0,
-            from: {x: player.pos.x, y: player.pos.y},
-            enemyFrom: {x: enemy.pos.x, y: enemy.pos.y}};
-        room.enemies.splice(at, 1);
-        removeAllEffects(enemy);
-        enemy.target = null;
-        enemy.pos.x = 7;
-        enemy.pos.y = 4;
-        enemy.pos.direction = LEFT;
-        arena.enemies.push(enemy);
-        game.instances[key] = arena;
-        player.pos.x = 2;
-        player.pos.y = 4;
-        player.pos.direction = RIGHT;
-        player.door = null;
-        player.npc = null;
-        moveToRoom(player.id, player, room, key, true);
-    }
-
-    // A duel is won when the enemy is dead and the player is still standing: after a short wait the
-    // winner goes back where they were. (A loser goes through the normal death flow instead.)
-    function runDuels(){
-        for (const key of Object.keys(game.instances)){
-            const arena = game.instances[key];
-            const duel = arena.instance;
-            if (duel.kind !== "duel") continue;
-            const players = Object.values(arena.players);
-            if (players.length != 1 || arena.enemies.length > 0 || players[0].hp <= 0){
-                continue;
-            }
-            if (++duel.won < DUEL_RETURN_DELAY) continue;
-            const winner = players[0];
-            const spot = freeSquare(game.states[duel.origin], duel.from);
-            winner.pos.x = spot.x;
-            winner.pos.y = spot.y;
-            moveToRoom(winner.id, winner, arena, duel.origin, true);
+        if (!type || origin < 0) return;
+        const started = type.start(world, room, request, origin);
+        if (!started) return;
+        const key = request.kind + (++instanceCount);
+        const instance = started.room;
+        instance.instance = Object.assign({key: key, kind: request.kind, origin: origin}, started.data);
+        instance.allowsInstances = false; // no instances inside an instance
+        game.instances[key] = instance;
+        for (const traveler of started.travelers){
+            const player = traveler.player;
+            player.pos.x = traveler.x;
+            player.pos.y = traveler.y;
+            if (traveler.direction) player.pos.direction = traveler.direction;
+            player.door = null;
+            player.npc = null;
+            moveToRoom(player.id, player, room, key, true);
         }
     }
 
-    // Takes the players a rest wave gathered to a new rest room. The room they leave is not reset,
-    // so resting never refreshes its enemies. Anyone who died or left in the meantime stays behind.
-    function restTransfer(room, players){
-        const origin = game.states.indexOf(room);
-        if (origin < 0) return; // only a normal room has a door a rest room can lead back to
-        const riders = players.filter((p) => p.hp > 0 && room.players[p.id] === p);
-        if (riders.length == 0) return;
-        const key = "rest" + (++instanceCount);
-        const rest = createRestRoom(room);
-        rest.instance = {key: key, kind: "rest", origin: origin};
-        game.instances[key] = rest;
-        const middle = getCenter(rest.gridsize);
-        riders.forEach(function(rider, i){
-            rider.pos.x = middle - 2 + (i % 4) * 2 + (i % 4 > 1 ? 1 : 0);
-            rider.pos.y = middle - 1 + Math.floor(i / 4) * 2;
-            rider.door = null;
-            rider.npc = null;
-            moveToRoom(rider.id, rider, room, key, true);
-        });
+    function tickInstances(){
+        for (const instance of Object.values(game.instances)){
+            const type = instanceTypes[instance.instance.kind];
+            if (type && type.onTick) type.onTick(world, instance);
+        }
     }
 
     /** Advance the game one frame and send the new state to every joined client. */
     function tick() {
         gameLoop(allRooms());
         runTransfers();
-        runDuels();
+        tickInstances();
         if (joined.size === 0) return;
         for (const clientId of joined) {
             sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));

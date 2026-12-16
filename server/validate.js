@@ -58,7 +58,10 @@ function validateKeyCode(keyCode) {
     return Number.isInteger(keyCode) && keyCode >= 0 && keyCode <= 255 ? keyCode : null;
 }
 
-/** Returns the room index, or null if it isn't a real room. */
+/**
+ * Returns the room index, or null if it isn't a real room. Only a number names one of the world's
+ * rooms: an instance's key is a string, so a client can never ask to respawn in one.
+ */
 function validateDeathDestination(destination, roomCount) {
     return Number.isInteger(destination) && destination >= 0 && destination < roomCount ? destination : null;
 }

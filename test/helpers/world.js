@@ -85,7 +85,7 @@ function tick(n = 1, refill) {
 
 /** What clients receive, after the JSON round trip they'd go through. */
 function paintedRoom(index) {
-    return JSON.parse(JSON.stringify(gamePaint({ states: rooms, clientRooms: {} }))).states[index];
+    return JSON.parse(JSON.stringify(gamePaint({ states: rooms, instances: {}, clientRooms: {} }))).states[index];
 }
 
 /** Connect to a fresh engine; records every message the engine sends this client. */

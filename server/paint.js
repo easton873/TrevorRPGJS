@@ -1,6 +1,7 @@
 // Turns live game state into the plain objects sent to clients.
 
 const { NECRO_CLASS } = require('./constants.js');
+const { findRoom } = require('./rooms.js');
 
 module.exports = { gamePaint, paintableNpcPlayer };
 
@@ -160,35 +161,40 @@ function makePaintablePlayers(players){
     return paintablePlayers;
 }
 
-function makePaintableStates(states, onlyRoom, instances){
-    let paintedStates = [];
-    // a room made on demand (a rest room) is named by a string key and painted on its own
-    if (typeof onlyRoom === "string"){
-        states = [];
-        paintedStates = {};
-        if (instances && instances[onlyRoom]){
-            states = {[onlyRoom]: instances[onlyRoom]};
+function paintRoom(currState){
+    return {
+        players: makePaintablePlayers(currState.players),
+        projectiles: makePaintableProjectiles(currState.projectiles),
+        enemies: makePaintableGuys(currState.enemies),
+        friends: makePaintableFriends(currState.friends),
+        allies: makePaintableGuys(currState.allies),
+        obstacles: makePaintableObstacles(currState.obstacles),
+        gridsize: currState.gridsize,
+        backgroundImage: currState.backgroundImage,
+        killCount: currState.killCount,
+        music: currState.music,
+    };
+}
+
+// The rooms that have someone in them, by room key (an index for the world's rooms, a string for an
+// instance), or just `onlyRoom`.
+function makePaintableStates(gameState, onlyRoom){
+    const rooms = {};
+    if (onlyRoom !== undefined){
+        const room = findRoom(gameState, onlyRoom);
+        if (room) rooms[onlyRoom] = room;
+    }
+    else {
+        gameState.states.forEach((room, i) => { rooms[i] = room; });
+        Object.assign(rooms, gameState.instances);
+    }
+    const painted = {};
+    for (const key in rooms){
+        if (Object.keys(rooms[key].players).length > 0){
+            painted[key] = paintRoom(rooms[key]);
         }
     }
-    for (const i in states){
-        let currState = states[i];
-        if (onlyRoom !== undefined && i != onlyRoom) continue;
-        if (Object.keys(currState.players).length > 0){
-            paintedStates[i] = {
-                players: makePaintablePlayers(currState.players),
-                projectiles: makePaintableProjectiles(currState.projectiles),
-                enemies: makePaintableGuys(currState.enemies),
-                friends: makePaintableFriends(currState.friends),
-                allies: makePaintableGuys(currState.allies),
-                obstacles: makePaintableObstacles(currState.obstacles),
-                gridsize: currState.gridsize,
-                backgroundImage: currState.backgroundImage,
-                killCount: currState.killCount,
-                music: currState.music,
-            }
-        }
-    }
-    return paintedStates;
+    return painted;
 }
 
 // What one client is told: only the room they are in, and only which room that is.
@@ -196,13 +202,13 @@ function makePaintableStates(states, onlyRoom, instances){
 function gamePaint(gameState, clientId){
     if (clientId === undefined){
         return {
-            states: makePaintableStates(gameState.states),
+            states: makePaintableStates(gameState),
             clientRooms: gameState.clientRooms
         }
     }
     const room = gameState.clientRooms[clientId];
     return {
-        states: makePaintableStates(gameState.states, room, gameState.instances),
+        states: makePaintableStates(gameState, room),
         clientRooms: {[clientId]: room}
     }
 }
