@@ -160,11 +160,19 @@ function makePaintablePlayers(players){
     return paintablePlayers;
 }
 
-function makePaintableStates(states, onlyRoom){
+function makePaintableStates(states, onlyRoom, instances){
     let paintedStates = [];
-    for (let i = 0; i < states.length; ++i){
+    // a room made on demand (a rest room) is named by a string key and painted on its own
+    if (typeof onlyRoom === "string"){
+        states = [];
+        paintedStates = {};
+        if (instances && instances[onlyRoom]){
+            states = {[onlyRoom]: instances[onlyRoom]};
+        }
+    }
+    for (const i in states){
         let currState = states[i];
-        if (onlyRoom !== undefined && i !== onlyRoom) continue;
+        if (onlyRoom !== undefined && i != onlyRoom) continue;
         if (Object.keys(currState.players).length > 0){
             paintedStates[i] = {
                 players: makePaintablePlayers(currState.players),
@@ -194,7 +202,7 @@ function gamePaint(gameState, clientId){
     }
     const room = gameState.clientRooms[clientId];
     return {
-        states: makePaintableStates(gameState.states, room),
+        states: makePaintableStates(gameState.states, room, gameState.instances),
         clientRooms: {[clientId]: room}
     }
 }

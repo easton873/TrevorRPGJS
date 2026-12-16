@@ -217,6 +217,19 @@ function createProjectile(state, player, targets, startPos){
             return effectProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, freezeOnCollision);
         case "shockwave":
             return fromCenter(areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision));
+        case "rest wave": {
+            // Only from a battle room: a safe room (town, or a rest room already) has nothing to rest from.
+            if (state.type == SAFE_PLACE || state.instance){
+                return createDud();
+            }
+            // Spreads out from the caster and gathers other players (never allies or summons: it looks
+            // at the room's players, not its whole good side). When it ends they all go to a rest room.
+            let rest = areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, restOnCollision);
+            rest.getTargets = (state) => Object.values(state.players);
+            rest.travelers = [player]; // the caster always goes
+            rest.onFinish = restOnFinish;
+            return fromCenter(rest);
+        }
         case "healwave":
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
@@ -606,6 +619,19 @@ function checkAreaCollision(proj, enemy, state){
         }
     }
     return null;
+}
+
+// The rest wave gathers every player it passes over, once each. It isn't used up by them.
+function restOnCollision(proj, guy, state){
+    if (!proj.travelers.includes(guy)){
+        proj.travelers.push(guy);
+    }
+}
+
+// The wave is over: ask the engine (after this frame, not in the middle of it) to take everyone it
+// gathered to a rest room.
+function restOnFinish(proj, state){
+    state.transfers.push({kind: "rest", players: proj.travelers});
 }
 
 function singleAreaOnCollision(proj, enemy, state){

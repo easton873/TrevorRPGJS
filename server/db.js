@@ -19,6 +19,7 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
     let gameState = {
         players: {},
         projectiles: [],
+        transfers: [],  // requests to move players between rooms, run by the engine after each frame
         enemiesFunc: enemiesFunc,
         enemies: enemiesFunc(),
         friends: friends,
@@ -147,6 +148,16 @@ function setupDoors(states){
 
 const states = initStates();
 
+// A quiet 10x10 room made for one cast of the rest wave: no enemies, and one door back to the room
+// the group left. Not part of `states`: the engine keeps it only while someone is inside.
+function createRestRoom(origin){
+    const size = 10;
+    const room = createPlace(size, emptyList, emptyList, [], emptyObstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
+    room.friends.push(createBottomDoor(states, size, origin));
+    return room;
+}
+
 module.exports = {
     states,
+    createRestRoom,
 }

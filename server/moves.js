@@ -18,6 +18,7 @@ module.exports = {
     createGhostBolt,
     createWalledIn,
     createTeleport,
+    createRestWave,
     createFireball,
     createSummonSkeleton,
     createShadowball,
@@ -510,6 +511,16 @@ function createTeleport(way, distance){
     return move; // not tagged with a class, so it is misc
 }
 
+// A shockwave-style ring that takes you and the other players it reaches (not allies) to a quiet
+// 10x10 room, with no enemies, to recover mana and catch your breath. A door there brings you back.
+function createRestWave(range){
+    let move = createMove("rest wave", PROJ_TYPE, 10, 400);
+    move.range = range;
+    move.upgrades = [createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return move; // not tagged with a class, so it is misc
+}
+
 function createHealwave(damage, range){
     return tagClasses(createOffensiveMove("healwave", 11, 250, damage, range,
     [createUpgrade("damage", DOWN),
@@ -772,6 +783,7 @@ function createAll(){
         "teleport left": createTeleport("left", TELEPORT_DISTANCE),
         "teleport back": createTeleport("back", TELEPORT_DISTANCE),
         healwave: createHealwave(-5, 4),
+        "rest wave": createRestWave(4),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),

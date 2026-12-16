@@ -115,6 +115,7 @@ export function drawArea(proj){
         case "healwave":
         case "healaura":
         case "skeleton wave":
+        case "rest wave":
             color = WHITE_COLOR;
             break;
         case "remove wall wave":
@@ -204,6 +205,7 @@ export function paintProjectiles(proj){
         case "shockwave":
         case "energystream":
         case "healwave":
+        case "rest wave":
         case "firewave":
         case "healaura":
         case "boost health wave":
