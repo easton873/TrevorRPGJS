@@ -410,7 +410,7 @@ function createAfterImage(duration){
 // and dies when it is spent.
 function createDecoy(hp, duration){
     return tagClasses(createSummonMove("decoy", 3, 90, null, null, 1, hp, duration,
-    [createAmountUpgrade("hp", 10, UP),
+    [createUpgrade("hp", UP),
     createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
@@ -734,7 +734,7 @@ function createAll(){
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
         afterimage: createAfterImage(10),
-        decoy: createDecoy(100, 10),
+        decoy: createDecoy(20, 10),
         "invincible decoy": createInvincibleDecoy(10),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),

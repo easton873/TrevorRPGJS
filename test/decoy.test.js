@@ -28,12 +28,12 @@ describe('decoys', () => {
         assert.strictEqual(decoy.image, 'red_hero');
         assert.notStrictEqual(decoy.transparent, true);
         assert.strictEqual(decoy.hp, player.moves.decoy.hp);
-        assert.strictEqual(player.moves.decoy.hp, 100);
+        assert.strictEqual(player.moves.decoy.hp, 20);
         assert.strictEqual(player.moves.decoy.cost, 3);
         assert.strictEqual(player.moves['invincible decoy'].cost, 8);
         assert.strictEqual(player.moves.decoy.duration, 10);
         assert.strictEqual(player.moves['invincible decoy'].duration, 10);
-        assert.strictEqual(player.moves.decoy.upgrades.find((u) => u.attribute === 'hp').amount, 10);
+        assert.strictEqual(player.moves.decoy.upgrades.find((u) => u.attribute === 'hp').amount, undefined, 'one health per upgrade');
     });
 
     for (const [name, direction, axis, sign] of [['right', w.RIGHT, 'x', 1], ['left', w.LEFT, 'x', -1], ['up', w.UP, 'y', -1], ['down', w.DOWN, 'y', 1]]) {
