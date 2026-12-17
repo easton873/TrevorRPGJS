@@ -297,7 +297,9 @@ describe('other repaired spells', () => {
         assert.strictEqual(dog.hp, 15);
         assert.strictEqual(dog.damage, 1);
         player.pos.x += 8;
-        w.tick(60, player);
+        w.tick(400, player);
+        assert.ok(dog.hp <= 0 || state.allies.includes(dog), 'it only goes away when it dies');
+        assert.strictEqual(dog.duration, Infinity, 'no time limit');
         assert.ok(Math.abs(dog.pos.x - player.pos.x) <= 3, 'it followed');
         const enemy = w.placeEnemy(state, player.pos.x + 5, player.pos.y);
         const hp = enemy.hp;

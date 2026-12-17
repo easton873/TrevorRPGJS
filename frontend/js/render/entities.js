@@ -241,7 +241,6 @@ export function drawAlly(ally){
         ctx.fillStyle = "#8B4513";
         ctx.fillRect(x, y, size, size);
         drawHealthBar(ally, x, y);
-        drawDurationBar(ally, x, y);
         return;
     }
     let fileName;

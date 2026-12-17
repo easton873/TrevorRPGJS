@@ -142,6 +142,9 @@ function createDog(player, move){
     }
     let dog = createAlly(player.pos, "dog", move, "dog", dogMove, player);
     dog.damage = move.damage;
+    // no time limit: it stays until it dies or the room resets
+    dog.duration = Infinity;
+    dog.totalDuration = Infinity;
     return dog;
 }
 
