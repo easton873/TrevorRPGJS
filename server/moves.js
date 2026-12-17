@@ -555,6 +555,17 @@ function createSummonTurret(damage, range, speed, hp, duration){
     createAmountUpgrade("duration", 10, UP)]), SUMMON_CLASS);
 }
 
+// A dog follows its summoner and bites any enemy that comes within `range` squares of the summoner.
+// It has no duration: it stays until it dies or the room resets.
+function createSummonDog(damage, range, speed, hp){
+    return tagClasses(createSummonMove("summon dog", 3, 100, damage, range, speed, hp, null,
+    [createUpgrade("damage", UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1),
+    createMaxUpgrade("speed", DOWN, 1),
+    createUpgrade("hp", UP)]), SUMMON_CLASS);
+}
+
 function createSeeker(damage, range){
     return tagClasses(createOffensiveMove("seeker", SEEKER_COST, 200, damage, range,
     [createUpgrade("damage", UP),
@@ -804,6 +815,7 @@ function createAll(){
         healwave: createHealwave(-5, 4),
         "siphon health": createSiphonHealth(2, 15),
         "summon turret": createSummonTurret(1, 20, 6, 10, 300),
+        "summon dog": createSummonDog(1, 10, 3, 15),
         seeker: createSeeker(1, 14),
         ghostseeker: createGhostSeeker(1, 14),
         invincible: createInvincible(15, 30),

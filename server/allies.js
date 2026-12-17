@@ -10,7 +10,8 @@ const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
 const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
-const { chaseTarget, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
+const { chaseTarget, seekTarget, findClosest, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
+const { getDistance } = require('./utils');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 
 function createSummon(state, player, move){
@@ -27,6 +28,8 @@ function createSummon(state, player, move){
             return createDecoy(player, move, true);
         case "summon healer":
             return createHealer(player, move);
+        case "summon dog":
+            return createDog(player, move);
     }
 }
 
@@ -111,6 +114,38 @@ function createTurret(player, move){
     turret.moves = {magicbolt: createMagicBolt(move.damage, move.range)};
     turret.currentMove = "magicbolt";
     return turret;
+}
+
+// A dog stays close to its summoner and follows them around. When an enemy gets within `move.range`
+// squares of the summoner it runs the enemy down and bites it (every hit levels up the spell).
+function createDog(player, move){
+    const LEASH = 2; // how far from the summoner it is allowed to drift while nothing is going on
+    function dogMove(state, ally){
+        const summoner = ally.summoner;
+        const enemy = findClosest(summoner, state.enemies, move.range);
+        if (enemy != null){
+            ally.target = enemy;
+            if (inVicinity(ally.pos, enemy.pos)){
+                enemy.takeDamage(enemy, ally.damage);
+                xpBusiness(summoner.moves["summon dog"]);
+            }
+            else {
+                seekTarget(ally, state);
+            }
+        }
+        else {
+            ally.target = summoner;
+            if (getDistance(ally.pos, summoner.pos) > LEASH){
+                seekTarget(ally, state);
+            }
+        }
+    }
+    let dog = createAlly(player.pos, "dog", move, "dog", dogMove, player);
+    dog.damage = move.damage;
+    // no time limit: it stays until it dies or the room resets
+    dog.duration = Infinity;
+    dog.totalDuration = Infinity;
+    return dog;
 }
 
 function createAfterImage(player, move){

@@ -236,6 +236,13 @@ export function drawAlly(ally){
     // ctx.fillStyle = ally.color;
     const x = position.x * size;
     const y = position.y * size;
+    if (ally.type == "dog"){
+        // no sprite yet: a brown square
+        ctx.fillStyle = "#8B4513";
+        ctx.fillRect(x, y, size, size);
+        drawHealthBar(ally, x, y);
+        return;
+    }
     let fileName;
     if (ally.type == "afterimage" || ally.type == "decoy"){
         fileName = getHeroStillFileName(position, ally.image);
