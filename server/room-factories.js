@@ -2,6 +2,7 @@
 // (see instances.js) builds its own room from them too.
 
 const { BATTLE_PLACE } = require('./constants.js');
+const { defaultTick } = require('./room-behaviors.js');
 
 module.exports = {
     emptyList,
@@ -34,6 +35,7 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
         obstacles: obstaclesFunc(),
         id: null,               // set when the room is registered (see rooms.js); doors lead to a room by its id
         lifetime: "permanent",  // or "temporary": made for one cast of a spell and thrown away when empty
+        onTick: defaultTick(type),  // what this room does each frame beyond the shared steps (room-behaviors.js)
         allowsInstances: type == BATTLE_PLACE,  // spells that make an instance (rest wave, duel) only work in these
         gridsize: GRID_SIZE,
         backgroundImage: image,

@@ -1,13 +1,11 @@
 
 const { handleAllies } = require('./allies.js');
-const {SAFE_PLACE, BATTLE_PLACE, BAD, } = require('./constants.js');
+const {BAD} = require('./constants.js');
 const {len, combineStructures} = require("./utils");
-const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
 const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
-const { handleObstacles, expireObstacles } = require('./obstacles.js');
-const { handleEffects, removeAllEffects } = require('./effects.js');
+const { expireObstacles } = require('./obstacles.js');
 const { xpBusiness } = require('./moves.js');
 
 module.exports = {
@@ -67,33 +65,30 @@ function checkProjectileCollisions(state){
     });
 }
 
+// One frame of one room: the steps every room shares, then whatever is particular to this room
+// (room.onTick, see room-behaviors.js). The shared steps come first and in this order on purpose.
+function tickRoom(state){
+    state.goodGuys = combineStructures(state.players, state.allies);
+    checkProjectileCollisions(state);
+    moveAllProjectiles(state);
+    checkProjectileCollisions(state);
+    handleFriends(state);
+    handleAllies(state);
+    handlePlayers(state);
+    expireObstacles(state);
+    if (state.onTick){
+        state.onTick(state);
+    }
+}
+
+// Ticks every room that has a player in it (an empty room is frozen until someone arrives).
 function gameLoop(states) {
     if (!states){
         return;
     }
     states.forEach(function (state){
         if (len(state.players) > 0){
-            state.goodGuys = combineStructures(state.players, state.allies);
-            checkProjectileCollisions(state);
-            moveAllProjectiles(state);
-            checkProjectileCollisions(state);
-            handleFriends(state);
-            handleAllies(state);
-            handlePlayers(state);
-            expireObstacles(state);
-            if (state.type == BATTLE_PLACE){
-                state.all = combineStructures(state.goodGuys, state.enemies);
-                handleEnemies(state);
-                handleObstacles(state);
-                handleEffects(state);
-            }
-            else if (state.type == SAFE_PLACE){
-                // town cleanses you: effects only tick down in battle rooms, so one that came
-                // along (slow, freeze...) would otherwise last until you went back out
-                for (var key in state.players){
-                    removeAllEffects(state.players[key]);
-                }
-            }
+            tickRoom(state);
         }
     });
 }

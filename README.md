@@ -58,6 +58,15 @@ the examples), build its room with `server/room-factories.js`, and have the spel
 changes. Rooms made by a type have `allowsInstances: false`, so a spell that makes an instance does nothing
 inside another one. (Under Node the folder is read at startup; the browser build bundles the same files.)
 
+## What a room does each frame
+
+`server/game.js` ticks every room that has a player in it: first the steps every room shares (projectiles,
+friends, allies, players, obstacles expiring), in a fixed order, then the room's own `onTick(room)`. A room
+gets its `onTick` when it is made (`server/room-behaviors.js`: battle rooms run enemies, obstacles and
+effects; safe rooms cleanse effects). A room that behaves differently just has a different `onTick`; the
+game loop doesn't change. (`onTick` is for what happens inside the room. Moving players between rooms is
+what instance types are for, and is done after the frame.)
+
 ## Effects and chains
 
 Effects (slow, freeze...) never overwrite a stat. Every entity made by `makeEntity` has `chains` (see
