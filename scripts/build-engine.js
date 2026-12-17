@@ -31,8 +31,17 @@ function collect(file) {
     const id = idOf(file);
     if (modules.has(id)) return id;
     const source = fs.readFileSync(file, 'utf8');
-    const mod = { source, deps: {} };
+    const mod = { source, deps: {}, prelude: '' };
     modules.set(id, mod);
+
+    // A module marked `// @bundle-siblings` loads every other file in its folder, which is something the
+    // browser can't do at run time: bundle them all, and hand the module their names as __siblings__.
+    if (/^\/\/ @bundle-siblings\s*$/m.test(source)) {
+        const names = fs.readdirSync(path.dirname(file))
+            .filter((name) => name.endsWith('.js') && path.join(path.dirname(file), name) !== file).sort();
+        for (const name of names) mod.deps['./' + name] = collect(path.join(path.dirname(file), name));
+        mod.prelude = 'var __siblings__ = ' + JSON.stringify(names) + ';\n';
+    }
 
     const requireRegex = /require\(\s*(['"])([^'"]+)\1\s*\)/g;
     let match;
@@ -44,6 +53,8 @@ function collect(file) {
 
         if (request.startsWith('.')) {
             mod.deps[request] = collect(resolveFile(file, request));
+        } else if (request === 'fs' && /\/\/\s*node-only/.test(source.slice(match.index, source.indexOf('\n', match.index)))) {
+            // only reached when running under Node, never in the browser bundle
         } else {
             externals.push(request + ' (in ' + id + ')');
         }
@@ -63,7 +74,7 @@ out += '(function () {\n';
 out += 'var defs = {\n';
 for (const [id, mod] of modules) {
     out += JSON.stringify(id) + ': { deps: ' + JSON.stringify(mod.deps) + ', fn: function (module, exports, require) {\n';
-    out += mod.source + '\n';
+    out += mod.prelude + mod.source + '\n';
     out += '}},\n';
 }
 out += '};\n';

@@ -6,45 +6,7 @@ createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBank
 const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
-
-function emptyList(){
-    return [];
-}
-
-function emptyObstacles(){
-    return {content: [], lookup: {}};
-}
-
-function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc, image, type, music){
-    let gameState = {
-        players: {},
-        projectiles: [],
-        transfers: [],  // requests to move players between rooms, run by the engine after each frame
-        enemiesFunc: enemiesFunc,
-        enemies: enemiesFunc(),
-        friends: friends,
-        alliesFunc: alliesFunc,
-        allies: alliesFunc(),
-        goodGuys: [],
-        all: [],
-        obstaclesFunc: obstaclesFunc,
-        obstacles: obstaclesFunc(),
-        id: null,               // set when the room is registered (see rooms.js); doors lead to a room by its id
-        lifetime: "permanent",  // or "temporary": made for one cast of a spell and thrown away when empty
-        allowsInstances: type == BATTLE_PLACE,  // spells that make an instance (rest wave, duel) only work in these
-        gridsize: GRID_SIZE,
-        backgroundImage: image,
-        type: type,
-        music: music,
-    }
-    return gameState;
-}
-
-function createBattlePlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, music){
-    let place = createPlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, BATTLE_PLACE, music);
-    place.killCount = 0;
-    return place;
-}
+const { emptyList, emptyObstacles, createPlace, createBattlePlace } = require('./room-factories.js');
 
 function initHomePlace(){
     const GRID_SIZE = 30;
@@ -152,24 +114,6 @@ function setupDoors(states){
 
 const states = initStates();
 
-// A quiet 10x10 room made for one cast of the rest wave: no enemies, and one door back to the room
-// the group left. Not part of `states`: the engine keeps it only while someone is inside.
-function createRestRoom(origin){
-    const size = 10;
-    const room = createPlace(size, emptyList, emptyList, [], emptyObstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
-    room.friends.push(createBottomDoor(size, origin));
-    return room;
-}
-
-// A private 10x10 arena for one duel. No door: you leave by winning (or by dying). The engine puts
-// the one enemy in.
-function createDuelRoom(){
-    const room = createBattlePlace(10, emptyList, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
-    return room;
-}
-
 module.exports = {
     states,
-    createRestRoom,
-    createDuelRoom,
 }

@@ -51,10 +51,12 @@ and the painter all name a room by its id. A room's `lifetime` is `permanent` (t
 the last player leaves; its id is never reused). A player can only respawn in a permanent room.
 
 A spell that needs a temporary room (rest wave, duel) queues a request, `state.transfers.push({kind: "duel", ...})`,
-and the engine runs it between frames. Each kind is a type in `server/instances.js` with `start` (can it go
-ahead? build the room and say who stands where), and optional `onTick` and `onEmpty`. To add one, register a
-type there and have the spell queue its kind; `engine.js` doesn't change. Rooms made by a type have
-`allowsInstances: false`, so a spell that makes an instance does nothing inside another one.
+and the engine runs it between frames. Each kind is a type with `start` (can it go ahead? build the room and
+say who stands where) and optional `onTick` and `onEmpty` (see `server/instances.js`). **To add one, add a
+file to `server/instance-types/`** that calls `registerInstanceType(name, type)` (`rest.js` and `duel.js` are
+the examples), build its room with `server/room-factories.js`, and have the spell queue its kind. Nothing else
+changes. Rooms made by a type have `allowsInstances: false`, so a spell that makes an instance does nothing
+inside another one. (Under Node the folder is read at startup; the browser build bundles the same files.)
 
 ## Effects and chains
 

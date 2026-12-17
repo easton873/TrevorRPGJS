@@ -7,6 +7,7 @@ const w = require('./helpers/world.js');
 const path = require('path');
 const { registerInstanceType } = require(path.join(__dirname, '..', 'server', 'instances.js'));
 const { createTopDoor } = require(path.join(__dirname, '..', 'server', 'friends.js'));
+const { createPlace, emptyList, emptyObstacles } = require(path.join(__dirname, '..', 'server', 'room-factories.js'));
 
 const KEY_TRAVEL = 84; // 't'
 
@@ -18,7 +19,7 @@ describe('a new instance type', () => {
         registerInstanceType('vault', {
             start(world, room, request, origin) {
                 calls.start++;
-                const vault = w.db.createRestRoom(room); // any room will do for this test
+                const vault = createPlace(10, emptyList, emptyList, [], emptyObstacles, 'grass', 0, 'passiveSong.mp3');
                 return { room: vault, travelers: [{ player: request.player, x: 1, y: 2 }], data: { secret: 42, origin2: origin } };
             },
             onTick() { calls.tick++; },
