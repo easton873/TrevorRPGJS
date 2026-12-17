@@ -4,6 +4,7 @@
 
 const { UP, DOWN } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
+const { HIRES, hireMember } = require('./allies.js');
 
 module.exports = {
     npcAction,
@@ -23,7 +24,7 @@ const isAmount = (value) => Number.isInteger(value) && value > 0 && value <= MAX
 const isAt = (player, type) => !!player.npc && player.npc.type === type;
 
 /** Does what `action` asks of whichever NPC the player is standing at. */
-function npcAction(player, action, arg, extra, catalog) {
+function npcAction(player, action, arg, extra, catalog, state) {
     switch (action) {
         case "buySpell": return purchaseSpell(player, arg, catalog);
         case "trainHealth": return train(player, HEALTH_COST, () => { player.totalHp += 1; player.hp += 1; });
@@ -37,8 +38,20 @@ function npcAction(player, action, arg, extra, catalog) {
         case "withdrawAll": return transfer(player, "savings", "gold", player.savings);
         case "upgradeMove": return upgradeMove(player, arg, extra);
         case "respecMove": return respecMove(player, arg);
+        case "hire": return hire(player, arg, state);
     }
     return false;
+}
+
+/** Hiring: the player has to be at the hirer, have room in their party and afford the hire. */
+function hire(player, name, state) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name) || !state) return false;
+    if (!isAt(player, "hirer") || !hasOwn(HIRES, name)) return false;
+    const cost = HIRES[name].cost;
+    if (!isSafeNumber(player.gold) || player.gold < cost) return false;
+    if (!hireMember(player, state, name)) return false;
+    player.gold -= cost;
+    return true;
 }
 
 function train(player, cost, apply) {

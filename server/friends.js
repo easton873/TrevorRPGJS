@@ -15,6 +15,7 @@ module.exports = {
     createNurse,
     createUpgrader,
     createBanker,
+    createHirer,
 }
 
 function findStateIndex(states, state){
@@ -83,6 +84,10 @@ function createUpgrader(x, y){
 
 function createBanker(x, y){
     return createNPC(x, y, "banker");
+}
+
+function createHirer(x, y){
+    return createNPC(x, y, "hirer");
 }
 
 // door buisness

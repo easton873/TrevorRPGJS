@@ -236,6 +236,26 @@
       </div>
     </section>
 
+    <!-- Hirer -->
+    <section id="hirerScreen" class="screen" data-screen="hirer" hidden>
+      <div class="panel npc">
+        <figure class="npc__portrait">
+          <img src="res/npc/hirer_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Hirer</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="hirerGold" class="gold__amount"></strong></div>
+            <div class="gold">Party <strong id="hirerParty" class="gold__amount"></strong></div>
+          </div>
+          <div id="hirerList" class="hire-list"></div>
+          <footer class="npc__footer npc__footer--end">
+            <button id="hirerDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
     <!-- Death -->
     <section id="deathScreen" class="screen screen--death" data-screen="death" hidden>
       <div class="death-card">

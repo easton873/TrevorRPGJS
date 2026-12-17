@@ -1,9 +1,19 @@
+const HIRES = {
+    dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
+};
+const PARTY_CAP = 3;
+
 module.exports = {
     createSummon,
     handleAllies,
     createSkeleton,
     createGhost,
     createLich,
+    HIRES,
+    PARTY_CAP,
+    hireMember,
+    movePartyToRoom,
+    dropParty,
 }
 
 const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
@@ -28,8 +38,6 @@ function createSummon(state, player, move){
             return createDecoy(player, move, true);
         case "summon healer":
             return createHealer(player, move);
-        case "summon dog":
-            return createDog(player, move);
     }
 }
 
@@ -116,36 +124,79 @@ function createTurret(player, move){
     return turret;
 }
 
-// A dog stays close to its summoner and follows them around. When an enemy gets within `move.range`
-// squares of the summoner it runs the enemy down and bites it (every hit levels up the spell).
-function createDog(player, move){
-    const LEASH = 2; // how far from the summoner it is allowed to drift while nothing is going on
-    function dogMove(state, ally){
-        const summoner = ally.summoner;
-        const enemy = findClosest(summoner, state.enemies, move.range);
+// ---- Party ----
+// Hired helpers. A party member is an ally that belongs to a player (player.party) instead of to a
+// room: it follows its owner everywhere, standing on the owner's square when they change rooms. It
+// has no time limit and is gone for good once it dies. Each kind of hire has its own `range`: how
+// far from its owner an enemy can be and still get chased and bitten.
+const PARTY_LEASH = 2; // how far from its owner a member drifts while nothing is going on
+
+function createPartyMember(player, hire){
+    function memberMove(state, ally){
+        const owner = ally.summoner;
+        const enemy = findClosest(owner, state.enemies, hire.range);
         if (enemy != null){
             ally.target = enemy;
             if (inVicinity(ally.pos, enemy.pos)){
                 enemy.takeDamage(enemy, ally.damage);
-                xpBusiness(summoner.moves["summon dog"]);
             }
             else {
                 seekTarget(ally, state);
             }
         }
         else {
-            ally.target = summoner;
-            if (getDistance(ally.pos, summoner.pos) > LEASH){
+            ally.target = owner;
+            if (getDistance(ally.pos, owner.pos) > PARTY_LEASH){
                 seekTarget(ally, state);
             }
         }
     }
-    let dog = createAlly(player.pos, "dog", move, "dog", dogMove, player);
-    dog.damage = move.damage;
-    // no time limit: it stays until it dies or the room resets
-    dog.duration = Infinity;
-    dog.totalDuration = Infinity;
-    return dog;
+    const stats = {hp: hire.hp, speed: hire.speed, duration: Infinity};
+    let member = createAlly(player.pos, hire.name, stats, hire.name, memberMove, player);
+    member.damage = hire.damage;
+    return member;
+}
+
+/** Adds a hire to the player's party, standing in `state` where the player is. Returns it, or null if it can't be. */
+function hireMember(player, state, name){
+    if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
+    if (player.party.length >= PARTY_CAP) return null;
+    const member = createPartyMember(player, HIRES[name]);
+    player.party.push(member);
+    state.allies.push(member);
+    return member;
+}
+
+/** The player went from room `from` to room `to`: the party goes too, onto the player's square. Call after the player's position is set. */
+function movePartyToRoom(player, from, to){
+    player.party.forEach(function(member){
+        const i = from.allies.indexOf(member);
+        if (i >= 0) from.allies.splice(i, 1);
+        member.pos.x = player.pos.x;
+        member.pos.y = player.pos.y;
+        member.pos.direction = player.pos.direction;
+        member.target = null;
+        to.allies.push(member);
+    });
+}
+
+/** The player left the game: their party goes with them. */
+function dropParty(player, state){
+    player.party.forEach(function(member){
+        const i = state.allies.indexOf(member);
+        if (i >= 0) state.allies.splice(i, 1);
+    });
+    player.party.length = 0;
+}
+
+// Members that died (checkAllies already took them out of the room) are gone from the party too.
+function pruneParties(state){
+    for (const id in state.players){
+        const player = state.players[id];
+        if (player.party){
+            player.party = player.party.filter((member) => state.allies.includes(member));
+        }
+    }
 }
 
 function createAfterImage(player, move){
@@ -233,5 +284,6 @@ function handleAllies(state){
     // spawnEnemies(state);
     // moveEnemies(state);
     checkAllies(state);
+    pruneParties(state);
     moveAllies(state);
 }

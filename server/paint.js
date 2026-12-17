@@ -102,6 +102,8 @@ function paintableNpcPlayer(player){
     const paintable = Object.assign({}, player, { npc: withoutMoves(player.npc) });
     delete paintable.effects;
     delete paintable.chains;
+    // party members point back at the player (a cycle JSON can't hold): the screens only need the kinds
+    paintable.party = player.party.map((member) => member.type);
     return paintable;
 }
 

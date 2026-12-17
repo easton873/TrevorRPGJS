@@ -229,6 +229,12 @@
 .bank-actions__row { display: flex; gap: 10px; }
 .bank-actions__row .btn { flex: 1; }
 
+/* Hirer */
+.hire-list { display: flex; flex-direction: column; gap: 10px; }
+.hire { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 10px 12px; border: 1px solid var(--border-dim); }
+.hire__name { text-transform: capitalize; color: var(--gold-bright); }
+.hire__stats { font-size: .8rem; color: var(--text-dim); }
+
 /* ---------- Death ---------- */
 .screen--death {
   background:
