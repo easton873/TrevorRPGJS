@@ -218,8 +218,8 @@ function createProjectile(state, player, targets, startPos){
         case "shockwave":
             return fromCenter(areaProj(playersPosPos, targets, moveArea, checkAreaCollision, singleAreaOnCollision));
         case "rest wave": {
-            // Only from a room that allows it: not the town, and not from inside another instance.
-            if (!state.allowsInstances){
+            // Only from a room that allows it: not the town, and not from inside a room another spell made.
+            if (!state.allowsSpawnedRooms){
                 return createDud();
             }
             // Spreads out from the caster and gathers other players (never allies or summons: it looks
@@ -231,7 +231,7 @@ function createProjectile(state, player, targets, startPos){
             return fromCenter(rest);
         }
         case "duel":
-            if (!state.allowsInstances){
+            if (!state.allowsSpawnedRooms){
                 return createDud();
             }
             return simpleProj(playersPosPos, targets, 1, moveStraight, checkSingleCollision, duelOnCollision);

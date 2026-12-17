@@ -1,5 +1,5 @@
-// Loads every instance type: each other file in this folder registers itself (see instances.js).
-// To add a type, add a file here. Nothing else needs to change.
+// Loads every room spawner: each other file in this folder registers itself (see room-spawners.js).
+// To add one, add a file here. Nothing else needs to change.
 
 // @bundle-siblings
 const files = typeof __siblings__ !== 'undefined' ? __siblings__ : listFiles();

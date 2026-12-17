@@ -6,13 +6,13 @@
 //   conn.disconnect()
 // and call engine.tick() at FRAME_RATE.
 
-const {gameLoop, resetPlayerlessState} = require('./game.js');
+const {gameLoop} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
 const {states} = require('./db.js');
 const { len } = require('./utils.js');
 const { removeAllEffects } = require('./effects.js');
 const { createRegistry, addRoom, removeRoom, isPermanent } = require('./rooms.js');
-const { instanceTypes } = require('./instances.js');
+const { roomSpawners } = require('./room-spawners.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction, nurseHeal } = require('./npc.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
@@ -36,16 +36,11 @@ function createEngine() {
         return allRooms().filter((room) => !isPermanent(room));
     }
 
-    // Somebody left `state`. Once nobody is in it, a permanent room resets and a temporary one says its
-    // goodbyes and is thrown away.
+    // Somebody left `state`. Once nobody is in it, it deals with that itself: by default a permanent room
+    // resets and a temporary one is thrown away (see defaultOnEmpty in rooms.js).
     function leftRoom(state){
-        if (isPermanent(state)){
-            resetPlayerlessState(state);
-        }
-        else if (len(state.players) == 0){
-            const type = state.instance && instanceTypes[state.instance.kind];
-            if (type && type.onEmpty) type.onEmpty(world, state);
-            removeRoom(game, state);
+        if (len(state.players) == 0 && state.onEmpty){
+            state.onEmpty(state, world);
         }
     }
 
@@ -64,8 +59,8 @@ function createEngine() {
         if (send) send('changeRoom', gamePaint(game, clientId));
     }
 
-    // What instance types get to work with (see instances.js).
-    const world = {game: game, moveToRoom: moveToRoom};
+    // What a room's hooks and a spawner get to work with (see room-spawners.js).
+    const world = {game: game, moveToRoom: moveToRoom, removeRoom: (room) => removeRoom(game, room)};
 
     function connect(clientId, send) {
         sends.set(clientId, send);
@@ -238,39 +233,40 @@ function createEngine() {
     function runTransfers(){
         for (const room of allRooms()){
             while (room.transfers && room.transfers.length > 0){
-                startInstance(room, room.transfers.shift());
+                spawnRoom(room, room.transfers.shift());
             }
         }
     }
 
-    // Makes the instance a request asks for and moves its travelers in. What is particular to the kind
-    // of instance is the type's business (see instances.js); this is what all of them share. An instance
-    // leads back to a room that lasts, so only a permanent room can ask for one. The room the travelers
-    // leave is not reset, so a spell never hands its enemies a refresh.
-    function startInstance(room, request){
-        const type = instanceTypes[request.kind];
-        if (!type || !isPermanent(room)) return;
-        const started = type.start(world, room, request, room.id);
-        if (!started) return;
-        const instance = started.room;
-        instance.instance = Object.assign({kind: request.kind, origin: room.id}, started.data);
-        instance.allowsInstances = false; // no instances inside an instance
-        addRoom(game, instance);
-        for (const traveler of started.travelers){
+    // Makes the room a request asks for and moves its travelers in. What is particular to the kind of room
+    // is the spawner's business (see room-spawners.js); this is what all of them share. The new room leads
+    // back to a room that lasts, so only a permanent room can ask for one. The room the travelers leave is
+    // not reset, so a spell never hands its enemies a refresh.
+    function spawnRoom(room, request){
+        const spawner = roomSpawners[request.kind];
+        if (!spawner || !isPermanent(room)) return;
+        const spawned = spawner(world, room, request);
+        if (!spawned) return;
+        const newRoom = spawned.room;
+        newRoom.allowsSpawnedRooms = false; // no rooms spawned from inside a spawned room
+        addRoom(game, newRoom);
+        for (const traveler of spawned.travelers){
             const player = traveler.player;
             player.pos.x = traveler.x;
             player.pos.y = traveler.y;
             if (traveler.direction) player.pos.direction = traveler.direction;
             player.door = null;
             player.npc = null;
-            moveToRoom(player.id, player, room, instance.id, true);
+            moveToRoom(player.id, player, room, newRoom.id, true);
         }
     }
 
-    function tickInstances(){
-        for (const room of temporaryRooms()){
-            const type = room.instance && instanceTypes[room.instance.kind];
-            if (type && type.onTick) type.onTick(world, room);
+    // After the frame, each room with someone in it may act on the other rooms (moving players).
+    function runAfterTicks(){
+        for (const room of allRooms()){
+            if (room.afterTick && len(room.players) > 0){
+                room.afterTick(room, world);
+            }
         }
     }
 
@@ -278,7 +274,7 @@ function createEngine() {
     function tick() {
         gameLoop(allRooms());
         runTransfers();
-        tickInstances();
+        runAfterTicks();
         if (joined.size === 0) return;
         for (const clientId of joined) {
             sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));
@@ -286,9 +282,9 @@ function createEngine() {
     }
 
     // The temporary rooms that exist right now, by id (for tests and tools).
-    function instances(){
+    function temporaryRoomsById(){
         return Object.fromEntries(temporaryRooms().map((room) => [room.id, room]));
     }
 
-    return { connect, tick, instances };
+    return { connect, tick, temporaryRooms: temporaryRoomsById };
 }

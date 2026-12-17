@@ -1,8 +1,9 @@
-// The building blocks for making a room. db.js builds the world's rooms from these; an instance type
-// (see instances.js) builds its own room from them too.
+// The building blocks for making a room. db.js builds the world's rooms from these; a room spawner
+// (see room-spawners.js) builds its own room from them too.
 
 const { BATTLE_PLACE } = require('./constants.js');
 const { defaultTick } = require('./room-behaviors.js');
+const { defaultOnEmpty } = require('./rooms.js');
 
 module.exports = {
     emptyList,
@@ -36,7 +37,9 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
         id: null,               // set when the room is registered (see rooms.js); doors lead to a room by its id
         lifetime: "permanent",  // or "temporary": made for one cast of a spell and thrown away when empty
         onTick: defaultTick(type),  // what this room does each frame beyond the shared steps (room-behaviors.js)
-        allowsInstances: type == BATTLE_PLACE,  // spells that make an instance (rest wave, duel) only work in these
+        afterTick: null,            // after each frame, for a room that moves players elsewhere: afterTick(room, world)
+        onEmpty: defaultOnEmpty,    // when the last player leaves: onEmpty(room, world)
+        allowsSpawnedRooms: type == BATTLE_PLACE,  // spells that make a room (rest wave, duel) only work in these
         gridsize: GRID_SIZE,
         backgroundImage: image,
         type: type,

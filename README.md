@@ -43,20 +43,29 @@ so single player needs no backend. Open the page with `?server` to talk to `npm 
 and again after changing anything in `server/`** (`npm start` does it for you). The Pages workflow
 builds it before deploying.
 
-## Rooms and instances
+## Rooms
 
 Every room in a game is in one registry, `game.rooms`, under a numeric id (`server/rooms.js`). Clients, doors
 and the painter all name a room by its id. A room's `lifetime` is `permanent` (the world's rooms in
-`db.js`: reset when the last player leaves) or `temporary` (made for one cast of a spell: thrown away when
-the last player leaves; its id is never reused). A player can only respawn in a permanent room.
+`db.js`) or `temporary` (made for one cast of a spell; its id is never reused). A player can only respawn in
+a permanent room.
 
-A spell that needs a temporary room (rest wave, duel) queues a request, `state.transfers.push({kind: "duel", ...})`,
-and the engine runs it between frames. Each kind is a type with `start` (can it go ahead? build the room and
-say who stands where) and optional `onTick` and `onEmpty` (see `server/instances.js`). **To add one, add a
-file to `server/instance-types/`** that calls `registerInstanceType(name, type)` (`rest.js` and `duel.js` are
-the examples), build its room with `server/room-factories.js`, and have the spell queue its kind. Nothing else
-changes. Rooms made by a type have `allowsInstances: false`, so a spell that makes an instance does nothing
-inside another one. (Under Node the folder is read at startup; the browser build bundles the same files.)
+Every room looks after itself with three hooks, all optional and all set when the room is made (see
+`server/room-factories.js`, `server/room-behaviors.js`):
+
+| Hook | When | Default |
+|---|---|---|
+| `onTick(room)` | every frame, after the shared steps; for what happens inside the room | battle rooms run enemies, obstacles and effects; safe rooms cleanse effects |
+| `afterTick(room, world)` | after the frame; the one place a room may move players to other rooms | none |
+| `onEmpty(room, world)` | when the last player leaves | a permanent room resets, a temporary one is thrown away |
+
+A spell that needs a new room (rest wave, duel) queues a request, `state.transfers.push({kind: "duel", ...})`,
+and the engine runs it between frames by calling the room spawner registered for that kind
+(`server/room-spawners.js`). **To add one, add a file to `server/spawners/`** that calls
+`registerRoomSpawner(kind, spawner)` (`rest.js` and `duel.js` are the examples), build its room with
+`server/room-factories.js` and give it the hooks it needs, and have the spell queue its kind. Nothing else
+changes. Rooms made by a spawner have `allowsSpawnedRooms: false`, so a spell that makes a room does nothing
+inside one. (Under Node the folder is read at startup; the browser build bundles the same files.)
 
 ## What a room does each frame
 
@@ -65,7 +74,7 @@ friends, allies, players, obstacles expiring), in a fixed order, then the room's
 gets its `onTick` when it is made (`server/room-behaviors.js`: battle rooms run enemies, obstacles and
 effects; safe rooms cleanse effects). A room that behaves differently just has a different `onTick`; the
 game loop doesn't change. (`onTick` is for what happens inside the room. Moving players between rooms is
-what instance types are for, and is done after the frame.)
+`afterTick`'s job, done after the frame.)
 
 ## Effects and chains
 

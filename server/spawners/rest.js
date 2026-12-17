@@ -4,7 +4,7 @@
 // request: { players }. Anyone who died or left in the meantime stays behind. The room they leave is
 // not reset, so resting never refreshes its enemies.
 
-const { registerInstanceType } = require('../instances.js');
+const { registerRoomSpawner } = require('../room-spawners.js');
 const { SAFE_PLACE } = require('../constants.js');
 const { createPlace, emptyList, emptyObstacles } = require('../room-factories.js');
 const { createBottomDoor } = require('../friends.js');
@@ -18,20 +18,17 @@ function createRestRoom(origin){
     return room;
 }
 
-registerInstanceType("rest", {
-    start(world, room, request, origin){
-        const riders = request.players.filter((p) => p.hp > 0 && room.players[p.id] === p);
-        if (riders.length == 0) return null;
-        const rest = createRestRoom(room);
-        const middle = getCenter(rest.gridsize);
-        return {
-            room: rest,
-            travelers: riders.map((player, i) => ({
-                player: player,
-                x: middle - 2 + (i % 4) * 2 + (i % 4 > 1 ? 1 : 0),
-                y: middle - 1 + Math.floor(i / 4) * 2,
-            })),
-            data: {},
-        };
-    },
+registerRoomSpawner("rest", function(world, room, request){
+    const riders = request.players.filter((p) => p.hp > 0 && room.players[p.id] === p);
+    if (riders.length == 0) return null;
+    const rest = createRestRoom(room);
+    const middle = getCenter(rest.gridsize);
+    return {
+        room: rest,
+        travelers: riders.map((player, i) => ({
+            player: player,
+            x: middle - 2 + (i % 4) * 2 + (i % 4 > 1 ? 1 : 0),
+            y: middle - 1 + Math.floor(i / 4) * 2,
+        })),
+    };
 });

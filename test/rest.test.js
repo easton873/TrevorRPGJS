@@ -39,7 +39,7 @@ describe('rest wave', () => {
 
     const cast = () => hero.handle('keydown', KEY_SPACE);
     const run = (n) => { for (let i = 0; i < n; i++) engine.tick(); };
-    const restRoomOf = (id) => Object.values(engine.instances()).find((room) => room.players[id]);
+    const restRoomOf = (id) => Object.values(engine.temporaryRooms()).find((room) => room.players[id]);
 
     it('takes the caster and a player the wave reaches to a 10x10 safe room', () => {
         cast();
@@ -104,7 +104,7 @@ describe('rest wave', () => {
         assert.ok(restRoomOf('friend'), 'the other one is still resting');
         friend.handle('keydown', KEY_TRAVEL);
         assert.ok(battle.players.friend);
-        assert.deepStrictEqual(Object.keys(engine.instances()), [], 'the empty rest room is gone');
+        assert.deepStrictEqual(Object.keys(engine.temporaryRooms()), [], 'the empty rest room is gone');
     });
 
     it('the wave does nothing in a rest room (no resting from a rest)', () => {
@@ -114,7 +114,7 @@ describe('rest wave', () => {
         rest.players.hero.currentMove = 'rest wave';
         hero.handle('keydown', KEY_SPACE);
         run(10);
-        assert.strictEqual(Object.keys(engine.instances()).length, 1, 'no second rest room');
+        assert.strictEqual(Object.keys(engine.temporaryRooms()).length, 1, 'no second rest room');
     });
 
     it('a player can disconnect inside a rest room without breaking anything', () => {
@@ -122,7 +122,7 @@ describe('rest wave', () => {
         run(10);
         hero.connection.disconnect();
         friend.connection.disconnect();
-        assert.deepStrictEqual(Object.keys(engine.instances()), []);
+        assert.deepStrictEqual(Object.keys(engine.temporaryRooms()), []);
         engine.tick();
     });
 

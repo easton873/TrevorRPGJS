@@ -2,16 +2,18 @@
 // a number, and anything that needs a room (a client's position, a door's destination, the painter)
 // uses the id. A room has a `lifetime`:
 //   "permanent"  one of the rooms the world is built from (db.js). When the last player leaves, it resets.
-//   "temporary"  made for one cast of a spell (see instances.js). When the last player leaves, it is
+//   "temporary"  made for one cast of a spell (see room-spawners.js). When the last player leaves, it is
 //                thrown away. Its id is never used again.
 
 const { lookUpObstacle } = require('./obstacles.js');
+const { resetState } = require('./game.js');
 
 module.exports = {
     createRegistry,
     addRoom,
     removeRoom,
     isPermanent,
+    defaultOnEmpty,
     freeSquare,
 };
 
@@ -39,6 +41,19 @@ function removeRoom(game, room){
 
 function isPermanent(room){
     return room !== undefined && room.lifetime === "permanent";
+}
+
+/**
+ * What a room does when its last player has left, unless it says otherwise: a permanent room resets, a
+ * temporary room is thrown away. (A room's own onEmpty can do something first and then call this.)
+ */
+function defaultOnEmpty(room, world){
+    if (isPermanent(room)){
+        resetState(room);
+    }
+    else {
+        world.removeRoom(room);
+    }
 }
 
 /** The nearest square to `at` in `room` that nothing blocks (`at` itself if it is free). */

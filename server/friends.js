@@ -17,8 +17,8 @@ module.exports = {
     createBanker,
 }
 
-// `destination` is the room the door leads to: any room that has an id (a normal room, or an instance
-// that has been made).
+// `destination` is the room the door leads to: any room that has an id (a normal room, or a
+// temporary room that has been made).
 function createDoor(x, y, direction, destination, spawnFunc, requiredKills){
     if (!requiredKills){
         requiredKills = 0;

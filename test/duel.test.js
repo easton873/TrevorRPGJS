@@ -10,7 +10,7 @@ const KEY_SPACE = 32;
 
 describe('duel', () => {
     let engine, hero, friend, battle, target, bystander, h;
-    const arenas = () => Object.values(engine.instances());
+    const arenas = () => Object.values(engine.temporaryRooms());
     const arenaOf = (id) => arenas().find((room) => room.players[id]);
     const run = (n) => { for (let i = 0; i < n; i++) engine.tick(); };
 
@@ -67,7 +67,7 @@ describe('duel', () => {
         run(15);
         assert.ok(battle.players.hero, 'back in the room they left');
         assert.deepStrictEqual([h.pos.x, h.pos.y], [3, 3]);
-        assert.deepStrictEqual(Object.keys(engine.instances()), [], 'arena gone');
+        assert.deepStrictEqual(Object.keys(engine.temporaryRooms()), [], 'arena gone');
         assert.ok(!battle.enemies.includes(target), 'the beaten enemy is gone for good');
         assert.strictEqual(h.gold, target.gold, 'the winner got the gold');
         assert.ok(hero.last('changeRoom'));
@@ -75,17 +75,22 @@ describe('duel', () => {
 
     it('if the caster dies the enemy goes back to where it was, with the health it has left', () => {
         cast();
-        run(10);
-        const spot = { ...arenaOf('hero').instance.enemyFrom }; // where it stood when it was pulled in
-        assert.ok(spot.x > 3 && spot.x <= 8);
+        let before; // where it stood the frame before it was pulled in (it can move one square in that frame)
+        for (let i = 0; i < 30 && battle.enemies.includes(target); i++) {
+            before = { x: target.pos.x, y: target.pos.y };
+            engine.tick();
+        }
+        assert.ok(!battle.enemies.includes(target), 'it was pulled into the arena');
+        run(2);
         target.hp = 4;
         h.hp = 0;
         hero.handle('death', 0);
-        assert.deepStrictEqual(Object.keys(engine.instances()), [], 'arena gone');
+        assert.deepStrictEqual(Object.keys(engine.temporaryRooms()), [], 'arena gone');
         assert.ok(w.rooms[w.SAFE_ROOM].players.hero, 'respawned in town');
         assert.ok(battle.enemies.includes(target), 'the enemy is back');
         assert.strictEqual(target.hp, 4);
-        assert.deepStrictEqual([target.pos.x, target.pos.y], [spot.x, spot.y]);
+        assert.ok(Math.abs(target.pos.x - before.x) <= 1 && Math.abs(target.pos.y - before.y) <= 1,
+            'back where it was pulled from, not at its arena square');
     });
 
     it('the enemy is not sent back to a room that was refreshed meanwhile', () => {
@@ -110,7 +115,7 @@ describe('duel', () => {
         cast();
         run(10);
         hero.connection.disconnect();
-        assert.deepStrictEqual(Object.keys(engine.instances()), []);
+        assert.deepStrictEqual(Object.keys(engine.temporaryRooms()), []);
         assert.ok(battle.enemies.includes(target));
     });
 
