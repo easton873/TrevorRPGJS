@@ -18,6 +18,7 @@ module.exports = {
     createFreezer,
     createFireballGuy,
     createTrapper,
+    createChasingShooter,
     createBoss,
     createSpawner,
     createRandomEnemies,
