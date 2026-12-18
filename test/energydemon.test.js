@@ -20,6 +20,12 @@ describe('energy demon', () => {
         assert.strictEqual(demon.moves.energystream.range, 10);
     });
 
+    it('is a slow black triangle (speed 3)', () => {
+        const demon = createEnergyDemon(5, 5);
+        assert.strictEqual(demon.speed, 3);
+        assert.strictEqual(demon.color, '#000000');
+    });
+
     it('shoots an energy wave at a target in line, then teleports sideways', () => {
         const { player } = w.addPlayer(room, { x: 10, y: 15 });
         const demon = createEnergyDemon(10, 8);
@@ -32,6 +38,6 @@ describe('energy demon', () => {
         assert.ok(fired, 'an energy wave was fired');
         assert.notStrictEqual(demon.pos.x, 10, 'the demon teleported off its column');
         assert.strictEqual(demon.pos.y, 8, 'and stayed in its row');
-        assert.ok(Math.abs(demon.pos.x - 10) <= 3);
+        assert.strictEqual(Math.abs(demon.pos.x - 10), 5, 'it jumped 5 squares, like the teleport spell');
     });
 });

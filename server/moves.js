@@ -21,6 +21,7 @@ module.exports = {
     createGhostBolt,
     createWalledIn,
     createTeleport,
+    teleportPlayer,
     createFireball,
     createSummonSkeleton,
     createShadowball,

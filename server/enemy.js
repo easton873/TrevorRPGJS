@@ -1,6 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, teleportPlayer} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
@@ -136,12 +136,12 @@ function createTrapper(x, y){
     return trapper;
 }
 
-// Shoots an energy wave (range 10) at a target it lines up with, then teleports a few squares to
-// the left or right so it is no longer in the line of return fire.
-const ENERGY_DEMON_TELEPORT = 3;
+// Shoots an energy wave (range 10) at a target it lines up with, then teleports 5 squares to
+// the left or right (like the teleport spell) so it is no longer in the line of return fire.
+const ENERGY_DEMON_TELEPORT = 5;
 
 function createEnergyDemon(x, y){
-    let demon = createEnemy(createPos(x, y), 10, 1, "#FFD700", 5, energyDemonMove, 9);
+    let demon = createEnemy(createPos(x, y), 10, 1, "#000000", 3, energyDemonMove, 9);
     demon.range = 15;
     demon.target = null;
     demon.moves = {energystream: createEnergyStream(2, 10)};
@@ -330,23 +330,6 @@ function trapperMove(state, enemy){
     lShapedSeek(enemy, state);
 }
 
-// Moves the enemy to the left or right (random side first), up to `distance` squares, taking the
-// furthest free square on that side. Returns false if neither side has room.
-function teleportSideways(state, enemy, distance){
-    const bounds = createStateBounds(state.gridsize);
-    const sides = Math.random() < .5 ? [-1, 1] : [1, -1];
-    for (const side of sides){
-        for (let d = distance; d >= 1; --d){
-            const pos = createPos(enemy.pos.x + side * d, enemy.pos.y, enemy.pos.direction);
-            if (checkMove(pos, bounds, state.obstacles)){
-                enemy.pos.x = pos.x;
-                return true;
-            }
-        }
-    }
-    return false;
-}
-
 function energyDemonMove(state, enemy){
     enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
     if (!enemy.target){
@@ -357,7 +340,8 @@ function energyDemonMove(state, enemy){
         enemy.pos.direction = direction;
         if (enemy.moves[enemy.currentMove].range > getDistance(enemy.pos, enemy.target.pos)){
             state.projectiles.push(createProjectile(state, enemy, GOOD));
-            teleportSideways(state, enemy, ENERGY_DEMON_TELEPORT);
+            // the same jump as the teleport spell: a quarter turn left or right of the way it faces
+            teleportPlayer(state, enemy, Math.random() < .5 ? 1 : 3, ENERGY_DEMON_TELEPORT);
             return;
         }
     }
