@@ -210,6 +210,21 @@ describe('party', () => {
             assert.strictEqual(p.gold, 100 - 2 - 3 - 3);
         });
 
+        it('heal all still lists the full price when you cannot pay it, and heals all it can', () => {
+            p.totalHp = 20; p.hp = 4; // 4 gold
+            p.party[0].hp = 6;     // 3 gold
+            p.party[1].hp = 6;     // 3 gold
+            atNurse(5);
+            client.handle('keydown', 72);
+            assert.strictEqual(client.last('npcTransaction').args[0].nurse.all, 10, 'the full price, more than the 5 gold');
+            ask('healAll');
+            assert.strictEqual(p.hp, p.totalHp, 'you are paid for first');
+            assert.strictEqual(p.gold, 0, 'what was left went to the first dog');
+            assert.strictEqual(p.party[0].hp, 7, '1 gold buys 1 health');
+            assert.strictEqual(p.party[1].hp, 6, 'nothing left for the second');
+            assert.strictEqual(client.last('npcTransaction').args[0].nurse.all, 2 + 3, 'the price is recalculated');
+        });
+
         it('only works at the nurse, and ignores bad targets', () => {
             p.party[0].hp = 2;
             p.npc = null; p.gold = 100;
