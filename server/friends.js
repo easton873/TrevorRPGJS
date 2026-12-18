@@ -1,15 +1,18 @@
 const {UP, LEFT, DOWN, RIGHT, SAFE_PLACE} = require('./constants.js');
-const {getDistance, spawnTop, spawnRight, spawnLeft, spawnBottom, getCenter} = require("./utils");
+const {getDistance, getCenter} = require("./utils");
 const {createAll} = require('./moves.js');
 const { entitySingleCollision } = require('./entity.js');
+const { orientRoom } = require('./rotate.js');
     
 module.exports = {
     handleFriends,
     createDoor,
-    createTopDoor,
-    createBottomDoor,
-    createLeftDoor,
-    createRightDoor,
+    createSideDoor,
+    createEntranceDoor,
+    addDoor,
+    connectRooms,
+    findEntrance,
+    findArrivalDoor,
     createTrainer,
     createTeacher,
     createNurse,
@@ -27,7 +30,7 @@ function findStateIndex(states, state){
     return null;
 }
 
-function createDoor(states, x, y, direction, destination, spawnFunc, requiredKills){
+function createDoor(states, x, y, direction, destination, requiredKills){
     if (!requiredKills){
         requiredKills = 0;
     }
@@ -39,7 +42,6 @@ function createDoor(states, x, y, direction, destination, spawnFunc, requiredKil
             direction: direction
         },
         destination: findStateIndex(states, destination),
-        spawnFunc: spawnFunc,
         color: "#7E3535",
         unlocked: false,
         requiredKills: requiredKills,
@@ -92,20 +94,61 @@ function createHirer(x, y){
 
 // door buisness
 
-function createTopDoor(states, gridsize, destination, requiredKills,){
-    return createDoor(states, getCenter(gridsize), 0, UP, destination, spawnBottom, requiredKills);
+// A door sits in the middle of one side of a room and is two squares wide. `direction` is the side
+// of the room it is on (UP is the top wall...), so it also says which way you walk out through it.
+function createSideDoor(states, gridsize, side, destination, requiredKills){
+    const center = getCenter(gridsize);
+    switch(side){
+        case UP:
+            return createDoor(states, center, 0, UP, destination, requiredKills);
+        case DOWN:
+            return createDoor(states, center, gridsize - 1, DOWN, destination, requiredKills);
+        case LEFT:
+            return createDoor(states, 0, center, LEFT, destination, requiredKills);
+        case RIGHT:
+            return createDoor(states, gridsize - 1, center, RIGHT, destination, requiredKills);
+    }
+    throw new Error("Not a side of a room: " + side);
 }
 
-function createBottomDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, getCenter(gridsize), gridsize - 1, DOWN, destination, spawnTop, requiredKills);
+// Every room is built to be entered from the bottom, so the entrance is the one door a room is
+// made with. It doesn't know where it leads until the room is connected (see connectRooms).
+// requiredKills is how many kills it takes to leave through it, back the way you came.
+function createEntranceDoor(gridsize, requiredKills){
+    const door = createSideDoor([], gridsize, DOWN, null, requiredKills);
+    door.entrance = true;
+    return door;
 }
 
-function createLeftDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, 0, getCenter(gridsize), LEFT, destination, spawnRight, requiredKills);
+function findEntrance(room){
+    return room.friends.find((friend) => friend.entrance) || null;
 }
 
-function createRightDoor(states, gridsize, destination, requiredKills){
-    return createDoor(states, gridsize - 1, getCenter(gridsize), RIGHT, destination, spawnLeft, requiredKills);
+// Doors are added on the fly, to whichever side of the room (as it is now, rotated or not) you like.
+function addDoor(states, room, side, destination, requiredKills){
+    const door = createSideDoor(states, room.gridsize, side, destination, requiredKills);
+    room.friends.push(door);
+    return door;
+}
+
+function oppositeSide(side){
+    return (side + 1) % 4 + 1; // UP <-> DOWN, RIGHT <-> LEFT
+}
+
+// Puts a door on `side` of `parent` that leads to `child`, turns `child` so that its entrance is on
+// the opposite side (the doors face each other) and points that entrance back at `parent`.
+// requiredKills is for the door in `parent`; the one in `child` was set when the child was made.
+// Connect a room to its parent before hanging its own rooms off it: that turns it.
+function connectRooms(states, parent, side, child, requiredKills){
+    orientRoom(child, oppositeSide(side));
+    addDoor(states, parent, side, child, requiredKills);
+    findEntrance(child).destination = findStateIndex(states, parent);
+}
+
+// Where you land when you come into `room` from room number `fromIndex`: at the door that leads
+// back there. Rooms are only ever joined by doors in pairs, so there always is one.
+function findArrivalDoor(room, fromIndex){
+    return room.friends.find((friend) => friend.type == "door" && friend.destination === fromIndex) || findEntrance(room);
 }
 
 function doorDistanceCheck(player, door){

@@ -1,7 +1,7 @@
 const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len } = require("./utils");
-const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
+const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
@@ -36,6 +36,13 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
     return gameState;
 }
 
+// Every room is built to be entered from the bottom: this gives it the one door it is made with.
+// requiredKills is how many kills it takes to leave through it, back the way you came.
+function withEntrance(place, requiredKills){
+    place.friends.push(createEntranceDoor(place.gridsize, requiredKills));
+    return place;
+}
+
 function createBattlePlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, music){
     let place = createPlace(gridsize, enemiesFunc, alliesFunc, friends, obstaclesFunc, color, BATTLE_PLACE, music);
     place.killCount = 0;
@@ -66,7 +73,7 @@ function initStarterPlace(){
             createWall(createPos(7, 10), createDimensions(7, 1)),
             createLava(createPos(18, 18), createDimensions(2, 2)),
     ])};
-    return createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3");
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3"));
 }
 
 function initFireballHole(){
@@ -74,16 +81,17 @@ function initFireballHole(){
     let obstacles = () => {return createObstacles([
             createHole(createPos(10, 10), createDimensions(10, 10))
         ])};
-    return createBattlePlace(30, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3")
+    return withEntrance(createBattlePlace(30, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3"));
 }
 
 function initCrowdedPlace(){
     enemies = () => {
         let l = [];
-        for (let y = 0; y < 30; y += 3){
-            for (let x = 0; x < 25; x += 2){
+        // rows of enemies, nearest the entrance (bottom) last: every other row is chasers
+        for (let x = 29; x >= 2; x -= 3){
+            for (let y = 0; y < 25; y += 2){
                 let enemyFunc = function (x,y){return createLineWalker(x, y, randomDirection())};
-                if (y % 6 == 0){
+                if ((29 - x) % 6 == 0){
                     enemyFunc = createChaser;
                 }
                 l.push(enemyFunc(x, y));
@@ -91,7 +99,7 @@ function initCrowdedPlace(){
         }
         return l;
     }
-    return createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    return withEntrance(createBattlePlace(30, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 // Starts with 10 enemies; one new enemy per tick while fewer than 10 are alive.
@@ -101,7 +109,7 @@ function initEndlessPlace(){
     let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6);
     let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
     place.spawner = createSpawner(MAX_ENEMIES);
-    return place;
+    return withEntrance(place, 10);
 }
 
 function initBossTest(){
@@ -110,27 +118,26 @@ function initBossTest(){
     let obstacles = () => {return createObstacles([
         createHole(createPos(0, 15), createDimensions(gridsize, 2))
 ])}
-    return createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a");
+    return withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
 }
 
-// Room names: town (safe start) -> starter room -> trapper room (left of starter) -> crowded room
-// (left of trapper). The door in is on the right; a 3 thick square moat of water rings the middle,
-// and two trappers and six magic bolt shooters wait inside it.
+// The trapper room: a 3 thick square moat of water rings the middle, with a couple of free squares
+// between it and the entrance, and two trappers and six magic bolt shooters wait inside it.
 function initTrapperPlace(){
     const gridsize = 30;
     const enemies = () => [
-        createTrapper(12, 14), createTrapper(17, 15),
-        createChasingShooter(9, 9), createChasingShooter(20, 9),
-        createChasingShooter(9, 20), createChasingShooter(20, 20),
-        createChasingShooter(14, 10), createChasingShooter(15, 19),
+        createTrapper(15, 12), createTrapper(14, 17),
+        createChasingShooter(20, 9), createChasingShooter(20, 20),
+        createChasingShooter(9, 9), createChasingShooter(9, 20),
+        createChasingShooter(19, 14), createChasingShooter(10, 15),
     ];
     const obstacles = () => createObstacles([
-        createWater(createPos(3, 3), createDimensions(24, 3)),
-        createWater(createPos(3, 24), createDimensions(24, 3)),
-        createWater(createPos(3, 6), createDimensions(3, 18)),
-        createWater(createPos(24, 6), createDimensions(3, 18)),
+        createWater(createPos(3, 3), createDimensions(3, 24)),
+        createWater(createPos(24, 3), createDimensions(3, 24)),
+        createWater(createPos(6, 3), createDimensions(18, 3)),
+        createWater(createPos(6, 24), createDimensions(18, 3)),
     ]);
-    return createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3");
+    return withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 // Up from the trapper room: scattered line walkers, and a freezer (ice bolts) near each upper corner.
@@ -142,7 +149,7 @@ function initIceRoom(){
         createLineWalker(16, 12, DOWN), createLineWalker(8, 14, RIGHT),
         createLineWalker(12, 10, LEFT), createLineWalker(6, 16, UP),
     ];
-    return createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 const townPlace = initTownPlace();
@@ -169,21 +176,25 @@ function initStates(){
     return states
 }
 
+// The map. connectRooms(states, parent, side, child, kills) hangs `child` off `side` of `parent`
+// (kills is what the parent's door asks for), turning the child so its entrance faces the parent, so
+// connect a room to its parent before hanging rooms off it. Sides are the room as it ended up.
+//
+//                    boss
+//                     |
+//          ice    fireball hole
+//           |         |
+// crowded - trapper - starter - endless
+//                     |
+//                    town
 function setupDoors(states){
-    townPlace.friends.push(createTopDoor(states, townPlace.gridsize, starterPlace));
-    starterPlace.friends.push(createBottomDoor(states, starterPlace.gridsize, townPlace),
-     createTopDoor(states, starterPlace.gridsize, fireballHole, 2),
-     createLeftDoor(states, starterPlace.gridsize, trapperPlace, 0),
-     createRightDoor(states, starterPlace.gridsize, endlessPlace, 0));
-    fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, starterPlace),
-     createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
-    trapperPlace.friends.push(createRightDoor(states, trapperPlace.gridsize, starterPlace, 0),
-     createLeftDoor(states, trapperPlace.gridsize, crowdedPlace, 0),
-     createTopDoor(states, trapperPlace.gridsize, icePlace, 0));
-    icePlace.friends.push(createBottomDoor(states, icePlace.gridsize, trapperPlace, 0));
-    crowdedPlace.friends.push(createRightDoor(states, crowdedPlace.gridsize, trapperPlace, 0));
-    bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
-    endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, starterPlace, 10));
+    connectRooms(states, townPlace, UP, starterPlace);
+    connectRooms(states, starterPlace, UP, fireballHole, 2);
+    connectRooms(states, starterPlace, LEFT, trapperPlace);
+    connectRooms(states, starterPlace, RIGHT, endlessPlace);
+    connectRooms(states, fireballHole, UP, bossPlace);
+    connectRooms(states, trapperPlace, LEFT, crowdedPlace);
+    connectRooms(states, trapperPlace, UP, icePlace);
 }
 
 const states = initStates();
