@@ -11,7 +11,7 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
-const { npcAction, nurseHeal } = require('./npc.js');
+const { npcAction } = require('./npc.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -84,11 +84,7 @@ function createEngine() {
                 }
                 else if (keyCode == 72){ // 'h'
                     if (currentPlayer.npc != null){
-                        if (currentPlayer.npc.type == "nurse"){
-                            nurseHeal(currentPlayer); // the nurse has no screen: just heals
-                        } else {
-                            send('npcTransaction', paintableNpcPlayer(currentPlayer));
-                        }
+                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
                     }
                 }
                 else {

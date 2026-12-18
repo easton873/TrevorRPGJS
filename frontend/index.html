@@ -236,6 +236,26 @@
       </div>
     </section>
 
+    <!-- Nurse -->
+    <section id="nurseScreen" class="screen" data-screen="nurse" hidden>
+      <div class="panel npc">
+        <figure class="npc__portrait">
+          <img src="res/npc/nurse_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Nurse</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="nurseGold" class="gold__amount"></strong></div>
+          </div>
+          <button id="nurseHealAllBtn" class="btn" type="button"></button>
+          <div id="nurseList" class="hire-list"></div>
+          <footer class="npc__footer npc__footer--end">
+            <button id="nurseDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
     <!-- Hirer -->
     <section id="hirerScreen" class="screen" data-screen="hirer" hidden>
       <div class="panel npc">

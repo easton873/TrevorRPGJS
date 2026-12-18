@@ -252,17 +252,17 @@ describe('NPC transactions (server-checked)', () => {
     });
 
     describe('nurse', () => {
-        const press = () => client.handle('keydown', 72);
+        const heal = (who) => ask('heal', who);
 
         it('heals fully for sqrt(missing health) gold, or as much as the gold buys', () => {
             at('nurse', 100);
             p.totalHp = 20; p.hp = 4;
-            press();
+            heal('self');
             assert.strictEqual(p.hp, 20);
             assert.strictEqual(p.gold, 100 - 4);
 
             p.hp = 1; p.gold = 2;
-            press();
+            heal('self');
             assert.strictEqual(p.hp, 5);
             assert.strictEqual(p.gold, 0);
         });
@@ -270,8 +270,25 @@ describe('NPC transactions (server-checked)', () => {
         it('does not heal a dead player or someone not at a nurse', () => {
             at('nurse', 100);
             p.totalHp = 20; p.hp = 0;
-            press();
+            heal('self');
             assert.strictEqual(p.hp, 0);
+            at('banker', 100);
+            p.hp = 3;
+            heal('self');
+            ask('healAll');
+            assert.strictEqual(p.hp, 3);
+            assert.strictEqual(p.gold, 100);
+        });
+
+        it('opens a screen with the price of every heal, instead of healing on its own', () => {
+            at('nurse', 100);
+            p.totalHp = 20; p.hp = 4;
+            client.handle('keydown', 72);
+            assert.strictEqual(p.hp, 4);
+            const sent = client.last('npcTransaction').args[0];
+            assert.strictEqual(sent.nurse.self.cost, 4);
+            assert.strictEqual(sent.nurse.all, 4);
+            assert.doesNotThrow(() => JSON.stringify(sent));
         });
     });
 });

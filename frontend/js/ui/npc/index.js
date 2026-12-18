@@ -1,6 +1,7 @@
 import { initBanker, openBanker } from './banker.js';
 import { isNpcScreenOpen, setPlayer, updatePlayer } from './session.js';
 import { initHirer, openHirer } from './hirer.js';
+import { initNurse, openNurse } from './nurse.js';
 import { initTeacher, openTeacher } from './teacher.js';
 import { initTrainer, openTrainer } from './trainer.js';
 import { initUpgrader, openUpgrader } from './upgrader.js';
@@ -11,6 +12,7 @@ export function initNpcScreens() {
     initUpgrader();
     initBanker();
     initHirer();
+    initNurse();
 }
 
 /** Server says the player pressed 'h' next to an NPC. */
@@ -32,6 +34,9 @@ export function handleNpcTransaction(player) {
             break;
         case "banker":
             openBanker();
+            break;
+        case "nurse":
+            openNurse();
             break;
         case "hirer":
             openHirer();

@@ -103,37 +103,38 @@ describe('party', () => {
         assert.ok(w.rooms[door.destination].allies.includes(p.party[0]));
     });
 
-    it('loses a member that dies, but gets it back on arriving in a safe place', () => {
-        atHirer(100);
-        ask('hire', 'dog');
-        ask('hire', 'dog');
+    const nurse = () => town.friends.find((f) => f.type === 'nurse');
+    const atNurse = (gold) => { p.npc = nurse(); p.gold = gold; };
+    const goOut = () => {
         const door = town.friends.find((f) => f.type === 'door');
         p.door = door;
         door.unlocked = true;
-        client.handle('keydown', 84); // out to the battle room
-        const battle = w.rooms[door.destination];
+        client.handle('keydown', 84);
+        return w.rooms[door.destination];
+    };
+    const comeHome = (battle) => {
+        p.door = battle.friends.find((f) => f.type === 'door' && f.destination === w.SAFE_ROOM);
+        p.door.unlocked = true;
+        client.handle('keydown', 84);
+    };
+
+    it('loses a member that dies, and does not get it back just by reaching a safe place', () => {
+        atHirer(100);
+        ask('hire', 'dog');
+        ask('hire', 'dog');
+        const battle = goOut();
         p.party[0].hp = 0;
         w.tick(2);
         assert.strictEqual(p.party.length, 1, 'dead in the field');
         assert.strictEqual(dogs(battle).length, 1);
         assert.strictEqual(p.roster.length, 2, 'still on the roster');
-
-        // back to town: the fallen dog is replaced, on the player's square
-        p.door = battle.friends.find((f) => f.type === 'door' && f.destination === w.SAFE_ROOM);
-        assert.ok(p.door, 'a door home');
-        p.door.unlocked = true;
-        client.handle('keydown', 84);
+        comeHome(battle);
         assert.ok(town.players.cl, 'back in town');
-        assert.strictEqual(p.party.length, 2);
-        assert.strictEqual(dogs(town).length, 2);
-        assert.strictEqual(dogs(battle).length, 0);
-        for (const dog of p.party) {
-            assert.strictEqual(dog.hp, 15);
-            assert.deepStrictEqual([dog.pos.x, dog.pos.y], [p.pos.x, p.pos.y]);
-        }
+        assert.strictEqual(p.party.length, 1, 'not revived for free');
+        assert.strictEqual(dogs(town).length, 1);
     });
 
-    it('does not bring anyone back in a battle room, and fallen members count against the cap', () => {
+    it('counts fallen members against the cap', () => {
         atHirer(1000);
         for (let i = 0; i < PARTY_CAP; i++) ask('hire', 'dog');
         p.party[0].hp = 0;
@@ -144,20 +145,82 @@ describe('party', () => {
         assert.strictEqual(p.gold, 1000 - PARTY_CAP * HIRES.dog.cost);
     });
 
-    it('comes back after the player dies and respawns in town', () => {
-        atHirer(100);
-        ask('hire', 'dog');
-        const door = town.friends.find((f) => f.type === 'door');
-        p.door = door;
-        door.unlocked = true;
-        client.handle('keydown', 84);
-        p.party[0].hp = 0;
-        w.tick(2);
-        p.hp = 0;
-        client.handle('death', w.SAFE_ROOM);
-        assert.ok(town.players.cl);
-        assert.strictEqual(p.party.length, 1);
-        assert.strictEqual(dogs(town).length, 1);
+    describe('the nurse', () => {
+        beforeEach(() => {
+            atHirer(100);
+            ask('hire', 'dog');
+            ask('hire', 'dog');
+        });
+
+        it('lists you and every member with what each heal costs, fallen ones included', () => {
+            p.hp = p.totalHp - 9;
+            p.party[1].hp = 0;
+            w.tick(2);
+            atNurse(100);
+            client.handle('keydown', 72);
+            const offer = client.last('npcTransaction').args[0].nurse;
+            assert.strictEqual(offer.self.cost, 3);
+            assert.strictEqual(offer.members.length, 2);
+            assert.deepStrictEqual(offer.members.map((m) => m.fallen), [false, true]);
+            assert.strictEqual(offer.members[0].cost, 0);
+            assert.strictEqual(offer.members[1].cost, 3, 'sqrt(15) rounded down');
+            assert.strictEqual(offer.all, 6);
+        });
+
+        it('heals a member the way it heals you', () => {
+            const dog = p.party[0];
+            dog.hp = 6; // 9 missing: sqrt = 3
+            atNurse(10);
+            ask('heal', 0);
+            assert.strictEqual(dog.hp, 15);
+            assert.strictEqual(p.gold, 7);
+            dog.hp = 1; p.gold = 2; // can't pay sqrt(14): 2 gold buys 4 health
+            ask('heal', 0);
+            assert.strictEqual(dog.hp, 5);
+            assert.strictEqual(p.gold, 0);
+        });
+
+        it('revives a fallen member at full health on your square, and only when you pay for it', () => {
+            const battle = goOut();
+            p.party[1].hp = 0;
+            w.tick(2);
+            comeHome(battle);
+            atNurse(100);
+            ask('heal', 1);
+            assert.strictEqual(p.party.length, 2);
+            assert.strictEqual(dogs(town).length, 2);
+            const back = p.party[1];
+            assert.strictEqual(back.hp, 15);
+            assert.deepStrictEqual([back.pos.x, back.pos.y], [p.pos.x, p.pos.y]);
+            assert.strictEqual(p.gold, 97);
+        });
+
+        it('heals everyone with heal all, paying the sum', () => {
+            const battle = goOut();
+            p.party[1].hp = 0;
+            w.tick(2);
+            comeHome(battle);
+            p.hp = p.totalHp - 4;
+            p.party[0].hp = 6;
+            atNurse(100);
+            ask('healAll');
+            assert.strictEqual(p.hp, p.totalHp);
+            assert.strictEqual(p.party.length, 2);
+            assert.ok(p.party.every((m) => m.hp === 15));
+            assert.strictEqual(p.gold, 100 - 2 - 3 - 3);
+        });
+
+        it('only works at the nurse, and ignores bad targets', () => {
+            p.party[0].hp = 2;
+            p.npc = null; p.gold = 100;
+            ask('heal', 0);
+            ask('healAll');
+            assert.strictEqual(p.party[0].hp, 2);
+            atNurse(100);
+            for (const bad of [5, -1, 1.5, '0', null, undefined, {}]) ask('heal', bad);
+            assert.strictEqual(p.party[0].hp, 2);
+            assert.strictEqual(p.gold, 100);
+        });
     });
 
     it('leaves with its owner when they disconnect', () => {
