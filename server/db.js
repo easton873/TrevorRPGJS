@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -82,6 +82,25 @@ function initFireballHole(){
             createHole(createPos(10, 10), createDimensions(10, 10))
         ])};
     return withEntrance(createBattlePlace(30, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3"));
+}
+
+// Between the fireball place and the boss: seeker shooters and chasing shooters among a few scattered
+// walls, with a pool of water off to one side of the middle.
+function initSeekerRoom(){
+    const enemies = () => [
+        createSeekerShooter(4, 3), createSeekerShooter(25, 4), createSeekerShooter(15, 2),
+        createChasingShooter(8, 10), createChasingShooter(22, 11), createChasingShooter(12, 16),
+        createChasingShooter(26, 17),
+    ];
+    const obstacles = () => createObstacles([
+        createWall(createPos(6, 7), createDimensions(4, 1)),
+        createWall(createPos(20, 8), createDimensions(1, 4)),
+        createWall(createPos(11, 13), createDimensions(1, 3)),
+        createWall(createPos(24, 15), createDimensions(3, 1)),
+        createWall(createPos(4, 19), createDimensions(1, 3)),
+        createWater(createPos(16, 18), createDimensions(6, 4)),
+    ]);
+    return withEntrance(createBattlePlace(30, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 function initCrowdedPlace(){
@@ -174,6 +193,7 @@ const townPlace = initTownPlace();
 const starterPlace = initStarterPlace();
 const fireballHole = initFireballHole();
 const crowdedPlace = initCrowdedPlace();
+const seekerPlace = initSeekerRoom();
 const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
 const trapperPlace = initTrapperPlace();
@@ -192,7 +212,8 @@ function initStates(){
         trapperPlace,
         icePlace,
         demonPlace,
-        shockwaverPlace
+        shockwaverPlace,
+        seekerPlace
     ];
     setupDoors(states);
     return states
@@ -204,6 +225,8 @@ function initStates(){
 //
 //                    boss
 //                     |
+//                   seeker
+//                     |
 //          ice    fireball hole
 //           |         |
 // crowded - trapper - starter - endless
@@ -214,7 +237,8 @@ function setupDoors(states){
     connectRooms(states, starterPlace, UP, fireballHole, 2);
     connectRooms(states, starterPlace, LEFT, trapperPlace);
     connectRooms(states, starterPlace, RIGHT, endlessPlace);
-    connectRooms(states, fireballHole, UP, bossPlace);
+    connectRooms(states, fireballHole, UP, seekerPlace);
+    connectRooms(states, seekerPlace, UP, bossPlace);
     connectRooms(states, trapperPlace, LEFT, crowdedPlace);
     connectRooms(states, trapperPlace, UP, icePlace);
     connectRooms(states, trapperPlace, DOWN, demonPlace);

@@ -1,0 +1,52 @@
+'use strict';
+// The seeker shooter sits still and fires seekers (range 25, damage 2) at players.
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const w = require('./helpers/world.js');
+const { createSeekerShooter } = require('../server/enemy.js');
+const { createObstacles } = require('../server/obstacles.js');
+
+describe('seeker shooter', () => {
+    let room;
+    beforeEach(() => {
+        room = w.rooms[w.BATTLE_ROOM];
+        w.resetRoom(room);
+        room.enemies = [];
+        room.obstacles = createObstacles([]);
+    });
+
+    it('has the stats it was given', () => {
+        const s = createSeekerShooter(5, 5);
+        assert.strictEqual(s.speed, 20);
+        assert.strictEqual(s.gold, 12);
+        assert.strictEqual(s.moves.seeker.range, 25);
+        assert.strictEqual(s.moves.seeker.damage, 2);
+    });
+
+    it('stays put and hurts a player by 2 per seeker', () => {
+        const { player } = w.addPlayer(room, { x: 12, y: 12 });
+        const s = createSeekerShooter(3, 3);
+        room.enemies.push(s);
+        const hp = player.hp;
+        w.tick(120, player);
+        assert.deepStrictEqual([s.pos.x, s.pos.y], [3, 3]);
+        assert.ok(player.hp < hp, 'hit by a seeker');
+        assert.strictEqual((hp - player.hp) % 2, 0);
+    });
+});
+
+describe('seeker room', () => {
+    const states = require('../server/db.js').states;
+    const doorTo = (room, dest) => room.friends.find((f) => f.type === 'door' && f.destination === dest);
+
+    it('sits between the fireball place and the boss place', () => {
+        const seeker = states.length - 1; // the last room added
+        assert.ok(states[seeker].enemies.every((e) => e.moves && (e.moves.seeker || e.moves.magicbolt)));
+        assert.ok(seeker > 0);
+        assert.ok(doorTo(states[2], seeker), 'fireball place leads to it');
+        assert.ok(doorTo(states[seeker], w.BOSS_ROOM), 'it leads to the boss');
+        assert.ok(doorTo(states[seeker], 2), 'and back');
+        assert.ok(doorTo(states[w.BOSS_ROOM], seeker));
+        assert.ok(!doorTo(states[2], w.BOSS_ROOM), 'no shortcut');
+    });
+});

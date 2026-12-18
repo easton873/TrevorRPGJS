@@ -1,6 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, createShockwave, teleportPlayer} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, createShockwave, createSeeker, teleportPlayer} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
@@ -20,6 +20,7 @@ module.exports = {
     createTrapper,
     createEnergyDemon,
     createShockwaver,
+    createSeekerShooter,
     createChasingShooter,
     createBoss,
     createSpawner,
@@ -153,6 +154,16 @@ function createEnergyDemon(x, y){
 // A wave of range r reaches r - 1 squares out, so that is how close the target must be.
 const SHOCKWAVER_RANGE = 4;
 
+// Sits still and fires a seeker (it homes in on its target) at whoever is within range. Slow to reload.
+function createSeekerShooter(x, y){
+    let shooter = createEnemy(createPos(x, y), 12, 2, "#CC33AA", 20, seekerShooterMove, 12);
+    shooter.range = 25;
+    shooter.target = null;
+    shooter.moves = {seeker: createSeeker(2, shooter.range)};
+    shooter.currentMove = "seeker";
+    return shooter;
+}
+
 // A chaser that sets off a shockwave once its target is close enough for the wave to reach.
 function createShockwaver(x, y){
     let guy = createEnemy(createPos(x, y), 25, 1, "#E0662B", 4, shockwaverMove, 12);
@@ -166,7 +177,7 @@ function createShockwaver(x, y){
 function spawnRandomEnemy(){
     let enemies = [createDummy, createLineWalker, createChaser,
         createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver];
+        createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter];
     return enemies[Math.floor(Math.random() * enemies.length)];
 }
 
@@ -342,6 +353,13 @@ function trapperMove(state, enemy){
         }
     }
     lShapedSeek(enemy, state);
+}
+
+function seekerShooterMove(state, enemy){
+    enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
+    if (enemy.target){
+        state.projectiles.push(createProjectile(state, enemy, GOOD));
+    }
 }
 
 function shockwaverMove(state, enemy){

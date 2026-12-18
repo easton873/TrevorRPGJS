@@ -223,10 +223,10 @@ function createProjectile(state, player, targets, startPos){
             return areaProj(playersPosPos, targets * -1, moveArea, checkAreaCollision, singleAreaOnCollision);
         case "seeker":
             return targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
-            findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+            findClosest(player, returnTargets(state, targets), state.gridsize * 2), checkSingleCollision, singleOnCollision);
         case "ghostseeker":
             let ghostseeker = targetedProj(playersPosPos, targets, 1, seekerSeekTarget,
-            findClosest(player, state.enemies, state.gridsize * 2), checkSingleCollision, singleOnCollision);
+            findClosest(player, returnTargets(state, targets), state.gridsize * 2), checkSingleCollision, singleOnCollision);
             ghostseeker.passesThroughWalls = true;
             return ghostseeker;
         case "invincible":
