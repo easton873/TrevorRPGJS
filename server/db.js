@@ -133,6 +133,18 @@ function initTrapperPlace(){
     return createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3");
 }
 
+// Up from the trapper room: scattered line walkers, and a freezer (ice bolts) near each upper corner.
+function initIceRoom(){
+    const enemies = () => [
+        createFreezer(2, 2), createFreezer(17, 2),
+        createLineWalker(5, 6, RIGHT), createLineWalker(14, 7, LEFT),
+        createLineWalker(9, 4, DOWN), createLineWalker(3, 11, UP),
+        createLineWalker(16, 12, DOWN), createLineWalker(8, 14, RIGHT),
+        createLineWalker(12, 10, LEFT), createLineWalker(6, 16, UP),
+    ];
+    return createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+}
+
 const townPlace = initTownPlace();
 const starterPlace = initStarterPlace();
 const fireballHole = initFireballHole();
@@ -140,6 +152,7 @@ const crowdedPlace = initCrowdedPlace();
 const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
 const trapperPlace = initTrapperPlace();
+const icePlace = initIceRoom();
 
 function initStates(){
     const states =  [
@@ -149,7 +162,8 @@ function initStates(){
         crowdedPlace,
         bossPlace,
         endlessPlace,
-        trapperPlace
+        trapperPlace,
+        icePlace
     ];
     setupDoors(states);
     return states
@@ -164,7 +178,9 @@ function setupDoors(states){
     fireballHole.friends.push(createBottomDoor(states, fireballHole.gridsize, starterPlace),
      createTopDoor(states, fireballHole.gridsize, bossPlace, 0));
     trapperPlace.friends.push(createRightDoor(states, trapperPlace.gridsize, starterPlace, 0),
-     createLeftDoor(states, trapperPlace.gridsize, crowdedPlace, 0));
+     createLeftDoor(states, trapperPlace.gridsize, crowdedPlace, 0),
+     createTopDoor(states, trapperPlace.gridsize, icePlace, 0));
+    icePlace.friends.push(createBottomDoor(states, icePlace.gridsize, trapperPlace, 0));
     crowdedPlace.friends.push(createRightDoor(states, crowdedPlace.gridsize, trapperPlace, 0));
     bossPlace.friends.push(createBottomDoor(states, bossPlace.gridsize, fireballHole, 1));
     endlessPlace.friends.push(createLeftDoor(states, endlessPlace.gridsize, starterPlace, 10));
