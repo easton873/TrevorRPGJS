@@ -156,7 +156,7 @@ const SHOCKWAVER_RANGE = 4;
 
 // Sits still and fires a seeker (it homes in on its target) at whoever is within range. Slow to reload.
 function createSeekerShooter(x, y){
-    let shooter = createEnemy(createPos(x, y), 8, 2, "#CC33AA", 20, seekerShooterMove, 12);
+    let shooter = createEnemy(createPos(x, y), 12, 2, "#CC33AA", 20, seekerShooterMove, 12);
     shooter.range = 25;
     shooter.target = null;
     shooter.moves = {seeker: createSeeker(2, shooter.range)};
