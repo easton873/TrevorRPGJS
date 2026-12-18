@@ -145,6 +145,12 @@
               <span class="shop-row__cost"><span id="trainerRegenCost"></span> gold</span>
               <button id="trainerRegenUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
             </li>
+            <li class="shop-row">
+              <span class="shop-row__name">Party Size</span>
+              <span class="shop-row__value" id="trainerCurrParty"></span>
+              <span class="shop-row__cost"><span id="trainerPartyCost"></span> gold</span>
+              <button id="trainerPartyUpgradeBtn" class="btn btn--sm" type="button">Upgrade</button>
+            </li>
           </ul>
           <footer class="npc__footer">
             <div class="gold">Gold <strong id="trainerGold" class="gold__amount"></strong></div>
@@ -231,6 +237,46 @@
           <div id="bankerDiv" class="bank-actions"></div>
           <footer class="npc__footer npc__footer--end">
             <button id="bankerDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- Nurse -->
+    <section id="nurseScreen" class="screen" data-screen="nurse" hidden>
+      <div class="panel npc">
+        <figure class="npc__portrait">
+          <img src="res/npc/nurse_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Nurse</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="nurseGold" class="gold__amount"></strong></div>
+          </div>
+          <button id="nurseHealAllBtn" class="btn" type="button"></button>
+          <div id="nurseList" class="hire-list"></div>
+          <footer class="npc__footer npc__footer--end">
+            <button id="nurseDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
+    <!-- Hirer -->
+    <section id="hirerScreen" class="screen" data-screen="hirer" hidden>
+      <div class="panel npc">
+        <figure class="npc__portrait">
+          <img src="res/npc/hirer_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Hirer</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="hirerGold" class="gold__amount"></strong></div>
+            <div class="gold">Party <strong id="hirerParty" class="gold__amount"></strong></div>
+          </div>
+          <div id="hirerList" class="hire-list"></div>
+          <footer class="npc__footer npc__footer--end">
+            <button id="hirerDoneBtn" class="btn btn--primary" type="button">Done</button>
           </footer>
         </div>
       </div>

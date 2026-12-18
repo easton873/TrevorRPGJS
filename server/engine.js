@@ -11,7 +11,8 @@ const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = re
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
-const { npcAction, nurseHeal } = require('./npc.js');
+const { npcAction } = require('./npc.js');
+const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
@@ -74,6 +75,7 @@ function createEngine() {
                         newRoom.players[clientId] = currentPlayer;
                         game.clientRooms[clientId] = newRoomIndex;
                         currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
+                        movePartyToRoom(currentPlayer, currState, newRoom);
                         delete currState.players[clientId];
                         resetPlayerlessState(currState);
                         currentPlayer.door = null;
@@ -82,11 +84,7 @@ function createEngine() {
                 }
                 else if (keyCode == 72){ // 'h'
                     if (currentPlayer.npc != null){
-                        if (currentPlayer.npc.type == "nurse"){
-                            nurseHeal(currentPlayer); // the nurse has no screen: just heals
-                        } else {
-                            send('npcTransaction', paintableNpcPlayer(currentPlayer));
-                        }
+                        send('npcTransaction', paintableNpcPlayer(currentPlayer));
                     }
                 }
                 else {
@@ -104,7 +102,7 @@ function createEngine() {
             if (roomName === undefined) return;
             const player = game.states[roomName].players[clientId];
             if (!player || typeof action !== "string") return;
-            npcAction(player, action, arg, extra, teacherCatalog(game));
+            npcAction(player, action, arg, extra, teacherCatalog(game), game.states[roomName]);
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));
             }
@@ -147,6 +145,7 @@ function createEngine() {
                 player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
                 player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
                 player.gold = 0;
+                movePartyToRoom(player, currState, nextState);
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
@@ -189,6 +188,7 @@ function createEngine() {
                 const roomName = game.clientRooms[clientId];
                 if (roomName || roomName == 0){
                     let state = game.states[roomName];
+                    if (state.players[clientId]) dropParty(state.players[clientId], state);
                     delete state.players[clientId];
                     resetPlayerlessState(state);
                 }

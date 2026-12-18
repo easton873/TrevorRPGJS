@@ -2,7 +2,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createDoor, createTopDoor, createBottomDoor, createLeftDoor, createRightDoor,
-createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker} = require('./friends.js');
+createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole } = require('./obstacles.js');
@@ -54,6 +54,7 @@ function initHomePlace(){
         createNurse(Math.floor(GRID_SIZE * .6), Math.floor(GRID_SIZE * .9)),
         createUpgrader(Math.floor(GRID_SIZE * .3), Math.floor(GRID_SIZE * .2)),
         createBanker(Math.floor(GRID_SIZE * .15), Math.floor(GRID_SIZE * .85)),
+        createHirer(Math.floor(GRID_SIZE * .5), Math.floor(GRID_SIZE * .7)),
     ];
     return createPlace(GRID_SIZE, emptyList, emptyList, friends, 
     obstacles, "grass", SAFE_PLACE, "passiveSong.mp3");

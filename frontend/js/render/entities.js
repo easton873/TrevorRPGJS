@@ -5,7 +5,6 @@ import { createImage, getDirectionInFileName, getHeroStillFileName } from './ima
 import { isMobile } from '../util/device.js';
 import { setPrompt } from '../ui/hud.js';
 import { setupInteractBtn, resetInteractBtn } from '../ui/mobile-controls.js';
-import { nurseText } from '../ui/npc/nurse.js';
 
 export function writeText(text, x, y){
     ctx.fillStyle = WHITE_COLOR;
@@ -57,16 +56,11 @@ export function paintMyPlayer(state, playerState){
     else if (playerState.npc != null){
         let npc = playerState.npc;
         let message = "to talk to the " + npc.type;
-        if (npc.type == "nurse"){
-            message = nurseText(playerState);
+        if (isMobile){
+            message = "Tap " + message;
         }
         else {
-            if (isMobile){
-                message = "Tap " + message;
-            }
-            else {
-                message = "Press 'h' " + message;
-            }
+            message = "Press 'h' " + message;
         }
         if (isMobile){
             setupInteractBtn(message, 72, playerState.pos.y);

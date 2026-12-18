@@ -2,12 +2,14 @@
 // wants ("buy 1 health", "deposit 50"); the server checks the player is at the right NPC and can
 // afford it, and changes the real player. Each function returns true if it did something.
 
-const { UP, DOWN } = require('./constants.js');
+const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
+const { HIRES, hireMember, reviveMember } = require('./allies.js');
 
 module.exports = {
     npcAction,
-    nurseHeal,
+    nurseOffer,
+    partyCapCost,
 };
 
 const HEALTH_COST = 10;
@@ -23,7 +25,7 @@ const isAmount = (value) => Number.isInteger(value) && value > 0 && value <= MAX
 const isAt = (player, type) => !!player.npc && player.npc.type === type;
 
 /** Does what `action` asks of whichever NPC the player is standing at. */
-function npcAction(player, action, arg, extra, catalog) {
+function npcAction(player, action, arg, extra, catalog, state) {
     switch (action) {
         case "buySpell": return purchaseSpell(player, arg, catalog);
         case "trainHealth": return train(player, HEALTH_COST, () => { player.totalHp += 1; player.hp += 1; });
@@ -31,14 +33,29 @@ function npcAction(player, action, arg, extra, catalog) {
         case "trainRegen": return train(player, REGEN_COST, () => {
             player.manaRecharge = Math.round((player.manaRecharge + .1) * 10) / 10;
         });
+        case "trainParty": return trainPartyCap(player);
         case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
         case "withdraw": return isAmount(arg) && transfer(player, "savings", "gold", arg);
         case "depositAll": return transfer(player, "gold", "savings", player.gold);
         case "withdrawAll": return transfer(player, "savings", "gold", player.savings);
         case "upgradeMove": return upgradeMove(player, arg, extra);
         case "respecMove": return respecMove(player, arg);
+        case "hire": return hire(player, arg, state);
+        case "heal": return nurseHeal(player, arg, state);
+        case "healAll": return nurseHealAll(player, state);
     }
     return false;
+}
+
+/** Hiring: the player has to be at the hirer, have room in their party and afford the hire. */
+function hire(player, name, state) {
+    if (typeof name !== "string" || RESERVED_KEYS.has(name) || !state) return false;
+    if (!isAt(player, "hirer") || !hasOwn(HIRES, name)) return false;
+    const cost = HIRES[name].cost;
+    if (!isSafeNumber(player.gold) || player.gold < cost) return false;
+    if (!hireMember(player, state, name)) return false;
+    player.gold -= cost;
+    return true;
 }
 
 function train(player, cost, apply) {
@@ -46,6 +63,17 @@ function train(player, cost, apply) {
     player.gold -= cost;
     apply();
     return true;
+}
+
+/** Each extra place in the party costs more than the last: 100, 200, 300... gold. */
+function partyCapCost(player) {
+    return 100 * (player.partyCap - 2);
+}
+
+/** The trainer raises how many people the player can hire by one, up to MAX_PARTY_CAP. */
+function trainPartyCap(player) {
+    if (!isAt(player, "trainer") || player.partyCap >= MAX_PARTY_CAP) return false;
+    return train(player, partyCapCost(player), () => { player.partyCap += 1; });
 }
 
 function transfer(player, from, to, amount) {
@@ -142,20 +170,85 @@ function respecMove(player, name) {
     return refunded > 0;
 }
 
-function nurseCost(player) {
-    return Math.floor(Math.sqrt(player.totalHp - player.hp));
+// ---- The nurse ----
+// She heals you and each of your party members the same way: a full heal costs sqrt(missing health)
+// gold, and if you can't pay that, your gold buys as much as it can (gold squared, in health). A
+// fallen party member has no health at all, so healing one brings it back.
+
+function nurseCost(hp, totalHp) {
+    return Math.floor(Math.sqrt(Math.max(0, totalHp - hp)));
 }
 
-/** Pressing 'h' next to a nurse: a full heal if you can pay, otherwise as much as your gold buys. */
-function nurseHeal(player) {
-    if (!isAt(player, "nurse") || player.hp <= 0) return false;
-    const cost = nurseCost(player);
+/** Pays for healing someone at `hp`/`totalHp`; returns their new health, or null if nothing can be done. */
+function payToHeal(player, hp, totalHp) {
+    if (hp >= totalHp) return null;
+    const cost = nurseCost(hp, totalHp);
     if (player.gold >= cost) {
-        player.hp = player.totalHp;
         player.gold -= cost;
-    } else {
-        player.hp += Math.pow(player.gold, 2);
-        player.gold = 0;
+        return totalHp;
     }
+    const gain = Math.pow(player.gold, 2);
+    if (!(gain > 0)) return null;
+    player.gold = 0;
+    return Math.min(totalHp, hp + gain);
+}
+
+/** Everyone hired, in the order they were hired: the live member, or null for one that has fallen. */
+function partyView(player) {
+    const alive = player.party.slice();
+    return player.roster.map(function (name) {
+        const i = alive.findIndex((member) => member.type === name);
+        return { name, member: i >= 0 ? alive.splice(i, 1)[0] : null };
+    });
+}
+
+function memberHealth(entry) {
+    return entry.member
+        ? { hp: entry.member.hp, totalHp: entry.member.totalHp }
+        : { hp: 0, totalHp: HIRES[entry.name].hp };
+}
+
+/** What the nurse screen shows: you and each party member with their health and what healing them costs. */
+function nurseOffer(player) {
+    const self = { hp: player.hp, totalHp: player.totalHp, cost: nurseCost(player.hp, player.totalHp) };
+    const members = partyView(player).map(function (entry) {
+        const { hp, totalHp } = memberHealth(entry);
+        return { name: entry.name, hp, totalHp, fallen: !entry.member, cost: nurseCost(hp, totalHp) };
+    });
+    const all = members.reduce((sum, member) => sum + member.cost, self.cost);
+    return { self, members, all };
+}
+
+function healSelf(player) {
+    const hp = payToHeal(player, player.hp, player.totalHp);
+    if (hp === null) return false;
+    player.hp = hp;
     return true;
+}
+
+function healMember(player, state, entry) {
+    const { hp, totalHp } = memberHealth(entry);
+    const healed = payToHeal(player, hp, totalHp);
+    if (healed === null) return false;
+    if (entry.member) entry.member.hp = healed;
+    else reviveMember(player, state, entry.name, healed);
+    return true;
+}
+
+/** `who` is "self", or a position in the party list the nurse screen shows. */
+function nurseHeal(player, who, state) {
+    if (!isAt(player, "nurse") || player.hp <= 0) return false;
+    if (who === "self") return healSelf(player);
+    const entry = Number.isInteger(who) ? partyView(player)[who] : null;
+    return !!entry && !!state && healMember(player, state, entry);
+}
+
+/** You first, then the party in order, each healed the usual way until the gold runs out. */
+function nurseHealAll(player, state) {
+    if (!isAt(player, "nurse") || player.hp <= 0 || !state) return false;
+    let healed = healSelf(player);
+    partyView(player).forEach(function (entry) {
+        healed = healMember(player, state, entry) || healed;
+    });
+    return healed;
 }

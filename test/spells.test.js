@@ -280,36 +280,13 @@ describe('other repaired spells', () => {
         assert.ok(state.allies.some((a) => a.type === 'skeleton'));
     });
 
-    for (const spell of ['summon turret', 'summon mage', 'summon lich', 'summon dog']) {
+    for (const spell of ['summon turret', 'summon mage', 'summon lich']) {
         it(spell + ': its shots hitting enemies do not crash the game loop', () => {
             const { id, player } = caster(spell);
             w.placeEnemy(state, 6, 3);
             assert.doesNotThrow(() => cast(id, player, 15));
         });
     }
-
-    it('summon dog: cheap, weak, tough, follows its summoner and bites enemies near them', () => {
-        assert.ok(catalog['summon dog'].cost < catalog['summon turret'].cost);
-        const { id, player } = caster('summon dog');
-        cast(id, player, 1);
-        const dog = state.allies.find((a) => a.type === 'dog');
-        assert.ok(dog, 'a dog appeared');
-        assert.strictEqual(dog.hp, 15);
-        assert.strictEqual(dog.damage, 1);
-        assert.strictEqual(dog.duration, Infinity, 'no time limit');
-        // no enemies around while it follows, then one comes within 10 squares of the summoner
-        const enemy = w.placeEnemy(state, 0, 0);
-        state.enemies.length = 0;
-        player.pos.x += 8;
-        w.tick(40, player);
-        assert.ok(Math.abs(dog.pos.x - player.pos.x) <= 3, 'it followed');
-        enemy.pos.x = player.pos.x + 5;
-        enemy.pos.y = player.pos.y;
-        state.enemies.push(enemy);
-        const hp = enemy.hp;
-        w.tick(40, player);
-        assert.ok(enemy.hp < hp || !state.enemies.includes(enemy), 'it attacked the enemy');
-    });
 
     it('summon lich raises a lich from a corpse, and does nothing without one', () => {
         const { id, player } = caster('summon lich');
