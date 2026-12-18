@@ -7,7 +7,7 @@
 //
 // To add a route, add an entry to createStaticRoutes below.
 
-const { HIRES, PARTY_CAP } = require('./allies.js');
+const { HIRES } = require('./allies.js');
 
 module.exports = {
     createStaticRoutes,
@@ -30,6 +30,6 @@ function teacherCatalog(game){
 function createStaticRoutes(game){
     return {
         teacherMoves: () => teacherCatalog(game),
-        hires: () => ({ hires: HIRES, partyCap: PARTY_CAP }),
+        hires: () => HIRES,
     };
 }

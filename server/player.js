@@ -1,4 +1,4 @@
-const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, DEFENSE_CLASS, GOOD} = require('./constants.js');
+const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, DEFENSE_CLASS, GOOD, START_PARTY_CAP} = require('./constants.js');
 const { getDirStr } = require("./utils");
 const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall} = require('./moves.js');
@@ -30,6 +30,7 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.door = null;
     player.npc = null;
     player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
+    player.partyCap = START_PARTY_CAP; // how many people they can hire; the trainer sells more
     player.roster = []; // the names of everyone hired: the dead come back when the player reaches a safe place
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;

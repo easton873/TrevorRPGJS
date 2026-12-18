@@ -1,7 +1,7 @@
 const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
 };
-const PARTY_CAP = 3;
+const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new player can hire; the trainer raises it (player.partyCap)
 
 module.exports = {
     createSummon,
@@ -162,7 +162,7 @@ function createPartyMember(player, hire){
 /** Adds a hire to the player's party, standing in `state` where the player is. Returns it, or null if it can't be. */
 function hireMember(player, state, name){
     if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
-    if (player.roster.length >= PARTY_CAP) return null; // fallen members still count: they come back
+    if (player.roster.length >= player.partyCap) return null; // fallen members still count: they come back
     player.roster.push(name);
     return addMember(player, state, name);
 }

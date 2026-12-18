@@ -6,22 +6,22 @@ const hireList = byId('hirerList');
 const goldView = byId('hirerGold');
 const partyView = byId('hirerParty');
 
-let offer = null; // { hires, partyCap } from the server
+let hires = null; // what the hirer sells, from the server
 let rows = [];    // { hire, button }
 
 function refresh() {
     const player = getPlayer();
     goldView.textContent = player.gold;
     // fallen members still count: they come back when you reach a safe place
-    partyView.textContent = player.roster.length + " / " + offer.partyCap;
-    const full = player.roster.length >= offer.partyCap;
+    partyView.textContent = player.roster.length + " / " + getPlayer().partyCap;
+    const full = player.roster.length >= getPlayer().partyCap;
     rows.forEach(({ hire, button }) => {
         button.disabled = full || player.gold < hire.cost;
     });
 }
 
 function createRows() {
-    rows = Object.values(offer.hires).map((hire) => {
+    rows = Object.values(hires).map((hire) => {
         const button = el('button', {
             class: 'btn btn--sm', type: 'button', text: 'Hire for ' + hire.cost,
             onclick: () => act('hire', hire.name),
@@ -46,7 +46,7 @@ export function initHirer() {
 
 export async function openHirer() {
     try {
-        offer = await fetchStatic('hires');
+        hires = await fetchStatic('hires');
     } catch (error) {
         closeNpcScreen();
         return;

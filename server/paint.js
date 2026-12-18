@@ -105,6 +105,9 @@ function paintableNpcPlayer(player){
     // party members point back at the player (a cycle JSON can't hold): the screens only need the kinds
     paintable.party = player.party.map((member) => member.type);
     paintable.roster = player.roster.slice();
+    if (player.npc && player.npc.type === "trainer"){
+        paintable.partyCapCost = require('./npc.js').partyCapCost(player);
+    }
     if (player.npc && player.npc.type === "nurse"){
         paintable.nurse = require('./npc.js').nurseOffer(player);
     }

@@ -24,6 +24,10 @@ const SEEKER_COST = 3;
 const LIGHTNING_COST = 7;
 const ARMAGEDDON_COST = 20;
 
+// How many people a player can hire to begin with, and the most the trainer can raise that to.
+const START_PARTY_CAP = 3;
+const MAX_PARTY_CAP = 10;
+
 const CLASSIC_CLASS = 0;
 const HEAL_CLASS = 1;
 const EFFECT_CLASS = 2;
@@ -58,5 +62,7 @@ module.exports = {
     SUMMON_CLASS,
     NECRO_CLASS,
     DEFENSE_CLASS,
+    START_PARTY_CAP,
+    MAX_PARTY_CAP,
 }
 

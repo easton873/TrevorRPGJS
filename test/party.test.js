@@ -4,6 +4,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { HIRES, PARTY_CAP } = require('../server/allies.js');
+const { MAX_PARTY_CAP } = require('../server/constants.js');
 
 describe('party', () => {
     let engine, client, p, town;
@@ -50,6 +51,31 @@ describe('party', () => {
         assert.strictEqual(p.party.length, 0);
     });
 
+    it('lets the trainer raise the cap, at a rising price, up to a maximum', () => {
+        const atTrainer = (gold) => { p.npc = { type: 'trainer' }; p.gold = gold; };
+        atTrainer(99);
+        ask('trainParty');
+        assert.strictEqual(p.partyCap, PARTY_CAP, 'not enough gold');
+        atTrainer(1000);
+        ask('trainParty');
+        assert.strictEqual(p.partyCap, PARTY_CAP + 1);
+        assert.strictEqual(p.gold, 900, 'the first extra place costs 100');
+        assert.strictEqual(client.last('npcTransaction').args[0].partyCapCost, 200, 'the next one costs more');
+        ask('trainParty');
+        assert.strictEqual(p.gold, 700);
+
+        atHirer(1000);
+        for (let i = 0; i < 6; i++) ask('hire', 'dog');
+        assert.strictEqual(p.party.length, PARTY_CAP + 2, 'the new cap is what the hirer enforces');
+
+        p.npc = { type: 'banker' }; p.gold = 1e6;
+        ask('trainParty');
+        assert.strictEqual(p.partyCap, PARTY_CAP + 2, 'only at the trainer');
+        p.npc = { type: 'trainer' };
+        for (let i = 0; i < 20; i++) ask('trainParty');
+        assert.strictEqual(p.partyCap, MAX_PARTY_CAP);
+    });
+
     it('stops at the party cap without taking the gold', () => {
         atHirer(1000);
         for (let i = 0; i < PARTY_CAP + 2; i++) ask('hire', 'dog');
@@ -67,8 +93,8 @@ describe('party', () => {
         const probe = w.connect(engine, 'probe');
         probe.handle('static', 'hires');
         const data = probe.last('staticData').args[1];
-        assert.strictEqual(data.partyCap, PARTY_CAP);
-        assert.strictEqual(data.hires.dog.cost, 50);
+        assert.strictEqual(data.dog.cost, 50);
+        assert.strictEqual(sent.partyCap, PARTY_CAP);
     });
 
     it('travels with you to the same square, and stays out of the room you left', () => {

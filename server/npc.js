@@ -2,13 +2,14 @@
 // wants ("buy 1 health", "deposit 50"); the server checks the player is at the right NPC and can
 // afford it, and changes the real player. Each function returns true if it did something.
 
-const { UP, DOWN } = require('./constants.js');
+const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
 const { HIRES, hireMember, reviveMember } = require('./allies.js');
 
 module.exports = {
     npcAction,
     nurseOffer,
+    partyCapCost,
 };
 
 const HEALTH_COST = 10;
@@ -32,6 +33,7 @@ function npcAction(player, action, arg, extra, catalog, state) {
         case "trainRegen": return train(player, REGEN_COST, () => {
             player.manaRecharge = Math.round((player.manaRecharge + .1) * 10) / 10;
         });
+        case "trainParty": return trainPartyCap(player);
         case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
         case "withdraw": return isAmount(arg) && transfer(player, "savings", "gold", arg);
         case "depositAll": return transfer(player, "gold", "savings", player.gold);
@@ -61,6 +63,17 @@ function train(player, cost, apply) {
     player.gold -= cost;
     apply();
     return true;
+}
+
+/** Each extra place in the party costs more than the last: 100, 200, 300... gold. */
+function partyCapCost(player) {
+    return 100 * (player.partyCap - 2);
+}
+
+/** The trainer raises how many people the player can hire by one, up to MAX_PARTY_CAP. */
+function trainPartyCap(player) {
+    if (!isAt(player, "trainer") || player.partyCap >= MAX_PARTY_CAP) return false;
+    return train(player, partyCapCost(player), () => { player.partyCap += 1; });
 }
 
 function transfer(player, from, to, amount) {
