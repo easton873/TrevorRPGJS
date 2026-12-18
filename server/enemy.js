@@ -148,12 +148,12 @@ function createSpawner(max){
     return {max: max};
 }
 
-// `count` random enemies, keeping `margin` tiles clear of the left edge (where players arrive).
+// `count` random enemies, keeping `margin` tiles clear of the bottom edge (where players arrive).
 function createRandomEnemies(count, gridsize, margin){
     const enemies = [];
     for (let i = 0; i < count; ++i){
-        const x = margin + Math.floor(Math.random() * (gridsize - margin));
-        const y = Math.floor(Math.random() * gridsize);
+        const x = Math.floor(Math.random() * gridsize);
+        const y = Math.floor(Math.random() * (gridsize - margin));
         enemies.push(spawnRandomEnemy()(x, y));
     }
     return enemies;

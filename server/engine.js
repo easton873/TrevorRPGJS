@@ -12,6 +12,7 @@ const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
+const { findArrivalDoor } = require('./friends.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -72,9 +73,12 @@ function createEngine() {
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
                         let newRoomIndex = currentPlayer.door.destination;
                         let newRoom = game.states[newRoomIndex];
+                        if (!newRoom) return; // a door that doesn't lead anywhere yet
                         newRoom.players[clientId] = currentPlayer;
                         game.clientRooms[clientId] = newRoomIndex;
-                        currentPlayer.door.spawnFunc(currentPlayer.pos, newRoom.gridsize);
+                        const arrival = findArrivalDoor(newRoom, roomName);
+                        currentPlayer.pos.x = arrival.pos.x;
+                        currentPlayer.pos.y = arrival.pos.y;
                         movePartyToRoom(currentPlayer, currState, newRoom);
                         delete currState.players[clientId];
                         resetPlayerlessState(currState);

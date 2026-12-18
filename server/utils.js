@@ -6,10 +6,6 @@ module.exports = {
     getCenter,
     getDistance,
     createDimensions,
-    spawnBottom,
-    spawnTop,
-    spawnLeft,
-    spawnRight,
     makeId,
     getDirStr,
 }
@@ -97,29 +93,6 @@ function createDimensions(x, y){
     }
 }
 
-//door spawns
-
-function spawnBottom(playerPos, gridsize){
-    playerPos.y = gridsize - 1;
-    playerPos.x = getCenter(gridsize);
-}
-
-function spawnTop(playerPos, gridsize){
-    playerPos.y = 0;
-    playerPos.x = getCenter(gridsize);
-}
-
-function spawnLeft(playerPos, gridsize){
-    playerPos.x = 0;
-    playerPos.y = getCenter(gridsize);
-}
-
-function spawnRight(playerPos, gridsize){
-    playerPos.x = gridsize - 1;
-    playerPos.y = getCenter(gridsize);
-}
-
-  
 function makeId(length) {
     var result           = '';
     var characters       = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
