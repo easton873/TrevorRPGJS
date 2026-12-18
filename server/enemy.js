@@ -1,6 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, teleportPlayer} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
@@ -18,6 +18,7 @@ module.exports = {
     createFreezer,
     createFireballGuy,
     createTrapper,
+    createEnergyDemon,
     createChasingShooter,
     createBoss,
     createSpawner,
@@ -135,10 +136,23 @@ function createTrapper(x, y){
     return trapper;
 }
 
+// Shoots an energy wave (range 10) at a target it lines up with, then teleports 5 squares to
+// the left or right (like the teleport spell) so it is no longer in the line of return fire.
+const ENERGY_DEMON_TELEPORT = 5;
+
+function createEnergyDemon(x, y){
+    let demon = createEnemy(createPos(x, y), 10, 1, "#000000", 3, energyDemonMove, 9);
+    demon.range = 15;
+    demon.target = null;
+    demon.moves = {energystream: createEnergyStream(2, 10)};
+    demon.currentMove = "energystream";
+    return demon;
+}
+
 function spawnRandomEnemy(){
     let enemies = [createDummy, createLineWalker, createChaser,
         createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy, createTrapper];
+        createFreezer, createFireballGuy, createTrapper, createEnergyDemon];
     return enemies[Math.floor(Math.random() * enemies.length)];
 }
 
@@ -310,6 +324,24 @@ function trapperMove(state, enemy){
         enemy.pos.direction = direction;
         if (enemy.moves[enemy.currentMove].range > getDistance(enemy.pos, enemy.target.pos)){
             state.projectiles.push(createProjectile(state, enemy, GOOD));
+            return;
+        }
+    }
+    lShapedSeek(enemy, state);
+}
+
+function energyDemonMove(state, enemy){
+    enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
+    if (!enemy.target){
+        return;
+    }
+    const direction = targetInLine(enemy, enemy.target);
+    if (direction){
+        enemy.pos.direction = direction;
+        if (enemy.moves[enemy.currentMove].range > getDistance(enemy.pos, enemy.target.pos)){
+            state.projectiles.push(createProjectile(state, enemy, GOOD));
+            // the same jump as the teleport spell: a quarter turn left or right of the way it faces
+            teleportPlayer(state, enemy, Math.random() < .5 ? 1 : 3, ENERGY_DEMON_TELEPORT);
             return;
         }
     }

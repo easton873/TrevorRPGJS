@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -152,6 +152,16 @@ function initIceRoom(){
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
 }
 
+// South of the trapper room: a handful of energy demons spread across an open room.
+function initEnergyDemonRoom(){
+    const enemies = () => [
+        createEnergyDemon(4, 4), createEnergyDemon(15, 4),
+        createEnergyDemon(9, 9), createEnergyDemon(3, 13),
+        createEnergyDemon(16, 12),
+    ];
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
+}
+
 const townPlace = initTownPlace();
 const starterPlace = initStarterPlace();
 const fireballHole = initFireballHole();
@@ -160,6 +170,7 @@ const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
 const trapperPlace = initTrapperPlace();
 const icePlace = initIceRoom();
+const demonPlace = initEnergyDemonRoom();
 
 function initStates(){
     const states =  [
@@ -170,7 +181,8 @@ function initStates(){
         bossPlace,
         endlessPlace,
         trapperPlace,
-        icePlace
+        icePlace,
+        demonPlace
     ];
     setupDoors(states);
     return states
@@ -185,8 +197,8 @@ function initStates(){
 //          ice    fireball hole
 //           |         |
 // crowded - trapper - starter - endless
-//                     |
-//                    town
+//             |       |
+//          demon     town
 function setupDoors(states){
     connectRooms(states, townPlace, UP, starterPlace);
     connectRooms(states, starterPlace, UP, fireballHole, 2);
@@ -195,6 +207,7 @@ function setupDoors(states){
     connectRooms(states, fireballHole, UP, bossPlace);
     connectRooms(states, trapperPlace, LEFT, crowdedPlace);
     connectRooms(states, trapperPlace, UP, icePlace);
+    connectRooms(states, trapperPlace, DOWN, demonPlace);
 }
 
 const states = initStates();
