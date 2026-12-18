@@ -1,6 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, teleportPlayer} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, createShockwave, teleportPlayer} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
@@ -19,6 +19,7 @@ module.exports = {
     createFireballGuy,
     createTrapper,
     createEnergyDemon,
+    createShockwaver,
     createChasingShooter,
     createBoss,
     createSpawner,
@@ -149,10 +150,23 @@ function createEnergyDemon(x, y){
     return demon;
 }
 
+// A wave of range r reaches r - 1 squares out, so that is how close the target must be.
+const SHOCKWAVER_RANGE = 4;
+
+// A chaser that sets off a shockwave once its target is close enough for the wave to reach.
+function createShockwaver(x, y){
+    let guy = createEnemy(createPos(x, y), 12, 1, "#E0662B", 4, shockwaverMove, 8);
+    guy.range = 20;
+    guy.target = null;
+    guy.moves = {shockwave: createShockwave(2, SHOCKWAVER_RANGE)};
+    guy.currentMove = "shockwave";
+    return guy;
+}
+
 function spawnRandomEnemy(){
     let enemies = [createDummy, createLineWalker, createChaser,
         createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy, createTrapper, createEnergyDemon];
+        createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver];
     return enemies[Math.floor(Math.random() * enemies.length)];
 }
 
@@ -328,6 +342,19 @@ function trapperMove(state, enemy){
         }
     }
     lShapedSeek(enemy, state);
+}
+
+function shockwaverMove(state, enemy){
+    enemy.target = findClosest(enemy, state.goodGuys, enemy.range);
+    if (!enemy.target){
+        return;
+    }
+    if (SHOCKWAVER_RANGE - 1 >= getDistance(enemy.pos, enemy.target.pos)){
+        state.projectiles.push(createProjectile(state, enemy, GOOD));
+    }
+    else {
+        chaserMove(state, enemy);
+    }
 }
 
 function energyDemonMove(state, enemy){
