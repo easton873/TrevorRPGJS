@@ -12,8 +12,9 @@ let rows = [];    // { hire, button }
 function refresh() {
     const player = getPlayer();
     goldView.textContent = player.gold;
-    partyView.textContent = player.party.length + " / " + offer.partyCap;
-    const full = player.party.length >= offer.partyCap;
+    // fallen members still count: they come back when you reach a safe place
+    partyView.textContent = player.roster.length + " / " + offer.partyCap;
+    const full = player.roster.length >= offer.partyCap;
     rows.forEach(({ hire, button }) => {
         button.disabled = full || player.gold < hire.cost;
     });

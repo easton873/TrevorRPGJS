@@ -62,6 +62,7 @@ describe('party', () => {
         ask('hire', 'dog');
         const sent = client.last('npcTransaction').args[0];
         assert.deepStrictEqual(sent.party, ['dog']);
+        assert.deepStrictEqual(sent.roster, ['dog']);
         assert.doesNotThrow(() => JSON.stringify(sent));
         const probe = w.connect(engine, 'probe');
         probe.handle('static', 'hires');
@@ -102,12 +103,59 @@ describe('party', () => {
         assert.ok(w.rooms[door.destination].allies.includes(p.party[0]));
     });
 
-    it('is gone for good when a member dies', () => {
+    it('loses a member that dies, but gets it back on arriving in a safe place', () => {
         atHirer(100);
         ask('hire', 'dog');
         ask('hire', 'dog');
+        const door = town.friends.find((f) => f.type === 'door');
+        p.door = door;
+        door.unlocked = true;
+        client.handle('keydown', 84); // out to the battle room
+        const battle = w.rooms[door.destination];
         p.party[0].hp = 0;
         w.tick(2);
+        assert.strictEqual(p.party.length, 1, 'dead in the field');
+        assert.strictEqual(dogs(battle).length, 1);
+        assert.strictEqual(p.roster.length, 2, 'still on the roster');
+
+        // back to town: the fallen dog is replaced, on the player's square
+        p.door = battle.friends.find((f) => f.type === 'door' && f.destination === w.SAFE_ROOM);
+        assert.ok(p.door, 'a door home');
+        p.door.unlocked = true;
+        client.handle('keydown', 84);
+        assert.ok(town.players.cl, 'back in town');
+        assert.strictEqual(p.party.length, 2);
+        assert.strictEqual(dogs(town).length, 2);
+        assert.strictEqual(dogs(battle).length, 0);
+        for (const dog of p.party) {
+            assert.strictEqual(dog.hp, 15);
+            assert.deepStrictEqual([dog.pos.x, dog.pos.y], [p.pos.x, p.pos.y]);
+        }
+    });
+
+    it('does not bring anyone back in a battle room, and fallen members count against the cap', () => {
+        atHirer(1000);
+        for (let i = 0; i < PARTY_CAP; i++) ask('hire', 'dog');
+        p.party[0].hp = 0;
+        w.tick(2);
+        assert.strictEqual(p.party.length, PARTY_CAP - 1);
+        ask('hire', 'dog');
+        assert.strictEqual(p.roster.length, PARTY_CAP, 'no room for a fourth');
+        assert.strictEqual(p.gold, 1000 - PARTY_CAP * HIRES.dog.cost);
+    });
+
+    it('comes back after the player dies and respawns in town', () => {
+        atHirer(100);
+        ask('hire', 'dog');
+        const door = town.friends.find((f) => f.type === 'door');
+        p.door = door;
+        door.unlocked = true;
+        client.handle('keydown', 84);
+        p.party[0].hp = 0;
+        w.tick(2);
+        p.hp = 0;
+        client.handle('death', w.SAFE_ROOM);
+        assert.ok(town.players.cl);
         assert.strictEqual(p.party.length, 1);
         assert.strictEqual(dogs(town).length, 1);
     });

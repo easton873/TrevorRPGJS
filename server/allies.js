@@ -16,7 +16,7 @@ module.exports = {
     dropParty,
 }
 
-const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
+const {GOOD, BAD, UP, RIGHT, DOWN, LEFT, SAFE_PLACE} = require('./constants');
 const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
@@ -127,7 +127,8 @@ function createTurret(player, move){
 // ---- Party ----
 // Hired helpers. A party member is an ally that belongs to a player (player.party) instead of to a
 // room: it follows its owner everywhere, standing on the owner's square when they change rooms. It
-// has no time limit and is gone for good once it dies. Each kind of hire has its own `range`: how
+// has no time limit. A member that dies stays on the owner's roster (player.roster, by hire name) and
+// is replaced for free the next time the owner arrives in a safe place. Each kind of hire has its own `range`: how
 // far from its owner an enemy can be and still get chased and bitten.
 const PARTY_LEASH = 2; // how far from its owner a member drifts while nothing is going on
 
@@ -160,11 +161,30 @@ function createPartyMember(player, hire){
 /** Adds a hire to the player's party, standing in `state` where the player is. Returns it, or null if it can't be. */
 function hireMember(player, state, name){
     if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
-    if (player.party.length >= PARTY_CAP) return null;
+    if (player.roster.length >= PARTY_CAP) return null; // fallen members still count: they come back
+    player.roster.push(name);
+    return addMember(player, state, name);
+}
+
+function addMember(player, state, name){
     const member = createPartyMember(player, HIRES[name]);
     player.party.push(member);
     state.allies.push(member);
     return member;
+}
+
+// Brings back whoever on the roster is not in the party (they died), standing where the player is.
+function replenishParty(player, state){
+    const alive = player.party.map((member) => member.type);
+    player.roster.forEach(function(name){
+        const i = alive.indexOf(name);
+        if (i >= 0){
+            alive.splice(i, 1);
+        }
+        else {
+            addMember(player, state, name);
+        }
+    });
 }
 
 /** The player went from room `from` to room `to`: the party goes too, onto the player's square. Call after the player's position is set. */
@@ -178,6 +198,9 @@ function movePartyToRoom(player, from, to){
         member.target = null;
         to.allies.push(member);
     });
+    if (to.type == SAFE_PLACE){
+        replenishParty(player, to);
+    }
 }
 
 /** The player left the game: their party goes with them. */
@@ -187,6 +210,7 @@ function dropParty(player, state){
         if (i >= 0) state.allies.splice(i, 1);
     });
     player.party.length = 0;
+    player.roster.length = 0;
 }
 
 // Members that died (checkAllies already took them out of the room) are gone from the party too.

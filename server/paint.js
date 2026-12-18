@@ -104,6 +104,7 @@ function paintableNpcPlayer(player){
     delete paintable.chains;
     // party members point back at the player (a cycle JSON can't hold): the screens only need the kinds
     paintable.party = player.party.map((member) => member.type);
+    paintable.roster = player.roster.slice();
     return paintable;
 }
 

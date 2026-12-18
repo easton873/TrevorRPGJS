@@ -29,7 +29,8 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.gold = 0;
     player.door = null;
     player.npc = null;
-    player.party = []; // hired allies (see allies.js); they follow the player from room to room
+    player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
+    player.roster = []; // the names of everyone hired: the dead come back when the player reaches a safe place
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;
     // player.moves is every spell the player owns; the hotbar is the (at most 10)
