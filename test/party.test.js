@@ -275,6 +275,7 @@ describe('party', () => {
         let battle, owner, dog;
         beforeEach(() => {
             battle = w.rooms[w.BATTLE_ROOM];
+            w.resetRoom(battle);
             ({ player: owner } = w.addPlayer(battle, { x: 5, y: 5 }));
             dog = require('../server/allies.js').hireMember(owner, battle, 'dog');
         });
