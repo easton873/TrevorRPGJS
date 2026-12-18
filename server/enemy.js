@@ -155,7 +155,7 @@ const SHOCKWAVER_RANGE = 4;
 
 // A chaser that sets off a shockwave once its target is close enough for the wave to reach.
 function createShockwaver(x, y){
-    let guy = createEnemy(createPos(x, y), 12, 1, "#E0662B", 4, shockwaverMove, 8);
+    let guy = createEnemy(createPos(x, y), 25, 1, "#E0662B", 4, shockwaverMove, 12);
     guy.range = 20;
     guy.target = null;
     guy.moves = {shockwave: createShockwave(2, SHOCKWAVER_RANGE)};
