@@ -195,6 +195,8 @@ function createEngine() {
                     let state = game.states[roomName];
                     if (state.players[clientId]) dropParty(state.players[clientId], state);
                     delete state.players[clientId];
+                    // if that was the last player still out in a battle room, everyone is now in a safe place
+                    resetRoomsOnSafeArrival(game.states, game.states[0]);
                 }
                 delete game.clientRooms[clientId];
                 joined.delete(clientId);

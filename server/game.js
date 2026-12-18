@@ -108,15 +108,14 @@ function resetState(state){
     state.obstacles = state.obstaclesFunc();
 }
 
-// Rooms stay as they are (dead enemies stay dead) until a player gets back to the safe place. Then every
-// battle room with nobody in it is reset. Call this whenever a player arrives in `room`.
+// Rooms stay as they are (dead enemies stay dead) until every player is back in a safe place. When a player
+// arrives in `room` and no player is left in any battle room, every battle room is reset.
 function resetRoomsOnSafeArrival(states, room){
     if (room.type != SAFE_PLACE){
         return;
     }
-    Object.values(states).forEach(function(state){
-        if (state.type != SAFE_PLACE && len(state.players) == 0){
-            resetState(state);
-        }
-    });
+    const rooms = Object.values(states).filter((state) => state.type != SAFE_PLACE);
+    if (rooms.every((state) => len(state.players) == 0)){
+        rooms.forEach(resetState);
+    }
 }
