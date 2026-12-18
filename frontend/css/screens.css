@@ -263,6 +263,9 @@
   color: var(--text-dim);
 }
 
+/* ---------- Title: version ---------- */
+.game-version { margin: -12px 0 0; font-size: .6rem; color: var(--text-dim); }
+
 /* ---------- Title: connection note ---------- */
 .connection-note { margin: -12px 0 0; max-width: 32ch; color: var(--text-dim); }
 
