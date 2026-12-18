@@ -17,6 +17,7 @@ module.exports = {
     createHealthBoostBolt,
     createManaBoostBolt,
     createFireWave,
+    createShockwave,
     createEnergyStream,
     createGhostBolt,
     createWalledIn,
