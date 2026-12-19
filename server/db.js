@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -146,9 +146,9 @@ function initBasicSpawnPlace(){
 function initKamikazeRoom(){
     const enemies = () => [
         createKamakaze(10, 1),
-        createStagnentShooter(1, 19),
-        createStagnentShooter(3, 4), createStagnentShooter(16, 4),
-        createStagnentShooter(3, 12), createStagnentShooter(16, 12),
+        createMagicBoltShooter(1, 19),
+        createStagnentShooter(3, 4), createMagicBoltShooter(16, 4),
+        createMagicBoltShooter(3, 12), createStagnentShooter(16, 12),
         createStagnentShooter(10, 9),
     ];
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));

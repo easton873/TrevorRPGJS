@@ -15,7 +15,9 @@ module.exports = {
     createDummy,
     createChaser,
     createKamakaze,
+    createStationaryShooter,
     createStagnentShooter,
+    createMagicBoltShooter,
     createLineWalker,
     createFreezer,
     createFireballGuy,
@@ -87,14 +89,24 @@ function createKamakaze(x, y){
     return kamakaze;
 }
 
-function createStagnentShooter(x, y){
+// A shooter that never moves. It fires `move` (made with one of the create...() functions in moves.js)
+// down its row or column whenever someone is lined up with it in range.
+function createStationaryShooter(x, y, move, color){
     let shooter = createEnemy(
         createPos(x, y),
-        2, 1, "#FF33FF", 4, directionlessShot, 2
+        2, 1, color, 4, directionlessShot, 2
     );
-    shooter.moves = {slow: createSlow(20, 30, 10)};
-    shooter.currentMove = "slow";
+    shooter.moves = {[move.name]: move};
+    shooter.currentMove = move.name;
     return shooter;
+}
+
+function createStagnentShooter(x, y){
+    return createStationaryShooter(x, y, createSlow(20, 30, 10), "#FF33FF");
+}
+
+function createMagicBoltShooter(x, y){
+    return createStationaryShooter(x, y, createMagicBolt(1, 20), "#3399FF");
 }
 
 function createChasingShooter(x, y){
@@ -179,7 +191,7 @@ function createShockwaver(x, y){
 
 function allEnemies(){
     return [createDummy, createLineWalker, createChaser,
-    createKamakaze, createStagnentShooter, createChasingShooter,
+    createKamakaze, createStagnentShooter, createMagicBoltShooter, createChasingShooter,
     createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter];
 }
 

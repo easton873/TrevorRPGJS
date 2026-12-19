@@ -31,6 +31,8 @@ describe('kamikaze room', () => {
         const shooters = fresh.filter((e) => e.moveFunc.name === 'directionlessShot');
         assert.strictEqual(kamikaze.length, 1);
         assert.strictEqual(shooters.length, 6);
+        assert.strictEqual(shooters.filter((e) => e.moves.magicbolt).length, 3, 'half of them shoot magic bolts');
+        assert.strictEqual(shooters.filter((e) => e.moves.slow).length, 3);
         assert.ok(Math.hypot(kamikaze[0].pos.x - entrance.pos.x, kamikaze[0].pos.y - entrance.pos.y) >= 10, 'kamikaze is far from the door');
     });
 
@@ -41,6 +43,7 @@ describe('kamikaze room', () => {
         const guard = room.enemiesFunc().find((e) => Math.hypot(e.pos.x - entrance.pos.x, e.pos.y - entrance.pos.y) >= 8 &&
             (e.pos.x === entrance.pos.x || e.pos.y === entrance.pos.y));
         assert.ok(guard, 'a shooter stands lined up with the entrance, far across the room at the wall');
+        assert.ok(guard.moves.magicbolt, 'the door shooter fires magic bolts');
         room.enemies.push(guard);
         w.tick(5, player); // one enemy turn, whatever its speed
         assert.ok(room.projectiles.length > 0, 'it fired right away');
