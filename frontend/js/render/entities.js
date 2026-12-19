@@ -241,8 +241,8 @@ export function drawAlly(ally){
         drawHealthBar(ally, x, y);
         return;
     }
-    if (ally.type == "afterimage" || ally.type == "decoy"){
-        // a copy of the caster's wizard, in the caster's color
+    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "soldier"){
+        // the hero sprite, in the ally's color (the caster's, for copies of the caster)
         const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
         if (sprite){
             ctx.drawImage(sprite, x, y, size, size);

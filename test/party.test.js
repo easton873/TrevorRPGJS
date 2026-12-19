@@ -37,6 +37,20 @@ describe('party', () => {
         assert.strictEqual(HIRES.dog.cost, 50);
     });
 
+    it('sells a soldier for 250 gold: a tougher, harder-hitting dog that looks like a blue hero', () => {
+        atHirer(300);
+        ask('hire', 'soldier');
+        assert.strictEqual(p.gold, 50);
+        const soldier = p.party[0];
+        assert.strictEqual(soldier.type, 'soldier');
+        assert.strictEqual(soldier.hp, 30);
+        assert.ok(soldier.hp > HIRES.dog.hp);
+        assert.strictEqual(soldier.damage, 2);
+        assert.strictEqual(soldier.color, '#2f6bff');
+        assert.strictEqual(HIRES.soldier.cost, 250);
+        assert.strictEqual(soldier.duration, Infinity, 'no time limit');
+    });
+
     it('only sells at the hirer, only what is on offer, and only to someone who can pay', () => {
         p.npc = { type: 'banker' }; p.gold = 500;
         ask('hire', 'dog');
