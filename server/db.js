@@ -141,12 +141,12 @@ function initBasicSpawnPlace(){
 }
 
 // Right of the basic spawn room (20x20): a kamikaze waits far from the entrance, five stagnant shooters
-// are spread around the room, and one more sits just left of the entrance door, so it has a shot at you
+// are spread around the room, and one more sits against the wall, level with the entrance door, so it has a shot at you
 // the moment you come in (you arrive in line with it).
 function initKamikazeRoom(){
     const enemies = () => [
         createKamakaze(10, 1),
-        createStagnentShooter(8, 19),
+        createStagnentShooter(1, 19),
         createStagnentShooter(3, 4), createStagnentShooter(16, 4),
         createStagnentShooter(3, 12), createStagnentShooter(16, 12),
         createStagnentShooter(10, 9),
