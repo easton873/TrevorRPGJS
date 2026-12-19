@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -140,6 +140,20 @@ function initBasicSpawnPlace(){
     return withEntrance(place, 10);
 }
 
+// Right of the basic spawn room (20x20): a kamikaze waits far from the entrance, five stagnant shooters
+// are spread around the room, and one more sits against the wall, level with the entrance door, so it has a shot at you
+// the moment you come in (you arrive in line with it).
+function initKamikazeRoom(){
+    const enemies = () => [
+        createKamakaze(10, 1),
+        createStagnentShooter(1, 19),
+        createStagnentShooter(3, 4), createStagnentShooter(16, 4),
+        createStagnentShooter(3, 12), createStagnentShooter(16, 12),
+        createStagnentShooter(10, 9),
+    ];
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
+}
+
 function initBossTest(){
     let gridsize = 30;
     let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
@@ -241,6 +255,7 @@ const seekerPlace = initSeekerRoom();
 const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
 const basicSpawnPlace = initBasicSpawnPlace();
+const kamikazePlace = initKamikazeRoom();
 const trapperPlace = initTrapperPlace();
 const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
@@ -261,7 +276,8 @@ function initStates(){
         shockwaverPlace,
         seekerPlace,
         lavaPlace,
-        basicSpawnPlace
+        basicSpawnPlace,
+        kamikazePlace
     ];
     setupDoors(states);
     return states
@@ -279,7 +295,7 @@ function initStates(){
 //                     |
 //          ice    fireball hole
 //           |         |
-// crowded - trapper - starter - basic spawner
+// crowded - trapper - starter - basic spawner - kamikaze
 //             |       |
 //   shockwaver-demon town
 //       |
@@ -289,6 +305,7 @@ function setupDoors(states){
     connectRooms(states, starterPlace, UP, fireballHole, 2);
     connectRooms(states, starterPlace, LEFT, trapperPlace);
     connectRooms(states, starterPlace, RIGHT, basicSpawnPlace);
+    connectRooms(states, basicSpawnPlace, RIGHT, kamikazePlace);
     connectRooms(states, fireballHole, UP, seekerPlace);
     connectRooms(states, seekerPlace, UP, endlessPlace);
     connectRooms(states, endlessPlace, UP, bossPlace);
