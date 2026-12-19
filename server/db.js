@@ -3,7 +3,8 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
+    createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -146,12 +147,39 @@ function initBasicSpawnPlace(){
 function initKamikazeRoom(){
     const enemies = () => [
         createKamakaze(10, 1),
-        createStagnentShooter(1, 19),
-        createStagnentShooter(3, 4), createStagnentShooter(16, 4),
-        createStagnentShooter(3, 12), createStagnentShooter(16, 12),
+        createMagicBoltShooter(1, 19),
+        createStagnentShooter(3, 4), createMagicBoltShooter(16, 4),
+        createMagicBoltShooter(3, 12), createStagnentShooter(16, 12),
         createStagnentShooter(10, 9),
     ];
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
+}
+
+// North of the kamikaze room (20x20): chasing shooters that fire magic orbs and lichbolts instead of magic bolts.
+function initOrbRoom(){
+    const enemies = () => [
+        createMagicOrbShooter(3, 3), createMagicOrbShooter(10, 5), createMagicOrbShooter(16, 3),
+        createLichBoltShooter(4, 9), createLichBoltShooter(10, 11), createLichBoltShooter(15, 9),
+    ];
+    // Two walls divide the room into thirds. They run up from the bottom wall and stop 2 squares short of the top.
+    const obstacles = () => createObstacles([
+        createWall(createPos(6, 2), createDimensions(1, 18)),
+        createWall(createPos(13, 2), createDimensions(1, 18)),
+    ]);
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
+}
+
+// North of the orb room (20x20): 2 chasing shooters that fire lightning and 3 that fire siphon health.
+function initLightningRoom(){
+    const enemies = () => [
+        createLightningShooter(4, 4), createLightningShooter(15, 4),
+        createSiphonShooter(3, 7), createSiphonShooter(10, 7), createSiphonShooter(16, 7),
+    ];
+    // A 2 thick stream of lava across the middle. The outermost column on each side is left clear to cross by.
+    const obstacles = () => createObstacles([
+        createLava(createPos(1, 9), createDimensions(18, 2)),
+    ]);
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 function initBossTest(){
@@ -256,6 +284,8 @@ const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
 const basicSpawnPlace = initBasicSpawnPlace();
 const kamikazePlace = initKamikazeRoom();
+const orbPlace = initOrbRoom();
+const lightningPlace = initLightningRoom();
 const trapperPlace = initTrapperPlace();
 const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
@@ -277,7 +307,9 @@ function initStates(){
         seekerPlace,
         lavaPlace,
         basicSpawnPlace,
-        kamikazePlace
+        kamikazePlace,
+        orbPlace,
+        lightningPlace
     ];
     setupDoors(states);
     return states
@@ -291,10 +323,10 @@ function initStates(){
 //                     |
 //                   endless
 //                     |
-//                   seeker
-//                     |
-//          ice    fireball hole
-//           |         |
+//                   seeker                       lightning
+//                     |                              |
+//          ice    fireball hole                     orb
+//           |         |                              |
 // crowded - trapper - starter - basic spawner - kamikaze
 //             |       |
 //   shockwaver-demon town
@@ -306,6 +338,8 @@ function setupDoors(states){
     connectRooms(states, starterPlace, LEFT, trapperPlace);
     connectRooms(states, starterPlace, RIGHT, basicSpawnPlace);
     connectRooms(states, basicSpawnPlace, RIGHT, kamikazePlace);
+    connectRooms(states, kamikazePlace, UP, orbPlace);
+    connectRooms(states, orbPlace, UP, lightningPlace);
     connectRooms(states, fireballHole, UP, seekerPlace);
     connectRooms(states, seekerPlace, UP, endlessPlace);
     connectRooms(states, endlessPlace, UP, bossPlace);

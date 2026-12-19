@@ -5,6 +5,8 @@ module.exports = {
     xpNeeded,
     createOffensiveMove,
     createMagicBolt,
+    createMagicOrb,
+    createLightning,
     createLichBolt,
     createFireball,
     createAfterImage,
