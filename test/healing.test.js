@@ -75,6 +75,7 @@ describe('healing', () => {
         const { caster, friend } = scene('summon healer', { x: 20, y: 20 });
         cast(caster, 30);
         assert.ok(state.allies.some((a) => a.type === 'healer'), 'the healer was summoned');
+        assert.strictEqual(state.allies.find((a) => a.type === 'healer').color, '#f2f2f2', 'drawn as a white wizard');
         friend.player.pos = { x: 7, y: 3, direction: w.RIGHT };
         w.tick(30, caster.player);
         assert.ok(friend.player.hp > 40, '40 -> ' + friend.player.hp);

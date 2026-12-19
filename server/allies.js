@@ -252,6 +252,8 @@ function createDecoy(player, move, invincible){
     return decoy;
 }
 
+const HEALER_COLOR = "#f2f2f2";
+
 function createHealer(player, move){
     function healerMove(state, ally){
         // make healer only heal those who don't have full health
@@ -264,6 +266,7 @@ function createHealer(player, move){
         }
     }
     let healer = createAlly(player.pos, "healer", move, "hero", healerMove, player);
+    healer.color = HEALER_COLOR; // drawn as the wizard sprite in white
     healer.moves = {heal: createHeal(move.damage, move.range)};
     healer.currentMove = "heal";
     return healer;
