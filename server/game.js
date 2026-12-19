@@ -13,7 +13,7 @@ const { xpBusiness } = require('./moves.js');
 module.exports = {
     gameLoop,
     resetState,
-    resetPlayerlessState,
+    resetRoomsOnSafeArrival,
 }
 
 function moveProjectile(state, proj){
@@ -108,9 +108,14 @@ function resetState(state){
     state.obstacles = state.obstaclesFunc();
 }
 
-// Reset the room only if every player has left it.
-function resetPlayerlessState(state){
-    if (len(state.players) == 0){
-        resetState(state);
+// Rooms stay as they are (dead enemies stay dead) until every player is back in a safe place. When a player
+// arrives in `room` and no player is left in any battle room, every battle room is reset.
+function resetRoomsOnSafeArrival(states, room){
+    if (room.type != SAFE_PLACE){
+        return;
+    }
+    const rooms = Object.values(states).filter((state) => state.type != SAFE_PLACE);
+    if (rooms.every((state) => len(state.players) == 0)){
+        rooms.forEach(resetState);
     }
 }

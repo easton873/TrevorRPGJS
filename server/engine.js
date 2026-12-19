@@ -6,7 +6,7 @@
 //   conn.disconnect()
 // and call engine.tick() at FRAME_RATE.
 
-const {gameLoop, resetPlayerlessState} = require('./game.js');
+const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
 const {states} = require('./db.js');
 const { removeAllEffects } = require('./effects.js');
@@ -41,6 +41,7 @@ function createEngine() {
 
             joined.add(clientId);
             createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
+            resetRoomsOnSafeArrival(game.states, game.states[0]);
             send('init', gamePaint(game, clientId), clientId);
         }
 
@@ -81,7 +82,7 @@ function createEngine() {
                         currentPlayer.pos.y = arrival.pos.y;
                         movePartyToRoom(currentPlayer, currState, newRoom);
                         delete currState.players[clientId];
-                        resetPlayerlessState(currState);
+                        resetRoomsOnSafeArrival(game.states, newRoom);
                         currentPlayer.door = null;
                         send('changeRoom', gamePaint(game, clientId));
                     }
@@ -153,7 +154,7 @@ function createEngine() {
                 game.clientRooms[clientId] = destination;
                 delete currState.players[clientId];
                 nextState.players[clientId] = player;
-                resetPlayerlessState(currState);
+                resetRoomsOnSafeArrival(game.states, nextState);
                 send('changeRoom', gamePaint(game, clientId));
             }
         }
@@ -194,7 +195,8 @@ function createEngine() {
                     let state = game.states[roomName];
                     if (state.players[clientId]) dropParty(state.players[clientId], state);
                     delete state.players[clientId];
-                    resetPlayerlessState(state);
+                    // if that was the last player still out in a battle room, everyone is now in a safe place
+                    resetRoomsOnSafeArrival(game.states, game.states[0]);
                 }
                 delete game.clientRooms[clientId];
                 joined.delete(clientId);
