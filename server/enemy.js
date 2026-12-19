@@ -14,6 +14,8 @@ module.exports = {
     handleEnemies,
     createDummy,
     createChaser,
+    createKamakaze,
+    createStagnentShooter,
     createLineWalker,
     createFreezer,
     createFireballGuy,
