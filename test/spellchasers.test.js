@@ -40,6 +40,14 @@ describe('spell chasers', () => {
         });
     }
 
+    it('has the health it was given: orb 12, siphon health 12, lightning 10, lichbolt 8', () => {
+        assert.strictEqual(e.createMagicOrbShooter(1, 1).hp, 12);
+        assert.strictEqual(e.createSiphonShooter(1, 1).hp, 12);
+        assert.strictEqual(e.createLightningShooter(1, 1).hp, 10);
+        assert.strictEqual(e.createLichBoltShooter(1, 1).hp, 8);
+        assert.strictEqual(e.createChasingShooter(1, 1).hp, 7, 'the plain chasing shooter is unchanged');
+    });
+
     it('createSpellChaser takes any spell, and the plain chasing shooter still fires magic bolts', () => {
         assert.strictEqual(e.createChasingShooter(1, 1).currentMove, 'magicbolt');
         const { createFireball } = require('../server/moves.js');

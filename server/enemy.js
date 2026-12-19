@@ -116,9 +116,9 @@ function createMagicBoltShooter(x, y){
 
 // A shooter that chases its target and fires `move` (made with one of the create...() functions in
 // moves.js) as soon as the target is lined up in range. Give it a different spell to make a different shooter.
-function createSpellChaser(x, y, move, color){
+function createSpellChaser(x, y, move, color, hp){
     let shooter = createEnemy(
-        createPos(x, y), 7, 1, color, 4, chasingShooterMove, 4
+        createPos(x, y), hp || 7, 1, color, 4, chasingShooterMove, 4
     );
     shooter.range = 20;
     shooter.target = null;
@@ -132,19 +132,19 @@ function createChasingShooter(x, y){
 }
 
 function createMagicOrbShooter(x, y){
-    return createSpellChaser(x, y, createMagicOrb(1, 10, 1, 6), "#FF8800");
+    return createSpellChaser(x, y, createMagicOrb(1, 10, 1, 6), "#FF8800", 12);
 }
 
 function createLichBoltShooter(x, y){
-    return createSpellChaser(x, y, createLichBolt(2, 10), "#33CC99");
+    return createSpellChaser(x, y, createLichBolt(2, 10), "#33CC99", 8);
 }
 
 function createLightningShooter(x, y){
-    return createSpellChaser(x, y, createLightning(3, 15), "#FFFF66");
+    return createSpellChaser(x, y, createLightning(3, 15), "#FFFF66", 10);
 }
 
 function createSiphonShooter(x, y){
-    return createSpellChaser(x, y, createSiphonHealth(2, 15), "#CC0066");
+    return createSpellChaser(x, y, createSiphonHealth(2, 15), "#CC0066", 12);
 }
 
 function createFreezer(x, y){
