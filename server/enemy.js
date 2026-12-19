@@ -1,6 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, GOOD, BAD} = require('./constants.js');
 const {getDistance, removeItem, createDimensions } = require("./utils");
-const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, createShockwave, createSeeker, teleportPlayer} = require('./moves.js');
+const {createMagicBolt, createSlow, createFreeze, createFireWave, createFireball, createGhostBolt, createWalledIn, createEnergyStream, createShockwave, createSeeker, createMagicOrb, createLichBolt, createLightning, createSiphonHealth, teleportPlayer} = require('./moves.js');
 const { createProjectile, createExplosion, directionlessShot } = require('./projectile.js');
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
@@ -25,7 +25,12 @@ module.exports = {
     createEnergyDemon,
     createShockwaver,
     createSeekerShooter,
+    createSpellChaser,
     createChasingShooter,
+    createMagicOrbShooter,
+    createLichBoltShooter,
+    createLightningShooter,
+    createSiphonShooter,
     createBoss,
     createSpawner,
     createRandomEnemies,
@@ -109,15 +114,37 @@ function createMagicBoltShooter(x, y){
     return createStationaryShooter(x, y, createMagicBolt(1, 20), "#3399FF");
 }
 
-function createChasingShooter(x, y){
+// A shooter that chases its target and fires `move` (made with one of the create...() functions in
+// moves.js) as soon as the target is lined up in range. Give it a different spell to make a different shooter.
+function createSpellChaser(x, y, move, color){
     let shooter = createEnemy(
-        createPos(x, y), 7, 1, "#25EE55", 4, chasingShooterMove, 4
+        createPos(x, y), 7, 1, color, 4, chasingShooterMove, 4
     );
     shooter.range = 20;
     shooter.target = null;
-    shooter.moves = {magicbolt: createMagicBolt(1, shooter.range)};
-    shooter.currentMove = "magicbolt";
+    shooter.moves = {[move.name]: move};
+    shooter.currentMove = move.name;
     return shooter;
+}
+
+function createChasingShooter(x, y){
+    return createSpellChaser(x, y, createMagicBolt(1, 20), "#25EE55");
+}
+
+function createMagicOrbShooter(x, y){
+    return createSpellChaser(x, y, createMagicOrb(1, 10, 1, 6), "#FF8800");
+}
+
+function createLichBoltShooter(x, y){
+    return createSpellChaser(x, y, createLichBolt(2, 10), "#33CC99");
+}
+
+function createLightningShooter(x, y){
+    return createSpellChaser(x, y, createLightning(3, 15), "#FFFF66");
+}
+
+function createSiphonShooter(x, y){
+    return createSpellChaser(x, y, createSiphonHealth(2, 15), "#CC0066");
 }
 
 function createFreezer(x, y){
