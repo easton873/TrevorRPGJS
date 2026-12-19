@@ -15,6 +15,7 @@ module.exports = {
     placeTemporaryWall,
     expireObstacles,
     isWalledIn,
+    hasWallBetween,
 }
 
 const { createSlowEffect, giveEffect } = require('./effects.js');
@@ -219,6 +220,38 @@ function expireObstacles(state){
             removeObstacle(state, obstacle);
         }
     });
+}
+
+// Is there an unpassable obstacle on a square strictly between `from` and `to`? Walks the straight line
+// between the two squares (Bresenham), so it works for any two positions, not just ones in the same row
+// or column. Walls that expire or get destroyed change the answer on their own.
+function hasWallBetween(state, from, to){
+    let x = from.x;
+    let y = from.y;
+    const dx = Math.abs(to.x - x);
+    const dy = Math.abs(to.y - y);
+    const stepX = x < to.x ? 1 : -1;
+    const stepY = y < to.y ? 1 : -1;
+    let error = dx - dy;
+    while (x !== to.x || y !== to.y){
+        const doubled = 2 * error;
+        if (doubled > -dy){
+            error -= dy;
+            x += stepX;
+        }
+        if (doubled < dx){
+            error += dx;
+            y += stepY;
+        }
+        if (x === to.x && y === to.y){
+            break;
+        }
+        const obstacle = lookUpObstacle({x: x, y: y}, state.obstacles);
+        if (obstacle && obstacle.unpassable){
+            return true;
+        }
+    }
+    return false;
 }
 
 // Is somebody at `pos` shut in right now? Flood-fills over the free squares around them (4 ways, the
