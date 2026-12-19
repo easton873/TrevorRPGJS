@@ -86,14 +86,22 @@ describe('orb and lightning rooms', () => {
         }
     });
 
-    it('the lightning room has a 2 thick lava stream across the middle, leaving the edge columns clear', () => {
+    it('the lightning room has a 2 thick border of lava, with a break at the entrance door', () => {
         const room = states[lightningIndex];
         const lava = room.obstaclesFunc().content;
-        assert.strictEqual(lava.length, 1);
-        assert.strictEqual(lava[0].image, 'fire');
-        assert.deepStrictEqual([lava[0].pos.x, lava[0].pos.y, lava[0].dimensions.x, lava[0].dimensions.y], [1, 9, 18, 2]);
+        assert.ok(lava.every((o) => o.image === 'fire'));
+        const lit = (x, y) => lava.some((o) => x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
+        const door = room.friends.find((f) => f.entrance);
+        for (let x = 0; x < 20; x++) {
+            for (let y = 0; y < 20; y++) {
+                const edge = x < 2 || x > 17 || y < 2 || y > 17;
+                const doorBreak = y > 17 && x >= door.pos.x && x <= door.pos.x + 1;
+                assert.strictEqual(lit(x, y), edge && !doorBreak, `square ${x},${y}`);
+            }
+        }
+        assert.ok(!lit(door.pos.x, door.pos.y) && !lit(door.pos.x + 1, door.pos.y - 1), 'you can walk in from the door');
         for (const en of room.enemiesFunc()) {
-            assert.ok(en.pos.y < 9 || en.pos.y > 10, 'nobody starts in the lava');
+            assert.ok(!lit(en.pos.x, en.pos.y), 'nobody starts in the lava');
         }
     });
 });

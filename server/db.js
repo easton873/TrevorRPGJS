@@ -175,9 +175,13 @@ function initLightningRoom(){
         createLightningShooter(4, 4), createLightningShooter(15, 4),
         createSiphonShooter(3, 7), createSiphonShooter(10, 7), createSiphonShooter(16, 7),
     ];
-    // A 2 thick stream of lava across the middle. The outermost column on each side is left clear to cross by.
+    // A 2 thick border of lava around the room, with a break in the bottom edge (2 wide) for the entrance door.
     const obstacles = () => createObstacles([
-        createLava(createPos(1, 9), createDimensions(18, 2)),
+        createLava(createPos(0, 0), createDimensions(20, 2)),     // top
+        createLava(createPos(0, 2), createDimensions(2, 16)),     // left
+        createLava(createPos(18, 2), createDimensions(2, 16)),    // right
+        createLava(createPos(0, 18), createDimensions(9, 2)),     // bottom, up to the door
+        createLava(createPos(11, 18), createDimensions(9, 2)),    // bottom, past the door
     ]);
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
