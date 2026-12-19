@@ -111,7 +111,9 @@ function createBoltCaster(player, move, pos, type, image, bolt, spellName){
 }
 
 function createMage(player, move){
-    return createBoltCaster(player, move, player.pos, "mage", "hero", createMagicBolt(move.damage, move.range), "summon mage");
+    let mage = createBoltCaster(player, move, player.pos, "mage", "hero", createMagicBolt(move.damage, move.range), "summon mage");
+    mage.color = MAGE_COLOR; // drawn as the wizard sprite in maroon
+    return mage;
 }
 
 // Like a mage, but its bolts are green and it has its own sprite (res/ally/lich_*.png).
@@ -253,6 +255,7 @@ function createDecoy(player, move, invincible){
 }
 
 const HEALER_COLOR = "#f2f2f2";
+const MAGE_COLOR = "#8a2a2a";
 
 function createHealer(player, move){
     function healerMove(state, ally){

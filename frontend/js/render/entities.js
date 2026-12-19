@@ -241,7 +241,15 @@ export function drawAlly(ally){
         drawHealthBar(ally, x, y);
         return;
     }
-    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer"){
+    if (ally.type == "turret"){
+        // no sprite yet: a light gray square
+        ctx.fillStyle = "#cfcfcf";
+        ctx.fillRect(x, y, size, size);
+        drawHealthBar(ally, x, y);
+        drawDurationBar(ally, x, y);
+        return;
+    }
+    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer" || ally.type == "mage"){
         // the wizard sprite, in the ally's color (the caster's own, for copies of the caster)
         const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
         if (sprite){
