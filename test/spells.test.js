@@ -303,6 +303,13 @@ describe('other repaired spells', () => {
         assert.ok(!state.obstacles.content.some((o) => o.dead), 'the corpse was used up');
     });
 
+    it('a summoned mage is drawn as a maroon wizard', () => {
+        const { id, player } = caster('summon mage', ['magicbolt']);
+        player.mana = 100;
+        cast(id, player, 6);
+        assert.strictEqual(state.allies.find((a) => a.type === 'mage').color, '#8a2a2a');
+    });
+
     it('a lich\'s and a mage\'s hits level up their summon spell, like a skeleton\'s do', () => {
         for (const [spell, type] of [['summon lich', 'lich'], ['summon mage', 'mage']]) {
             w.resetRoom(state);
