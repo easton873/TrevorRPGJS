@@ -73,4 +73,27 @@ describe('orb and lightning rooms', () => {
         assert.strictEqual(fresh.length, 5);
         assert.ok(doorTo(states[orbIndex], lightningIndex) && doorTo(states[lightningIndex], orbIndex));
     });
+
+    it('the orb room has two walls dividing it into thirds, from the bottom wall to 2 squares short of the top', () => {
+        const walls = states[orbIndex].obstaclesFunc().content;
+        assert.strictEqual(walls.length, 2);
+        assert.deepStrictEqual(walls.map((o) => o.pos.x).sort((a, b) => a - b), [6, 13]);
+        for (const o of walls) {
+            assert.ok(o.unpassable);
+            assert.strictEqual(o.dimensions.x, 1, 'one thick');
+            assert.strictEqual(o.pos.y + o.dimensions.y, 20, 'reaches the bottom wall');
+            assert.strictEqual(o.pos.y, 2, 'leaves 2 squares at the top');
+        }
+    });
+
+    it('the lightning room has a 2 thick lava stream across the middle, leaving the edge columns clear', () => {
+        const room = states[lightningIndex];
+        const lava = room.obstaclesFunc().content;
+        assert.strictEqual(lava.length, 1);
+        assert.strictEqual(lava[0].image, 'fire');
+        assert.deepStrictEqual([lava[0].pos.x, lava[0].pos.y, lava[0].dimensions.x, lava[0].dimensions.y], [1, 9, 18, 2]);
+        for (const en of room.enemiesFunc()) {
+            assert.ok(en.pos.y < 9 || en.pos.y > 10, 'nobody starts in the lava');
+        }
+    });
 });

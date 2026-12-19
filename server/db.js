@@ -161,16 +161,25 @@ function initOrbRoom(){
         createMagicOrbShooter(3, 3), createMagicOrbShooter(10, 5), createMagicOrbShooter(16, 3),
         createLichBoltShooter(4, 9), createLichBoltShooter(10, 11), createLichBoltShooter(15, 9),
     ];
-    return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
+    // Two walls divide the room into thirds. They run up from the bottom wall and stop 2 squares short of the top.
+    const obstacles = () => createObstacles([
+        createWall(createPos(6, 2), createDimensions(1, 18)),
+        createWall(createPos(13, 2), createDimensions(1, 18)),
+    ]);
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 // North of the orb room (20x20): 2 chasing shooters that fire lightning and 3 that fire siphon health.
 function initLightningRoom(){
     const enemies = () => [
         createLightningShooter(4, 4), createLightningShooter(15, 4),
-        createSiphonShooter(3, 9), createSiphonShooter(10, 7), createSiphonShooter(16, 9),
+        createSiphonShooter(3, 7), createSiphonShooter(10, 7), createSiphonShooter(16, 7),
     ];
-    return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
+    // A 2 thick stream of lava across the middle. The outermost column on each side is left clear to cross by.
+    const obstacles = () => createObstacles([
+        createLava(createPos(1, 9), createDimensions(18, 2)),
+    ]);
+    return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
 function initBossTest(){
