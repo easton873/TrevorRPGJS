@@ -23,7 +23,7 @@ describe('kamikaze room', () => {
         assert.ok(doorTo(room, basicIndex));
     });
 
-    it('is 20x20 with a far kamikaze, 5 shooters about the room and a shooter just left of the entrance', () => {
+    it('is 20x20 with a far kamikaze, 5 shooters about the room and a shooter against the wall level with the entrance', () => {
         assert.strictEqual(room.gridsize, 20);
         const fresh = room.enemiesFunc();
         const entrance = room.friends.find((f) => f.entrance);
@@ -38,9 +38,9 @@ describe('kamikaze room', () => {
         const entrance = room.friends.find((f) => f.entrance);
         const { player } = w.addPlayer(room, { x: entrance.pos.x, y: entrance.pos.y });
         room.enemies.length = 0;
-        const guard = room.enemiesFunc().find((e) => Math.hypot(e.pos.x - entrance.pos.x, e.pos.y - entrance.pos.y) <= 3 &&
+        const guard = room.enemiesFunc().find((e) => Math.hypot(e.pos.x - entrance.pos.x, e.pos.y - entrance.pos.y) >= 8 &&
             (e.pos.x === entrance.pos.x || e.pos.y === entrance.pos.y));
-        assert.ok(guard, 'a shooter stands lined up with the entrance, beside the door');
+        assert.ok(guard, 'a shooter stands lined up with the entrance, far across the room at the wall');
         room.enemies.push(guard);
         w.tick(5, player); // one enemy turn, whatever its speed
         assert.ok(room.projectiles.length > 0, 'it fired right away');
