@@ -25,6 +25,7 @@ module.exports = {
     createBoss,
     createSpawner,
     createRandomEnemies,
+    basicEnemies,
 }
 
 function createEnemy(pos, hp, damage, color, speed, moveFunc, gold){
@@ -174,26 +175,35 @@ function createShockwaver(x, y){
     return guy;
 }
 
-function spawnRandomEnemy(){
-    let enemies = [createDummy, createLineWalker, createChaser,
-        createKamakaze, createStagnentShooter, createChasingShooter,
-        createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter];
-    return enemies[Math.floor(Math.random() * enemies.length)];
+function allEnemies(){
+    return [createDummy, createLineWalker, createChaser,
+    createKamakaze, createStagnentShooter, createChasingShooter,
+    createFreezer, createFireballGuy, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter];
+}
+
+// What the easy spawn room produces.
+function basicEnemies(){
+    return [createChaser, createLineWalker, createDummy];
+}
+
+function spawnRandomEnemy(makers){
+    return makers[Math.floor(Math.random() * makers.length)];
 }
 
 // Config for a room that keeps producing enemies while players are in it:
-// one new enemy per tick, never more than `max` alive at once.
-function createSpawner(max){
-    return {max: max};
+// one new enemy per tick, never more than `max` alive at once. `makers` are the enemy creators it
+// picks from (every enemy, unless told otherwise).
+function createSpawner(max, makers){
+    return {max: max, makers: makers || allEnemies()};
 }
 
 // `count` random enemies, keeping `margin` tiles clear of the bottom edge (where players arrive).
-function createRandomEnemies(count, gridsize, margin){
+function createRandomEnemies(count, gridsize, margin, makers){
     const enemies = [];
     for (let i = 0; i < count; ++i){
         const x = Math.floor(Math.random() * gridsize);
         const y = Math.floor(Math.random() * (gridsize - margin));
-        enemies.push(spawnRandomEnemy()(x, y));
+        enemies.push(spawnRandomEnemy(makers || allEnemies())(x, y));
     }
     return enemies;
 }
@@ -225,7 +235,7 @@ function spawnEnemies(state){
         const pos = createPos(Math.floor(Math.random() * state.gridsize),
             Math.floor(Math.random() * state.gridsize));
         if (validSpawnPos(state, pos)){
-            state.enemies.push(spawnRandomEnemy()(pos.x, pos.y));
+            state.enemies.push(spawnRandomEnemy(spawner.makers || allEnemies())(pos.x, pos.y));
             return;
         }
     }
