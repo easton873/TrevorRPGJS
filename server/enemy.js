@@ -5,7 +5,7 @@ const { createProjectile, createExplosion, directionlessShot } = require('./proj
 const { randomDirection, chaseTarget, inVicinity, checkMove, move, up, oppositeDirection, down, right, left, createStateBounds, readyToMove, createPos, findClosest, targetInLine, lShapedSeek} = require('./algorithm/move.js');
 const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
-const { addObstacle, createCorpse, lookUpObstacle, isWalledIn } = require('./obstacles.js');
+const { addObstacle, createCorpse, lookUpObstacle, hasWallBetween } = require('./obstacles.js');
 const { hasEffect } = require('./effects.js');
 const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
@@ -168,8 +168,8 @@ function createFireballGuy(x, y){
     return guy;
 }
 
-// Walls its target in, and once they really are shut in (see isWalledIn) shoots ghost bolts at them
-// through the walls. If the walls come down it goes back to walling them in.
+// Walls its target in, and once there is a wall between it and its target (see hasWallBetween) shoots
+// ghost bolts at them through the walls. If the walls come down it goes back to walling them in.
 function createTrapper(x, y){
     let trapper = createEnemy(createPos(x, y), 8, 1, "#8844CC", 5, trapperMove, 8);
     trapper.range = 15;
@@ -394,7 +394,7 @@ function trapperMove(state, enemy){
     if (!enemy.target){
         return;
     }
-    enemy.currentMove = isWalledIn(state, enemy.target.pos) ? "ghostbolt" : "walled in";
+    enemy.currentMove = hasWallBetween(state, enemy.pos, enemy.target.pos) ? "ghostbolt" : "walled in";
     const direction = targetInLine(enemy, enemy.target);
     if (direction){
         enemy.pos.direction = direction;

@@ -510,7 +510,7 @@ function createFreeze(range, duration){
 }
 
 function createShockwave(damage, range){
-    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 130, damage, range,
+    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 300, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
@@ -800,7 +800,7 @@ function createAll(){
         "wall wave": createWallWave(6, 100),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
-        shockwave: createShockwave(8, 4),
+        shockwave: createShockwave(3, 4),
         energystream: createEnergyStream(8, 7),
         "teleport forward": createTeleport("forward", TELEPORT_DISTANCE),
         "teleport right": createTeleport("right", TELEPORT_DISTANCE),

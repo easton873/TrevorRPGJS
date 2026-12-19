@@ -1,7 +1,7 @@
 const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
-    // Fights like the dog but tougher and harder-hitting. He wears the hero sprite, recolored blue.
-    soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3, color: "#2f6bff"},
+    // Fights like the dog but tougher and harder-hitting (sprites: frontend/res/ally/soldier_*.png)
+    soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3},
 };
 const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new player can hire; the trainer raises it (player.partyCap)
 
@@ -158,9 +158,6 @@ function createPartyMember(player, hire){
     const stats = {hp: hire.hp, speed: hire.speed, duration: Infinity};
     let member = createAlly(player.pos, hire.name, stats, hire.name, memberMove, player);
     member.damage = hire.damage;
-    if (hire.color){
-        member.color = hire.color; // drawn as a hero in this color (see drawAlly)
-    }
     return member;
 }
 

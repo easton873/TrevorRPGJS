@@ -4,7 +4,7 @@ const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { createTrapper } = require('../server/enemy.js');
-const { isWalledIn, createWallRing, removeObstacle, createObstacles } = require('../server/obstacles.js');
+const { isWalledIn, hasWallBetween, createWall, addObstacle, createWallRing, removeObstacle, createObstacles } = require('../server/obstacles.js');
 
 describe('isWalledIn', () => {
     let room;
@@ -26,6 +26,32 @@ describe('isWalledIn', () => {
     });
 });
 
+describe('hasWallBetween', () => {
+    let room;
+    beforeEach(() => {
+        room = w.rooms[w.BATTLE_ROOM];
+        w.resetRoom(room);
+        room.enemies = [];
+        room.obstacles = createObstacles([]);
+    });
+
+    it('is false in the open, true with a wall on a square between, false for a wall beside or beyond', () => {
+        assert.strictEqual(hasWallBetween(room, { x: 2, y: 5 }, { x: 12, y: 5 }), false);
+        addObstacle(room, createWall({ x: 7, y: 5 }, { x: 1, y: 1 }));
+        assert.strictEqual(hasWallBetween(room, { x: 2, y: 5 }, { x: 12, y: 5 }), true);
+        assert.strictEqual(hasWallBetween(room, { x: 12, y: 5 }, { x: 2, y: 5 }), true, 'either direction');
+        assert.strictEqual(hasWallBetween(room, { x: 2, y: 6 }, { x: 12, y: 6 }), false, 'wall is in another row');
+        assert.strictEqual(hasWallBetween(room, { x: 2, y: 5 }, { x: 6, y: 5 }), false, 'wall is beyond the target');
+        assert.strictEqual(hasWallBetween(room, { x: 7, y: 5 }, { x: 12, y: 5 }), false, 'standing on it is not between');
+    });
+
+    it('works on diagonals and when the player has an exit', () => {
+        addObstacle(room, createWall({ x: 5, y: 5 }, { x: 1, y: 1 }));
+        assert.strictEqual(hasWallBetween(room, { x: 3, y: 3 }, { x: 8, y: 8 }), true);
+        assert.strictEqual(isWalledIn(room, { x: 8, y: 8 }), false, 'one wall is not an enclosure');
+    });
+});
+
 describe('trapper', () => {
     let room;
     beforeEach(() => {
@@ -43,9 +69,9 @@ describe('trapper', () => {
         let hpWhenWalled = null;
         for (let i = 0; i < 400 && walledAt === null; i++) {
             w.tick(1, player);
-            if (isWalledIn(room, player.pos)) { walledAt = i; hpWhenWalled = player.hp; }
+            if (hasWallBetween(room, trapper.pos, player.pos)) { walledAt = i; hpWhenWalled = player.hp; }
         }
-        assert.notStrictEqual(walledAt, null, 'the player got walled in');
+        assert.notStrictEqual(walledAt, null, 'a wall ended up between the trapper and the player');
         w.tick(120, player);
         assert.strictEqual(trapper.currentMove, 'ghostbolt');
         assert.ok(player.hp < hpWhenWalled, 'ghost bolts reached the player through the walls');

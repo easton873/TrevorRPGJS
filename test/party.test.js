@@ -37,7 +37,7 @@ describe('party', () => {
         assert.strictEqual(HIRES.dog.cost, 50);
     });
 
-    it('sells a soldier for 250 gold: a tougher, harder-hitting dog that looks like a blue hero', () => {
+    it('sells a soldier for 250 gold: a tougher, harder-hitting dog', () => {
         atHirer(300);
         ask('hire', 'soldier');
         assert.strictEqual(p.gold, 50);
@@ -46,7 +46,6 @@ describe('party', () => {
         assert.strictEqual(soldier.hp, 30);
         assert.ok(soldier.hp > HIRES.dog.hp);
         assert.strictEqual(soldier.damage, 2);
-        assert.strictEqual(soldier.color, '#2f6bff');
         assert.strictEqual(HIRES.soldier.cost, 250);
         assert.strictEqual(soldier.duration, Infinity, 'no time limit');
     });

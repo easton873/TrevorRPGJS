@@ -144,7 +144,7 @@ export function drawHealthBar(guy, x, y){
 }
 
 export function drawDurationBar(guy, x, y,){
-    if (guy.duration >= 0){
+    if (Number.isFinite(guy.duration) && guy.duration >= 0){ // hired party members never run out, so they get no bar
         const durationY = y - size * .4;
         const height = size * .2;
         ctx.fillStyle = RED_COLOR;
@@ -241,8 +241,8 @@ export function drawAlly(ally){
         drawHealthBar(ally, x, y);
         return;
     }
-    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "soldier"){
-        // the hero sprite, in the ally's color (the caster's, for copies of the caster)
+    if (ally.type == "afterimage" || ally.type == "decoy"){
+        // a copy of the caster's wizard, in the caster's color
         const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
         if (sprite){
             ctx.drawImage(sprite, x, y, size, size);
