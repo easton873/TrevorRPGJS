@@ -8,7 +8,7 @@ describe('validation of client messages', () => {
     let engine;
     const room = () => w.rooms[0];
     const frameOf = (client) => JSON.parse(client.last('gameState').args[0]).states[0];
-    const join = (id, name = 'Tester', color = 'red', cls = 0) => {
+    const join = (id, name = 'Tester', color = '#ff0000', cls = 0) => {
         const c = w.connect(engine, id);
         c.handle('joinGame', color, name, cls);
         return c;
@@ -25,11 +25,24 @@ describe('validation of client messages', () => {
         it('rejects an unknown color, class, or garbage', () => {
             const c = w.connect(engine, 'bad');
             c.handle('joinGame', 'purple', 'X', 0);
-            c.handle('joinGame', 'red', 'X', 99);
+            c.handle('joinGame', '#12345', 'X', 0);
+            c.handle('joinGame', 'red', 'X', 0); // color names are no longer accepted
+            c.handle('joinGame', '#ff0000', 'X', 99);
             c.handle('joinGame', {}, [], 'z');
             c.handle('joinGame');
             assert.strictEqual(c.last('init'), undefined);
             assert.strictEqual(real('bad'), undefined);
+        });
+
+        it('accepts any #rrggbb color, lowercased, and keeps it readable', () => {
+            join('c1', 'A', '#33AA77');
+            assert.strictEqual(real('c1').color, '#33aa77');
+            join('c2', 'B', '#000000');
+            join('c3', 'C', '#ffffff');
+            const lightness = (hex) => { const v = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255); return (Math.max(...v) + Math.min(...v)) / 2; };
+            assert.ok(lightness(real('c2').color) >= 0.24, 'black is lightened');
+            assert.ok(lightness(real('c3').color) <= 0.86, 'white is darkened');
+            assert.match(real('c2').color, /^#[0-9a-f]{6}$/);
         });
 
         it('sanitizes names: control/bidi characters and length', () => {
@@ -74,7 +87,7 @@ describe('validation of client messages', () => {
 
         it('shows dead bodies only to players with a necromancer spell on their hot keys', () => {
             const seesDead = (id) => w.paintedRoom(0).players[id].seesDead;
-            const clients = { a: join('a', 'Classic', 'red', 0), n: join('n', 'Necro', 'blue', 4) };
+            const clients = { a: join('a', 'Classic', '#ff0000', 0), n: join('n', 'Necro', '#0000ff', 4) };
             assert.strictEqual(seesDead('a'), false, 'a classic player starts without necro spells');
             assert.strictEqual(seesDead('n'), true, 'a necromancer starts with them equipped');
 
@@ -94,7 +107,7 @@ describe('validation of client messages', () => {
 
         it('ignores a second join from the same client', () => {
             const c = join('a', 'First');
-            c.handle('joinGame', 'blue', 'Second', 1);
+            c.handle('joinGame', '#0000ff', 'Second', 1);
             assert.strictEqual(real('a').name, 'First');
         });
     });
@@ -117,7 +130,7 @@ describe('validation of client messages', () => {
 
     describe('upgrade (removed: the server no longer trusts a client\'s player)', () => {
         it('ignores an old-style upgrade message completely', () => {
-            const c = join('cl', 'Cheat', 'green', 0);
+            const c = join('cl', 'Cheat', '#00ff00', 0);
             const p = real('cl');
             c.handle('upgrade', { gold: 1e9, savings: 1e9, hp: 1e9, totalHp: 1e9, moves: { fireball: {} } });
             assert.strictEqual(p.gold, 0);

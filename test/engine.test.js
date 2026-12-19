@@ -18,7 +18,7 @@ describe('engine', () => {
 
     it('answers a join with init: the joiner\'s own id and the room', () => {
         const a = w.connect(engine, 'a');
-        a.handle('joinGame', 'red', 'Alice', 0);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
         const init = a.last('init');
         assert.ok(init, 'init was sent');
         assert.strictEqual(init.args[1], 'a');
@@ -29,8 +29,8 @@ describe('engine', () => {
         const a = w.connect(engine, 'a');
         const b = w.connect(engine, 'b');
         const lurker = w.connect(engine, 'lurker'); // connected but never joined
-        a.handle('joinGame', 'red', 'Alice', 0);
-        b.handle('joinGame', 'blue', 'Bob', 1);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        b.handle('joinGame', '#0000ff', 'Bob', 1);
         for (let i = 0; i < 5; i++) engine.tick();
 
         assert.strictEqual(a.all('gameState').length, 5);
@@ -44,8 +44,8 @@ describe('engine', () => {
     it('only tells a client about the room they are in', () => {
         const a = w.connect(engine, 'a');
         const b = w.connect(engine, 'b');
-        a.handle('joinGame', 'red', 'Alice', 0);
-        b.handle('joinGame', 'blue', 'Bob', 1);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        b.handle('joinGame', '#0000ff', 'Bob', 1);
         w.rooms[0].players.b.hp = 0;
         b.handle('death', 1);             // b respawns in the battle room
         engine.tick();
@@ -63,7 +63,7 @@ describe('engine', () => {
 
     it('moves a player on keydown and switches moves on a number key', () => {
         const a = w.connect(engine, 'a');
-        a.handle('joinGame', 'red', 'Alice', 0);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
         const x0 = w.rooms[0].players.a.pos.x;
         a.handle('keydown', 39);
         a.handle('keydown', 39);
@@ -74,7 +74,7 @@ describe('engine', () => {
 
     it('survives garbage events', () => {
         const a = w.connect(engine, 'a');
-        a.handle('joinGame', 'red', 'Alice', 0);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
         assert.doesNotThrow(() => {
             a.handle('nope', 1);
             a.handle('__proto__', 1);
@@ -87,8 +87,8 @@ describe('engine', () => {
     it('removes a player who disconnects and stops sending to them', () => {
         const a = w.connect(engine, 'a');
         const b = w.connect(engine, 'b');
-        a.handle('joinGame', 'red', 'Alice', 0);
-        b.handle('joinGame', 'blue', 'Bob', 0);
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        b.handle('joinGame', '#0000ff', 'Bob', 0);
         engine.tick();
         b.connection.disconnect();
         const before = b.messages.length;

@@ -1,7 +1,8 @@
-import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, NPC_IMAGE_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
 import { ctx, size, bgColor } from '../state.js';
 import { RED_COLOR, BLUE_COLOR, LIME_COLOR, WHITE_COLOR } from './colors.js';
-import { createImage, getDirectionInFileName, getHeroStillFileName } from './images.js';
+import { createImage, getDirectionInFileName } from './images.js';
+import { getHeroSprite, heroStillImage } from './hero-sprites.js';
 import { isMobile } from '../util/device.js';
 import { setPrompt } from '../ui/hud.js';
 import { setupInteractBtn, resetInteractBtn } from '../ui/mobile-controls.js';
@@ -14,7 +15,10 @@ export function writeText(text, x, y){
 export function drawPlayer(player){
     const x = player.pos.x * size;
     const y = player.pos.y * size;
-    ctx.drawImage(createImage(HERO_IMAGE_DIR + player.image + ".png"), x, y, size, size);
+    const sprite = getHeroSprite(player.image, player.color);
+    if (sprite){
+        ctx.drawImage(sprite, x, y, size, size);
+    }
 }
 
 export function paintMyPlayer(state, playerState){
@@ -237,14 +241,16 @@ export function drawAlly(ally){
         drawHealthBar(ally, x, y);
         return;
     }
-    let fileName;
     if (ally.type == "afterimage" || ally.type == "decoy"){
-        fileName = getHeroStillFileName(position, ally.image);
+        // a copy of the caster's wizard, in the caster's color
+        const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
+        if (sprite){
+            ctx.drawImage(sprite, x, y, size, size);
+        }
     }
     else {
-        fileName = getDirectionInFileName(position, ALLY_DIR + ally.image);
+        ctx.drawImage(createImage(getDirectionInFileName(position, ALLY_DIR + ally.image)), x, y, size, size);
     }
-    ctx.drawImage(createImage(fileName), x, y, size, size);
     // ctx.beginPath();
     // ctx.moveTo(x, Math.floor(y + size / 2));
     // ctx.lineTo(Math.floor(x + size * .25), y);

@@ -26,10 +26,8 @@ export const PLAYER_CLASSES = [
 // Spells that borrow another spell's projectile sprite: spell name -> sprite name
 export const PROJ_SPRITE_ALIASES = { ghostseeker: "ghostbolt", "siphon health": "lichbolt" };
 
-// Hero sprite animations: name -> frame count (must match server/animation.js)
-export const HERO_ANIMATIONS = { idle: 3, casting: 5 };
-
-export const PLAYER_COLORS = ["red", "blue", "green", "yellow", "orange", "gray", "white", "black", "maroon"];
+// Robe colors offered as one-click presets in character creation (any color can be picked)
+export const PLAYER_COLORS = ["#dd36ff", "#e02828", "#2f6bff", "#2fbf4a", "#ffd21f", "#ff8a1f", "#9a9a9a", "#f2f2f2", "#8a2a2a"];
 
 // Key codes the server understands
 export const KEY = {

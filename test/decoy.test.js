@@ -25,7 +25,8 @@ describe('decoys', () => {
         const decoy = cast('decoy');
         assert.ok(decoy);
         assert.deepStrictEqual([decoy.pos.x, decoy.pos.y], [3, 3]);
-        assert.strictEqual(decoy.image, 'red_hero');
+        assert.strictEqual(decoy.image, 'hero');
+        assert.strictEqual(decoy.color, player.color, 'wears the caster\'s color');
         assert.notStrictEqual(decoy.transparent, true);
         assert.strictEqual(decoy.hp, player.moves.decoy.hp);
         assert.strictEqual(player.moves.decoy.hp, 20);

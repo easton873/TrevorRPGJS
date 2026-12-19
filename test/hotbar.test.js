@@ -18,7 +18,7 @@ describe('spell hotbar (server)', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'p');
-        client.handle('joinGame', 'red', 'Pat', 0);
+        client.handle('joinGame', '#ff0000', 'Pat', 0);
     });
 
     it('starts with the class spells on the first keys', () => {

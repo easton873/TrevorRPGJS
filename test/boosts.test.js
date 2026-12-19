@@ -113,7 +113,7 @@ describe('boost bolts (healthboost, manaboost)', () => {
 
     it('the effect class starts with both', () => {
         const probe = w.rooms[w.SAFE_ROOM];
-        w.createPlayer(probe, 'effectTester', 'red', 'Eff', 2);
+        w.createPlayer(probe, 'effectTester', '#ff0000', 'Eff', 2);
         const made = probe.players.effectTester;
         assert.ok(made.moves.healthboost && made.moves.manaboost);
         assert.ok(made.hotbar.includes('healthboost') && made.hotbar.includes('manaboost'));

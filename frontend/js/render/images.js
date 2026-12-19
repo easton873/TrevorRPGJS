@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, HERO_IMAGE_DIR, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR, PLAYER_COLORS, HERO_ANIMATIONS } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR } from '../config.js';
 
 const images = {};
 
@@ -47,30 +47,6 @@ export function getDirectionInFileName(position, fileName){
     }
     fileName += ".png";
     return fileName;
-}
-
-const DIRECTION_NAMES = { [UP]: "up", [DOWN]: "down", [LEFT]: "left", [RIGHT]: "right" };
-
-/** A still frame of a hero, e.g. image "red_hero" facing UP -> red_hero_up_idle_0.png */
-export function getHeroStillFileName(position, image){
-    return HERO_IMAGE_DIR + image + "_" + DIRECTION_NAMES[position.direction] + "_idle_0.png";
-}
-
-/**
- * Preload every hero sprite (all colors x directions x animation frames) so
- * nothing flickers the first time a frame is drawn. ~290 small files.
- */
-export function preloadHeroFrames(){
-    const directions = ["up", "down", "left", "right"];
-    PLAYER_COLORS.forEach(function(color){
-        directions.forEach(function(dir){
-            for (const [animation, numFrames] of Object.entries(HERO_ANIMATIONS)){
-                for (let frame = 0; frame < numFrames; ++frame){
-                    createImage(HERO_IMAGE_DIR + color + "_hero_" + dir + "_" + animation + "_" + frame + ".png");
-                }
-            }
-        });
-    });
 }
 
 export function loadAllImages(gameState){

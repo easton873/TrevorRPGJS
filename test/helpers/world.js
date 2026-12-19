@@ -52,7 +52,7 @@ function resetRoom(state) {
 }
 
 /** Add a player facing right at (x, y). */
-function addPlayer(state, { name = 'Tester', color = 'red', playerClass = 0, x = 3, y = 3, direction = RIGHT, moves = [], current, keepStats = false } = {}) {
+function addPlayer(state, { name = 'Tester', color = '#dd36ff', playerClass = 0, x = 3, y = 3, direction = RIGHT, moves = [], current, keepStats = false } = {}) {
     const id = 'player' + (++counter);
     createPlayer(state, id, color, name, playerClass);
     const player = state.players[id];

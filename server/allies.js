@@ -218,7 +218,8 @@ function createAfterImage(player, move){
     function afterImageMove(state, ally){
         ally.hp = 1;
     }
-    let afterImage = createAlly(player.pos, "afterimage", move, player.color + "_hero", afterImageMove, player);
+    let afterImage = createAlly(player.pos, "afterimage", move, "hero", afterImageMove, player);
+    afterImage.color = player.color; // drawn as a copy of the caster's wizard
     afterImage.transparent = true;
     return afterImage;
 }
@@ -234,7 +235,8 @@ function createDecoy(player, move, invincible){
         stepForward(ally.pos, STEP_FUNCS[ally.pos.direction], createStateBounds(state.gridsize), state.obstacles);
     }
     const name = invincible ? "invincible decoy" : "decoy";
-    let decoy = createAlly(player.pos, "decoy", move, player.color + "_hero", decoyMove, player);
+    let decoy = createAlly(player.pos, "decoy", move, "hero", decoyMove, player);
+    decoy.color = player.color; // drawn as a copy of the caster's wizard
     const takeHit = decoy.takeDamage;
     decoy.takeDamage = function(entity, damage){
         if (damage > 0 && decoy.summoner.moves[name]){
