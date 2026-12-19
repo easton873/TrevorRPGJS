@@ -17,7 +17,7 @@ describe('endless spawn room', () => {
     it('starts with 10 enemies, clear of the entrance', () => {
         const fresh = room.enemiesFunc();
         assert.strictEqual(fresh.length, 10);
-        assert.ok(fresh.every((e) => e.pos.x >= 6));
+        assert.ok(fresh.every((e) => e.pos.y < 14), 'the entrance is on the bottom');
     });
 
     it('refills one enemy per tick up to 10', () => {
@@ -57,5 +57,34 @@ describe('endless spawn room', () => {
         room.enemies.length = 0;
         w.tick(3);
         assert.strictEqual(room.enemies.length, 0);
+    });
+});
+
+describe('room layout', () => {
+    const states = w.rooms;
+    const doorTo = (room, dest) => room.friends.find((f) => f.type === 'door' && f.destination === dest);
+    const spawners = states.map((s, i) => i).filter((i) => states[i].spawner);
+
+    it('has the endless room between the seeker room and the boss room, and a basic spawner off the starter room', () => {
+        assert.strictEqual(spawners.length, 2);
+        const basic = spawners.find((i) => i !== ENDLESS_ROOM);
+        assert.ok(doorTo(states[1], basic), 'starter -> basic spawner');
+        assert.ok(!doorTo(states[1], ENDLESS_ROOM));
+        assert.ok(doorTo(states[ENDLESS_ROOM], w.BOSS_ROOM), 'endless -> boss');
+        assert.ok(!doorTo(states[2], w.BOSS_ROOM), 'the fireball place no longer leads to the boss');
+        const seeker = states.findIndex((s) => !s.spawner && s.enemies.some((e) => e.moves && e.moves.seeker));
+        assert.ok(doorTo(states[seeker], ENDLESS_ROOM), 'seeker -> endless');
+        assert.ok(!doorTo(states[seeker], w.BOSS_ROOM), 'seeker no longer leads straight to the boss');
+    });
+
+    it('the basic spawner only makes chasers, line walkers and dummies', () => {
+        const basic = states[spawners.find((i) => i !== ENDLESS_ROOM)];
+        const kinds = (list) => list.every((e) => e.color === '#885511' || e.color === '#FFFF00' || e.color === '#FFFFFF');
+        assert.ok(kinds(basic.enemiesFunc()));
+        w.resetRoom(basic);
+        basic.enemies.length = 0;
+        w.addPlayer(basic, { x: 1, y: 1 });
+        w.tick(30);
+        assert.ok(basic.enemies.length > 0 && kinds(basic.enemies));
     });
 });

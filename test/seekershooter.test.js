@@ -42,12 +42,13 @@ describe('seeker room', () => {
     // found now, before other tests put a seeker shooter into the starter room
     const seeker = states.findIndex((s) => !s.spawner && s.enemies.some((e) => e.moves && e.moves.seeker));
 
-    it('sits between the fireball place and the boss place', () => {
+    it('sits after the fireball place, and leads on to the endless room', () => {
         assert.ok(seeker > 0);
         assert.ok(doorTo(states[2], seeker), 'fireball place leads to it');
-        assert.ok(doorTo(states[seeker], w.BOSS_ROOM), 'it leads to the boss');
+        const endless = states.findIndex((s) => s.spawner && s.spawner.makers.length > 5);
+        assert.ok(doorTo(states[seeker], endless), 'it leads to the endless room');
         assert.ok(doorTo(states[seeker], 2), 'and back');
-        assert.ok(doorTo(states[w.BOSS_ROOM], seeker));
+        assert.ok(doorTo(states[endless], w.BOSS_ROOM), 'which leads to the boss');
         assert.ok(!doorTo(states[2], w.BOSS_ROOM), 'no shortcut');
     });
 });

@@ -3,7 +3,7 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
 const { createDimensions, obstacleHash, len } = require("./utils");
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies } = require('./enemy.js');
+const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
 
@@ -130,6 +130,16 @@ function initEndlessPlace(){
     return withEntrance(place, 10);
 }
 
+// Like the endless room, but it only spawns chasers, line walkers and dummies.
+function initBasicSpawnPlace(){
+    const gridsize = 20;
+    const MAX_ENEMIES = 10;
+    let enemies = () => createRandomEnemies(MAX_ENEMIES, gridsize, 6, basicEnemies());
+    let place = createBattlePlace(gridsize, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3");
+    place.spawner = createSpawner(MAX_ENEMIES, basicEnemies());
+    return withEntrance(place, 10);
+}
+
 function initBossTest(){
     let gridsize = 30;
     let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
@@ -230,6 +240,7 @@ const crowdedPlace = initCrowdedPlace();
 const seekerPlace = initSeekerRoom();
 const bossPlace = initBossTest();
 const endlessPlace = initEndlessPlace();
+const basicSpawnPlace = initBasicSpawnPlace();
 const trapperPlace = initTrapperPlace();
 const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
@@ -249,7 +260,8 @@ function initStates(){
         demonPlace,
         shockwaverPlace,
         seekerPlace,
-        lavaPlace
+        lavaPlace,
+        basicSpawnPlace
     ];
     setupDoors(states);
     return states
@@ -261,11 +273,13 @@ function initStates(){
 //
 //                    boss
 //                     |
+//                   endless
+//                     |
 //                   seeker
 //                     |
 //          ice    fireball hole
 //           |         |
-// crowded - trapper - starter - endless
+// crowded - trapper - starter - basic spawner
 //             |       |
 //   shockwaver-demon town
 //       |
@@ -274,9 +288,10 @@ function setupDoors(states){
     connectRooms(states, townPlace, UP, starterPlace);
     connectRooms(states, starterPlace, UP, fireballHole, 2);
     connectRooms(states, starterPlace, LEFT, trapperPlace);
-    connectRooms(states, starterPlace, RIGHT, endlessPlace);
+    connectRooms(states, starterPlace, RIGHT, basicSpawnPlace);
     connectRooms(states, fireballHole, UP, seekerPlace);
-    connectRooms(states, seekerPlace, UP, bossPlace);
+    connectRooms(states, seekerPlace, UP, endlessPlace);
+    connectRooms(states, endlessPlace, UP, bossPlace);
     connectRooms(states, trapperPlace, LEFT, crowdedPlace);
     connectRooms(states, trapperPlace, UP, icePlace);
     connectRooms(states, trapperPlace, DOWN, demonPlace);

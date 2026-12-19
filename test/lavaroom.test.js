@@ -4,7 +4,9 @@ const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const states = require('../server/db.js').states;
 
-const lavaRoom = states[states.length - 1];
+const lavaIndex = states.findIndex((s) => !s.spawner && s.gridsize === 30 && s.enemies.some((e) => e.moves && e.moves.fireball) &&
+    s.enemies.some((e) => e.moves && e.moves['walled in']) && s.obstacles.content.some((o) => o.image === 'fire'));
+const lavaRoom = states[lavaIndex];
 const doorTo = (room, dest) => room.friends.find((f) => f.type === 'door' && f.destination === dest);
 
 describe('lava room', () => {
@@ -38,7 +40,7 @@ describe('lava room', () => {
     it('hangs off the north door of the shockwaver room', () => {
         const shock = states.findIndex((s) => s.enemies.length === 3 && s.enemies.every((e) => e.moves && e.moves.shockwave));
         assert.ok(shock > 0);
-        assert.ok(doorTo(states[shock], states.length - 1));
+        assert.ok(doorTo(states[shock], lavaIndex));
         assert.ok(doorTo(lavaRoom, shock));
     });
 });
