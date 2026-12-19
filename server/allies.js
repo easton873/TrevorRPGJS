@@ -1,5 +1,7 @@
 const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
+    // Fights like the dog but tougher and harder-hitting. He wears the hero sprite, recolored blue.
+    soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3, color: "#2f6bff"},
 };
 const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new player can hire; the trainer raises it (player.partyCap)
 
@@ -156,6 +158,9 @@ function createPartyMember(player, hire){
     const stats = {hp: hire.hp, speed: hire.speed, duration: Infinity};
     let member = createAlly(player.pos, hire.name, stats, hire.name, memberMove, player);
     member.damage = hire.damage;
+    if (hire.color){
+        member.color = hire.color; // drawn as a hero in this color (see drawAlly)
+    }
     return member;
 }
 
@@ -218,7 +223,8 @@ function createAfterImage(player, move){
     function afterImageMove(state, ally){
         ally.hp = 1;
     }
-    let afterImage = createAlly(player.pos, "afterimage", move, player.color + "_hero", afterImageMove, player);
+    let afterImage = createAlly(player.pos, "afterimage", move, "hero", afterImageMove, player);
+    afterImage.color = player.color; // drawn as a copy of the caster's wizard
     afterImage.transparent = true;
     return afterImage;
 }
@@ -234,7 +240,8 @@ function createDecoy(player, move, invincible){
         stepForward(ally.pos, STEP_FUNCS[ally.pos.direction], createStateBounds(state.gridsize), state.obstacles);
     }
     const name = invincible ? "invincible decoy" : "decoy";
-    let decoy = createAlly(player.pos, "decoy", move, player.color + "_hero", decoyMove, player);
+    let decoy = createAlly(player.pos, "decoy", move, "hero", decoyMove, player);
+    decoy.color = player.color; // drawn as a copy of the caster's wizard
     const takeHit = decoy.takeDamage;
     decoy.takeDamage = function(entity, damage){
         if (damage > 0 && decoy.summoner.moves[name]){

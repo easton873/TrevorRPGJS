@@ -4,7 +4,7 @@ const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
-const { doPlayerAnmiation, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
+const { doPlayerAnmiation, getHeroImage, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
 
 module.exports = {
     createPlayer,
@@ -19,8 +19,9 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     let player = makeEntity(
         {x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN},
         hp, mana, manaRecharge, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doPlayerDamage, null, color,
-        color + "_hero_" + getDirStr(DOWN) + "_idle_0", createPlayerIdleAnimation()
+        null, createPlayerIdleAnimation()
     );
+    player.image = getHeroImage(DOWN, player.animation);
     player.name = name;
     player.level = 1;
     player.xp = 0;

@@ -13,7 +13,7 @@ describe('dying and respawning', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'hero');
-        client.handle('joinGame', 'red', 'Hero', 0);
+        client.handle('joinGame', '#ff0000', 'Hero', 0);
         me = () => Object.values(w.rooms).map((room) => room.players.hero).find(Boolean);
     });
 
@@ -53,7 +53,7 @@ describe('dying and respawning', () => {
 
     it('the game keeps running for everyone else after a death', () => {
         const friend = w.connect(engine, 'friend');
-        friend.handle('joinGame', 'blue', 'Buddy', 0);
+        friend.handle('joinGame', '#0000ff', 'Buddy', 0);
         walkThroughTheDoor();
         const hero = w.rooms[w.BATTLE_ROOM].players.hero;
         hero.hp = 0;

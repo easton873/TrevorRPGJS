@@ -1,7 +1,7 @@
 import { handleChangeRoom, handleGameOver, handleGameState, init } from './game/session.js';
 import { startHosting } from './net/host.js';
 import { role, socket } from './net/socket.js';
-import { preloadHeroFrames } from './render/images.js';
+import { preloadHeroSprites } from './render/hero-sprites.js';
 import { initCharacterCreation } from './ui/character-creation.js';
 import { initDeathScreen } from './ui/death.js';
 import { initFullscreen } from './ui/fullscreen.js';
@@ -13,7 +13,7 @@ import { showScreen } from './ui/screens.js';
 import { isMobile } from './util/device.js';
 
 // Start fetching hero sprites now, while the player is on the title screen.
-preloadHeroFrames();
+preloadHeroSprites();
 
 document.body.classList.toggle('is-mobile', isMobile);
 
