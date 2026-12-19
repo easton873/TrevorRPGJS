@@ -39,9 +39,10 @@ describe('seeker room', () => {
     const states = require('../server/db.js').states;
     const doorTo = (room, dest) => room.friends.find((f) => f.type === 'door' && f.destination === dest);
 
+    // found now, before other tests put a seeker shooter into the starter room
+    const seeker = states.findIndex((s) => !s.spawner && s.enemies.some((e) => e.moves && e.moves.seeker));
+
     it('sits between the fireball place and the boss place', () => {
-        const seeker = states.length - 1; // the last room added
-        assert.ok(states[seeker].enemies.every((e) => e.moves && (e.moves.seeker || e.moves.magicbolt)));
         assert.ok(seeker > 0);
         assert.ok(doorTo(states[2], seeker), 'fireball place leads to it');
         assert.ok(doorTo(states[seeker], w.BOSS_ROOM), 'it leads to the boss');

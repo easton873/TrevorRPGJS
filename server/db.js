@@ -71,7 +71,6 @@ function initStarterPlace(){
     enemies = () => {return [createChaser(15, 3), createDummy(5, 3), createLineWalker(7, 6, DOWN)]};
     let obstacles = () => {return createObstacles([
             createWall(createPos(7, 10), createDimensions(7, 1)),
-            createLava(createPos(18, 18), createDimensions(2, 2)),
     ])};
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor2", "intenseSong.mp3"));
 }
@@ -189,6 +188,41 @@ function initShockwaverRoom(){
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor", "intenseSong.mp3"));
 }
 
+// North of the shockwaver room (30x30): 3 fireball throwers, 2 trappers, 2 chasers and 3 dummies, with a
+// few pools of lava in new random places each time the room resets.
+const LAVA_ROOM_ENEMIES = () => [
+    createFireballGuy(6, 6), createFireballGuy(23, 6), createFireballGuy(15, 12),
+    createTrapper(8, 18), createTrapper(22, 18),
+    createChaser(13, 8), createChaser(17, 16),
+    createDummy(10, 4), createDummy(20, 10), createDummy(4, 14),
+];
+
+// `count` lava pools of 2 to 4 squares across that never touch an enemy (a square apart at least), another
+// pool, or the bottom rows where players come in.
+function randomLavaPools(gridsize, count, keepClear, margin){
+    const pools = [];
+    for (let attempt = 0; attempt < 200 && pools.length < count; ++attempt){
+        const w = 2 + Math.floor(Math.random() * 3);
+        const h = 2 + Math.floor(Math.random() * 3);
+        const x = Math.floor(Math.random() * (gridsize - w));
+        const y = Math.floor(Math.random() * (gridsize - margin - h));
+        const touches = (other) => x < other.x + other.w + 1 && other.x < x + w + 1 &&
+            y < other.y + other.h + 1 && other.y < y + h + 1;
+        if (!keepClear.some(touches) && !pools.some(touches)){
+            pools.push({x: x, y: y, w: w, h: h});
+        }
+    }
+    return pools;
+}
+
+function initLavaRoom(){
+    const gridsize = 30;
+    const spots = LAVA_ROOM_ENEMIES().map((enemy) => ({x: enemy.pos.x, y: enemy.pos.y, w: 1, h: 1}));
+    const obstacles = () => createObstacles(randomLavaPools(gridsize, 4, spots, 6).map(
+        (pool) => createLava(createPos(pool.x, pool.y), createDimensions(pool.w, pool.h))));
+    return withEntrance(createBattlePlace(gridsize, LAVA_ROOM_ENEMIES, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
+}
+
 const townPlace = initTownPlace();
 const starterPlace = initStarterPlace();
 const fireballHole = initFireballHole();
@@ -200,6 +234,7 @@ const trapperPlace = initTrapperPlace();
 const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
 const shockwaverPlace = initShockwaverRoom();
+const lavaPlace = initLavaRoom();
 
 function initStates(){
     const states =  [
@@ -213,7 +248,8 @@ function initStates(){
         icePlace,
         demonPlace,
         shockwaverPlace,
-        seekerPlace
+        seekerPlace,
+        lavaPlace
     ];
     setupDoors(states);
     return states
@@ -232,6 +268,8 @@ function initStates(){
 // crowded - trapper - starter - endless
 //             |       |
 //   shockwaver-demon town
+//       |
+//      lava
 function setupDoors(states){
     connectRooms(states, townPlace, UP, starterPlace);
     connectRooms(states, starterPlace, UP, fireballHole, 2);
@@ -243,6 +281,7 @@ function setupDoors(states){
     connectRooms(states, trapperPlace, UP, icePlace);
     connectRooms(states, trapperPlace, DOWN, demonPlace);
     connectRooms(states, demonPlace, LEFT, shockwaverPlace);
+    connectRooms(states, shockwaverPlace, UP, lavaPlace);
 }
 
 const states = initStates();
