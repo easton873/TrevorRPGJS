@@ -65,7 +65,7 @@ function createBoss(pos, hp, color, speed, gold){
 // The first boss: it stands where it is and keeps calling chasers and shooting chasers to its side, up to
 // SUMMONER_MAX_MINIONS at once. Kill it (50 hp) and whatever it called is gone with it (see db.js).
 const SUMMONER_MAX_MINIONS = 6;
-const SUMMONER_SPEED = 12; // ticks between calls
+const SUMMONER_SPEED = 19; // it acts every 20th tick (the game runs at 10 ticks a second), so it summons every 2 seconds
 
 function createSummoner(x, y){
     const boss = createEnemy(createPos(x, y), 50, 0, "#AA22FF", SUMMONER_SPEED, summonerMove, 50);

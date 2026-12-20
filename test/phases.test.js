@@ -91,6 +91,20 @@ describe('the summoner', () => {
         assert.ok(minions.some((m) => m.range === 20 && !Object.keys(m.moves).length), 'some chase');
     });
 
+    it('calls one minion every 2 seconds (20 ticks)', () => {
+        const room = states[SUMMONER];
+        w.resetRoom(room);
+        w.addPlayer(room, {x: 9, y: 18});
+        const count = () => room.enemies.filter((e) => e.minion).length;
+        const counts = [];
+        for (let i = 0; i < 100; ++i) {
+            room.enemies.forEach((e) => { if (e.minion) e.counter = -1e9; });
+            gameLoop(states);
+            if (i % 20 == 19) counts.push(count());
+        }
+        assert.deepStrictEqual(counts, [1, 2, 3, 4, 5]);
+    });
+
     it('is walled off from the exit until it is dead, then the minions go too', () => {
         const room = states[SUMMONER];
         w.resetRoom(room);
