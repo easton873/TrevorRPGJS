@@ -19,7 +19,7 @@ function build(seed, difficulties, noExits = []) {
     const pool = difficulties.map(make);
     const boss = make(9, 'boss');
     const states = [town, start.room, ...pool.map((e) => e.room), boss.room];
-    generateMap(states, town, start, pool, boss, seededRandom(seed));
+    generateMap(states, town, [start, ...pool], boss, seededRandom(seed));
     return {states, town, start, pool, boss};
 }
 
@@ -95,7 +95,7 @@ describe('laying the map out again', () => {
         disconnectRooms(states);
         assert.ok(states.every((room) => doors(room).length == (room.friends.some((f) => f.entrance) ? 1 : 0)));
         assert.ok(states.every((room) => doors(room).every((d) => d.destination === null)));
-        generateMap(states, town, start, pool, boss, seededRandom(2));
+        generateMap(states, town, [start, ...pool], boss, seededRandom(2));
         assert.notDeepStrictEqual(shape(states), before);
         assert.strictEqual(reachable(states), states.length);
         states.forEach((room) => {
@@ -108,7 +108,7 @@ describe('laying the map out again', () => {
         const {states, town, start, pool, boss} = build(1, [1, 2, 2, 2, 2, 2, 2, 2]);
         for (let seed = 0; seed < 100; ++seed) {
             disconnectRooms(states);
-            generateMap(states, town, start, pool, boss, seededRandom(seed));
+            generateMap(states, town, [start, ...pool], boss, seededRandom(seed));
             assert.strictEqual(reachable(states), states.length);
         }
     });

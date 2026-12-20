@@ -185,6 +185,7 @@ function makePaintableStates(states, onlyRoom){
                 gridsize: currState.gridsize,
                 backgroundImage: currState.backgroundImage,
                 killCount: currState.killCount,
+                hint: currState.hint,
                 music: currState.music,
             }
         }

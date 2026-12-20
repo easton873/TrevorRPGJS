@@ -9,6 +9,7 @@ module.exports = {
     createDoor,
     createSideDoor,
     createEntranceDoor,
+    createExitDoor,
     addDoor,
     connectRooms,
     findEntrance,
@@ -120,6 +121,15 @@ function createEntranceDoor(gridsize, requiredKills){
     return door;
 }
 
+// The way out of a boss room: on the far side from the entrance, back to the safe place (always room 0).
+// Unlike the doors connectRooms adds, it is part of the room and survives the map being laid out again.
+function createExitDoor(gridsize){
+    const door = createSideDoor([], gridsize, UP, null, 0);
+    door.destination = 0;
+    door.exit = true;
+    return door;
+}
+
 function findEntrance(room){
     return room.friends.find((friend) => friend.entrance) || null;
 }
@@ -146,9 +156,11 @@ function connectRooms(states, parent, side, child, requiredKills){
 }
 
 // Where you land when you come into `room` from room number `fromIndex`: at the door that leads
-// back there. Rooms are only ever joined by doors in pairs, so there always is one.
+// back there. Rooms are only ever joined by doors in pairs, except the way out of a boss room, which goes
+// straight back to the safe place: there you land at its first door.
 function findArrivalDoor(room, fromIndex){
-    return room.friends.find((friend) => friend.type == "door" && friend.destination === fromIndex) || findEntrance(room);
+    return room.friends.find((friend) => friend.type == "door" && friend.destination === fromIndex) || findEntrance(room) ||
+        room.friends.find((friend) => friend.type == "door");
 }
 
 function doorDistanceCheck(player, door){
