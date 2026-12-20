@@ -74,19 +74,19 @@ describe('orb and lightning rooms', () => {
         assert.ok(doorTo(states[orbIndex], lightningIndex) && doorTo(states[lightningIndex], orbIndex));
     });
 
-    it('the orb room has two walls dividing it into thirds, from the bottom wall to 2 squares short of the top', () => {
+    it('the orb room has two walls dividing it into thirds, 2 squares short of both the top and the bottom wall', () => {
         const walls = states[orbIndex].obstaclesFunc().content;
         assert.strictEqual(walls.length, 2);
         assert.deepStrictEqual(walls.map((o) => o.pos.x).sort((a, b) => a - b), [6, 13]);
         for (const o of walls) {
             assert.ok(o.unpassable);
             assert.strictEqual(o.dimensions.x, 1, 'one thick');
-            assert.strictEqual(o.pos.y + o.dimensions.y, 20, 'reaches the bottom wall');
+            assert.strictEqual(o.pos.y + o.dimensions.y, 18, 'leaves 2 squares at the bottom');
             assert.strictEqual(o.pos.y, 2, 'leaves 2 squares at the top');
         }
     });
 
-    it('the lightning room has a 2 thick border of lava, with a break at the entrance door', () => {
+    it('the lightning room has a 2 thick border of lava, with a break in the middle of every side', () => {
         const room = states[lightningIndex];
         const lava = room.obstaclesFunc().content;
         assert.ok(lava.every((o) => o.image === 'fire'));
@@ -95,7 +95,7 @@ describe('orb and lightning rooms', () => {
         for (let x = 0; x < 20; x++) {
             for (let y = 0; y < 20; y++) {
                 const edge = x < 2 || x > 17 || y < 2 || y > 17;
-                const doorBreak = y > 17 && x >= door.pos.x && x <= door.pos.x + 1;
+                const doorBreak = ((x == 9 || x == 10) && (y < 2 || y > 17)) || ((y == 9 || y == 10) && (x < 2 || x > 17));
                 assert.strictEqual(lit(x, y), edge && !doorBreak, `square ${x},${y}`);
             }
         }

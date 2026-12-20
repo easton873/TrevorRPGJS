@@ -109,13 +109,17 @@ function resetState(state){
 }
 
 // Rooms stay as they are (dead enemies stay dead) until every player is back in a safe place. When a player
-// arrives in `room` and no player is left in any battle room, every battle room is reset.
+// arrives in `room` and no player is left in any battle room, every battle room is reset (and a generated
+// map is laid out again).
 function resetRoomsOnSafeArrival(states, room){
     if (room.type != SAFE_PLACE){
         return;
     }
     const rooms = Object.values(states).filter((state) => state.type != SAFE_PLACE);
     if (rooms.every((state) => len(state.players) == 0)){
+        if (states.regenerate){
+            states.regenerate(); // a generated map is dealt out again
+        }
         rooms.forEach(resetState);
     }
 }
