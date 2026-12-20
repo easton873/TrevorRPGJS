@@ -248,7 +248,7 @@ function createProjectile(state, player, targets, startPos){
         }
         case "landmine":
             let landmine = normalProj(shooter, playersPosPos, targets, move.name, noMove, mineCollision);
-            landmine.range = 3;
+            landmine.range = 1; // goes off for an enemy on its square or any of the 8 around it
             landmine.radius = 5;
             landmine.damage = move.damage;
             landmine.numUses = 1;
@@ -684,10 +684,11 @@ function chainCollision(proj, enemy, state){
     }
 }
 
+// The enemy on the mine's square, or within `range` squares of it all around (range 1 is the 8 around it).
 function inRange(proj, enemy){
     let position = proj.pos;
-    for (let y = position.y - proj.range; y < position.y + proj.range; ++y){
-        for (let x = position.x - proj.range; x < position.x + proj.range; ++x){
+    for (let y = position.y - proj.range; y <= position.y + proj.range; ++y){
+        for (let x = position.x - proj.range; x <= position.x + proj.range; ++x){
             let collided = enemy.collisionFunc(enemy, createPos(x, y));
             if (collided){
                 return collided;
