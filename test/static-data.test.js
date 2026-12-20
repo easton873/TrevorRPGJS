@@ -111,3 +111,11 @@ describe('spell class tags', () => {
         assert.deepStrictEqual(catalog['summon skeleton'].classes, [4]);
     });
 });
+
+describe('the teacher\'s catalog before the teacher moves in', () => {
+    it('is the full catalog even when no teacher is in the safe place', () => {
+        const { teacherCatalog } = require('../server/static-data.js');
+        const game = { states: w.rooms.map((room) => Object.assign({}, room, { friends: [] })) };
+        assert.ok(Object.keys(teacherCatalog(game)).length >= 20);
+    });
+});
