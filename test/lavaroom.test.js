@@ -1,5 +1,5 @@
 'use strict';
-// The lava room: north of the shockwaver room, 30x30, random lava pools, a mix of enemies.
+// The lava room: north of the shockwaver room, 30x30, lava pools in the corners, a mix of enemies.
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const states = require('../server/db.js').states;
@@ -19,22 +19,21 @@ describe('lava room', () => {
         assert.strictEqual(count((e) => !e.moveFunc), 3);
     });
 
-    it('has lava pools, in different places each reset, never on an enemy or near the entrance', () => {
-        const seen = new Set();
-        for (let i = 0; i < 20; i++) {
-            const obstacles = lavaRoom.obstaclesFunc().content;
-            assert.ok(obstacles.length >= 3 && obstacles.every((o) => o.image === 'fire'));
-            seen.add(JSON.stringify(obstacles.map((o) => o.pos)));
-            for (const o of obstacles) {
-                assert.ok(o.pos.y + o.dimensions.y <= 24, 'bottom rows stay clear');
-                for (const e of lavaRoom.enemiesFunc()) {
-                    const inside = e.pos.x >= o.pos.x && e.pos.x < o.pos.x + o.dimensions.x &&
-                        e.pos.y >= o.pos.y && e.pos.y < o.pos.y + o.dimensions.y;
-                    assert.ok(!inside, 'no enemy stands in lava');
-                }
+    it('has four lava pools, never on an enemy or in front of any side\'s door', () => {
+        const obstacles = lavaRoom.obstaclesFunc().content;
+        assert.strictEqual(obstacles.length, 4);
+        assert.ok(obstacles.every((o) => o.image === 'fire'));
+        assert.deepStrictEqual(JSON.stringify(obstacles.map((o) => o.pos)), JSON.stringify(lavaRoom.obstaclesFunc().content.map((o) => o.pos)), 'same every reset');
+        for (const o of obstacles) {
+            for (const e of lavaRoom.enemiesFunc()) {
+                const inside = e.pos.x >= o.pos.x && e.pos.x < o.pos.x + o.dimensions.x &&
+                    e.pos.y >= o.pos.y && e.pos.y < o.pos.y + o.dimensions.y;
+                assert.ok(!inside, 'no enemy stands in lava');
             }
+            // the door lanes: columns and rows 12 to 17, all the way across
+            assert.ok(o.pos.x + o.dimensions.x <= 12 || o.pos.x >= 18, 'clear of the vertical lane');
+            assert.ok(o.pos.y + o.dimensions.y <= 12 || o.pos.y >= 18, 'clear of the horizontal lane');
         }
-        assert.ok(seen.size > 1, 'the pools move around');
     });
 
     it('hangs off the north door of the shockwaver room', () => {

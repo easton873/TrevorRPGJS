@@ -162,10 +162,10 @@ function initOrbRoom(){
         createMagicOrbShooter(3, 3), createMagicOrbShooter(10, 5), createMagicOrbShooter(16, 3),
         createLichBoltShooter(4, 9), createLichBoltShooter(10, 11), createLichBoltShooter(15, 9),
     ];
-    // Two walls divide the room into thirds. They run up from the bottom wall and stop 2 squares short of the top.
+    // Two walls divide the room into thirds. They stop 2 squares short of the top wall and 2 short of the bottom.
     const obstacles = () => createObstacles([
-        createWall(createPos(6, 2), createDimensions(1, 18)),
-        createWall(createPos(13, 2), createDimensions(1, 18)),
+        createWall(createPos(6, 2), createDimensions(1, 16)),
+        createWall(createPos(13, 2), createDimensions(1, 16)),
     ]);
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
@@ -176,11 +176,15 @@ function initLightningRoom(){
         createLightningShooter(4, 4), createLightningShooter(15, 4),
         createSiphonShooter(3, 7), createSiphonShooter(10, 7), createSiphonShooter(16, 7),
     ];
-    // A 2 thick border of lava around the room, with a break in the bottom edge (2 wide) for the entrance door.
+    // A 2 thick border of lava around the room, with a break (2 wide, where a door sits) in the middle of every
+    // side, since any of them can end up with a door on it.
     const obstacles = () => createObstacles([
-        createLava(createPos(0, 0), createDimensions(20, 2)),     // top
-        createLava(createPos(0, 2), createDimensions(2, 16)),     // left
-        createLava(createPos(18, 2), createDimensions(2, 16)),    // right
+        createLava(createPos(0, 0), createDimensions(9, 2)),      // top, up to the door
+        createLava(createPos(11, 0), createDimensions(9, 2)),     // top, past the door
+        createLava(createPos(0, 2), createDimensions(2, 7)),      // left, above the door
+        createLava(createPos(0, 11), createDimensions(2, 7)),     // left, below the door
+        createLava(createPos(18, 2), createDimensions(2, 7)),     // right, above the door
+        createLava(createPos(18, 11), createDimensions(2, 7)),    // right, below the door
         createLava(createPos(0, 18), createDimensions(9, 2)),     // bottom, up to the door
         createLava(createPos(11, 18), createDimensions(9, 2)),    // bottom, past the door
     ]);
@@ -246,7 +250,7 @@ function initShockwaverRoom(){
 }
 
 // North of the shockwaver room (30x30): 3 fireball throwers, 2 trappers, 2 chasers and 3 dummies, with a
-// few pools of lava in new random places each time the room resets.
+// few pools of lava in the corners.
 const LAVA_ROOM_ENEMIES = () => [
     createFireballGuy(6, 6), createFireballGuy(23, 6), createFireballGuy(15, 12),
     createTrapper(8, 18), createTrapper(22, 18),
@@ -254,29 +258,16 @@ const LAVA_ROOM_ENEMIES = () => [
     createDummy(10, 4), createDummy(20, 10), createDummy(4, 14),
 ];
 
-// `count` lava pools of 2 to 4 squares across that never touch an enemy (a square apart at least), another
-// pool, or the bottom rows where players come in.
-function randomLavaPools(gridsize, count, keepClear, margin){
-    const pools = [];
-    for (let attempt = 0; attempt < 200 && pools.length < count; ++attempt){
-        const w = 2 + Math.floor(Math.random() * 3);
-        const h = 2 + Math.floor(Math.random() * 3);
-        const x = Math.floor(Math.random() * (gridsize - w));
-        const y = Math.floor(Math.random() * (gridsize - margin - h));
-        const touches = (other) => x < other.x + other.w + 1 && other.x < x + w + 1 &&
-            y < other.y + other.h + 1 && other.y < y + h + 1;
-        if (!keepClear.some(touches) && !pools.some(touches)){
-            pools.push({x: x, y: y, w: w, h: h});
-        }
-    }
-    return pools;
-}
-
+// Four pools, one in each corner. The lanes through the middle (the 6 columns and 6 rows around the centre)
+// stay clear, so whichever sides the doors end up on, nothing is in front of them.
 function initLavaRoom(){
     const gridsize = 30;
-    const spots = LAVA_ROOM_ENEMIES().map((enemy) => ({x: enemy.pos.x, y: enemy.pos.y, w: 1, h: 1}));
-    const obstacles = () => createObstacles(randomLavaPools(gridsize, 4, spots, 6).map(
-        (pool) => createLava(createPos(pool.x, pool.y), createDimensions(pool.w, pool.h))));
+    const obstacles = () => createObstacles([
+        createLava(createPos(2, 2), createDimensions(4, 3)),
+        createLava(createPos(25, 2), createDimensions(3, 4)),
+        createLava(createPos(3, 21), createDimensions(4, 3)),
+        createLava(createPos(24, 22), createDimensions(3, 3)),
+    ]);
     return withEntrance(createBattlePlace(gridsize, LAVA_ROOM_ENEMIES, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
@@ -330,10 +321,10 @@ function initStates(){
 const USE_GENERATED_MAP = false;
 
 // Difficulty of each battle room for generateMap: 0 is the easiest. Rooms not listed are 2.
-// noExits: its walls or lava would block a door, so nothing is hung off it.
+// noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).
 function generatedRooms(){
     const difficulty = new Map([[starterPlace, 0], [basicSpawnPlace, 1]]);
-    const noExits = new Set([lightningPlace, lavaPlace]); // a lava border, and lava pools that move around
+    const noExits = new Set([]);
     const entry = (room) => ({room: room, difficulty: difficulty.has(room) ? difficulty.get(room) : 2, noExits: noExits.has(room)});
     const pool = [fireballHole, crowdedPlace, seekerPlace, endlessPlace, basicSpawnPlace, kamikazePlace, orbPlace,
         lightningPlace, trapperPlace, icePlace, demonPlace, shockwaverPlace, lavaPlace].map(entry);
