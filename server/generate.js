@@ -9,10 +9,11 @@
 // (it can be walked into but nothing is hung off it).
 
 const { UP, RIGHT, DOWN, LEFT } = require('./constants.js');
-const { connectRooms } = require('./friends.js');
+const { connectRooms, findEntrance } = require('./friends.js');
 
 module.exports = {
     generateMap,
+    disconnectRooms,
     seededRandom,
 }
 
@@ -51,6 +52,21 @@ function freeSides(room){
 // Easiest tier first, in random order inside a tier.
 function easiestFirst(entries, random){
     return shuffle(entries.slice(), random).sort((a, b) => a.difficulty - b.difficulty);
+}
+
+// Takes every door off every room, so generateMap can lay the rooms out again. Entrances stay (they are part
+// of the room) but lead nowhere, and rooms stay turned however they were: connecting turns them as needed.
+// Only do this while nobody is in a room, and nobody is standing at a door.
+function disconnectRooms(states){
+    states.forEach(function(room){
+        room.friends = room.friends.filter((friend) => friend.type != "door" || friend.entrance);
+        const entrance = findEntrance(room);
+        if (entrance){
+            entrance.destination = null;
+            entrance.unlocked = false;
+        }
+        Object.values(room.players).forEach((player) => player.door = null);
+    });
 }
 
 // `states` holds every room and the town is first. `start` is the room reached from the town (through

@@ -3,7 +3,8 @@
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 require('./helpers/world.js'); // loads the server modules in the order the app does
-const { generateMap, seededRandom } = require('../server/generate.js');
+const { generateMap, disconnectRooms, seededRandom } = require('../server/generate.js');
+const { resetRoomsOnSafeArrival } = require('../server/game.js');
 const { createRoom } = require('./helpers/rooms.js');
 const { SAFE_PLACE } = require('../server/constants.js');
 
@@ -78,3 +79,59 @@ describe('generateMap', () => {
 function findEntranceDest(room) {
     return room.friends.find((f) => f.entrance).destination;
 }
+
+describe('laying the map out again', () => {
+    const shape = (states) => states.map((room) => doors(room).map((d) => [d.pos.direction, d.destination].join(':')).join(','));
+    const reachable = (states) => {
+        const seen = new Set([0]);
+        const queue = [0];
+        while (queue.length) doors(states[queue.pop()]).forEach((d) => { if (!seen.has(d.destination)) { seen.add(d.destination); queue.push(d.destination); } });
+        return seen.size;
+    };
+
+    it('takes every door off, then deals a different, fully connected map', () => {
+        const {states, town, start, pool, boss} = build(1, [1, 2, 2, 2, 2, 2, 2, 2]);
+        const before = shape(states);
+        disconnectRooms(states);
+        assert.ok(states.every((room) => doors(room).length == (room.friends.some((f) => f.entrance) ? 1 : 0)));
+        assert.ok(states.every((room) => doors(room).every((d) => d.destination === null)));
+        generateMap(states, town, start, pool, boss, seededRandom(2));
+        assert.notDeepStrictEqual(shape(states), before);
+        assert.strictEqual(reachable(states), states.length);
+        states.forEach((room) => {
+            const sides = doors(room).map((d) => d.pos.direction);
+            assert.strictEqual(new Set(sides).size, sides.length, 'never two doors on a side');
+        });
+    });
+
+    it('stays connected after many regenerations', () => {
+        const {states, town, start, pool, boss} = build(1, [1, 2, 2, 2, 2, 2, 2, 2]);
+        for (let seed = 0; seed < 100; ++seed) {
+            disconnectRooms(states);
+            generateMap(states, town, start, pool, boss, seededRandom(seed));
+            assert.strictEqual(reachable(states), states.length);
+        }
+    });
+
+    it('happens when the last player is back in the safe place, and not before', () => {
+        const {states, town, start, pool, boss} = build(1, [1, 2, 2, 2]);
+        let count = 0;
+        Object.defineProperty(states, 'regenerate', {value: () => { ++count; }});
+        const battle = states[2];
+        battle.players.a = {};
+        resetRoomsOnSafeArrival(states, town);
+        assert.strictEqual(count, 0, 'someone is still fighting');
+        resetRoomsOnSafeArrival(states, battle);
+        assert.strictEqual(count, 0, 'arriving in a battle room is not safe');
+        delete battle.players.a;
+        resetRoomsOnSafeArrival(states, town);
+        assert.strictEqual(count, 1);
+    });
+
+    it('clears the door a player was standing at', () => {
+        const {states, town, start, pool, boss} = build(1, [1, 2]);
+        town.players.a = {door: doors(town)[0]};
+        disconnectRooms(states);
+        assert.strictEqual(town.players.a.door, null);
+    });
+});

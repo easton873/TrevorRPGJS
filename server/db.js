@@ -1,7 +1,7 @@
 const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len } = require("./utils");
-const { generateMap } = require('./generate.js');
+const { generateMap, disconnectRooms, seededRandom } = require('./generate.js');
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
@@ -308,7 +308,13 @@ function initStates(){
         lightningPlace
     ];
     if (USE_GENERATED_MAP){
-        generateMap(states, townPlace, ...generatedRooms());
+        buildGeneratedMap(states);
+        // Whenever everyone is back in the safe place (see resetRoomsOnSafeArrival) the map is dealt out again.
+        // Not enumerable, so it isn't mistaken for a room.
+        Object.defineProperty(states, "regenerate", {value: function(){
+            disconnectRooms(states);
+            buildGeneratedMap(states);
+        }});
     }
     else{
         setupDoors(states);
@@ -320,6 +326,13 @@ function initStates(){
 // easiest first, with the boss at the end. Rooms are only ever connected once, so it is one or the other.
 // The tests set HAND_BUILT_MAP, since they expect rooms where the hand-built map puts them.
 const USE_GENERATED_MAP = !(typeof process !== 'undefined' && process.env && process.env.HAND_BUILT_MAP);
+
+function buildGeneratedMap(states){
+    const seed = Math.floor(Math.random() * 4294967296);
+    console.log("Map seed: " + seed);
+    const [start, pool, boss] = generatedRooms();
+    generateMap(states, townPlace, start, pool, boss, seededRandom(seed));
+}
 
 // Difficulty of each battle room for generateMap: 0 is the easiest. Rooms not listed are 2.
 // noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).
