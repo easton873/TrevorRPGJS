@@ -8,23 +8,17 @@
 // To add a route, add an entry to createStaticRoutes below.
 
 const { HIRES } = require('./allies.js');
+const { getTeacherMoves } = require('./friends.js');
 
 module.exports = {
     createStaticRoutes,
     teacherCatalog,
 };
 
-/** Every move a teacher sells, by name. Also the only moves a client may add to itself. */
+/** Every move a teacher sells, by name. Also the only moves a client may add to itself. It doesn't depend on
+ * a teacher being in the safe place: clients ask for it when they join, before the teacher has moved in. */
 function teacherCatalog(game){
-    const catalog = {};
-    game.states.forEach(function(state){
-        state.friends.forEach(function(friend){
-            if (friend.type == "teacher" && friend.moves){
-                Object.assign(catalog, friend.moves);
-            }
-        });
-    });
-    return catalog;
+    return getTeacherMoves();
 }
 
 function createStaticRoutes(game){

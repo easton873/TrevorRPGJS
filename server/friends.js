@@ -16,6 +16,7 @@ module.exports = {
     findArrivalDoor,
     createTrainer,
     createTeacher,
+    getTeacherMoves,
     createNurse,
     createUpgrader,
     createBanker,
@@ -71,9 +72,19 @@ function createTrainer(x, y){
     return createNPC(x, y, "trainer");
 }
 
+// What every teacher sells. One list, made once, so the catalog clients ask for (static-data.js) is the same
+// whether or not a teacher is in the safe place yet (the teacher moves in after the first boss).
+let teacherMoves = null;
+function getTeacherMoves(){
+    if (!teacherMoves){
+        teacherMoves = createAll();
+    }
+    return teacherMoves;
+}
+
 function createTeacher(x, y){
     let teacher = createNPC(x, y, "teacher");
-    teacher.moves = createAll();
+    teacher.moves = getTeacherMoves();
     return teacher;
 }
 
