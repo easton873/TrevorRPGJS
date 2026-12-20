@@ -316,9 +316,10 @@ function initStates(){
     return states
 }
 
-// false: the hand-built map below (setupDoors). true: every room is dealt out at random by generateMap,
+// Off: the hand-built map below (setupDoors). On: every room is dealt out at random by generateMap,
 // easiest first, with the boss at the end. Rooms are only ever connected once, so it is one or the other.
-const USE_GENERATED_MAP = false;
+// The tests set HAND_BUILT_MAP, since they expect rooms where the hand-built map puts them.
+const USE_GENERATED_MAP = !(typeof process !== 'undefined' && process.env && process.env.HAND_BUILT_MAP);
 
 // Difficulty of each battle room for generateMap: 0 is the easiest. Rooms not listed are 2.
 // noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).

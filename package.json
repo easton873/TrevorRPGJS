@@ -10,7 +10,7 @@
     "prestart": "npm run build",
     "start": "node server/server.js",
     "build": "node scripts/build-engine.js",
-    "test": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.js test/*.test.mjs"
+    "test": "node --require ./test/helpers/hand-built-map.js --disable-warning=MODULE_TYPELESS_PACKAGE_JSON --test test/*.test.js test/*.test.mjs"
   },
   "dependencies": {
     "chai": "^4.3.7",
