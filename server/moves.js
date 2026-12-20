@@ -800,7 +800,7 @@ function createAll(){
         "wall wave": createWallWave(6, 100),
         heal: createHeal(-3, 15),
         freeze: createFreeze(15, 30),
-        shockwave: createShockwave(3, 4),
+        shockwave: createShockwave(1, 4),
         energystream: createEnergyStream(8, 7),
         "teleport forward": createTeleport("forward", TELEPORT_DISTANCE),
         "teleport right": createTeleport("right", TELEPORT_DISTANCE),

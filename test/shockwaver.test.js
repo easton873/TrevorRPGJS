@@ -30,10 +30,10 @@ describe('shockwaver', () => {
         assert.ok(Math.hypot(guy.pos.x - player.pos.x, guy.pos.y - player.pos.y) <= 3, 'from within reach');
     });
 
-    it('the spell players buy costs 300 and does 3 damage; the shockwaver\'s own wave is a separate move', () => {
+    it('the spell players buy costs 300 and does 1 damage; the shockwaver\'s own wave is a separate move', () => {
         const spell = require('../server/moves.js').createAll().shockwave;
         assert.strictEqual(spell.price, 300);
-        assert.strictEqual(spell.damage, 3);
+        assert.strictEqual(spell.damage, 1);
         assert.strictEqual(createShockwaver(5, 15).moves.shockwave.damage, 2, 'the enemy keeps its own damage');
     });
 });
