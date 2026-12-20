@@ -250,7 +250,7 @@ function initShockwaverRoom(){
 }
 
 // North of the shockwaver room (30x30): 3 fireball throwers, 2 trappers, 2 chasers and 3 dummies, with a
-// few pools of lava in the corners.
+// few pools of lava, mostly around the middle.
 const LAVA_ROOM_ENEMIES = () => [
     createFireballGuy(6, 6), createFireballGuy(23, 6), createFireballGuy(15, 12),
     createTrapper(8, 18), createTrapper(22, 18),
@@ -258,15 +258,16 @@ const LAVA_ROOM_ENEMIES = () => [
     createDummy(10, 4), createDummy(20, 10), createDummy(4, 14),
 ];
 
-// Four pools, one in each corner. The lanes through the middle (the 6 columns and 6 rows around the centre)
-// stay clear, so whichever sides the doors end up on, nothing is in front of them.
+// Four pools: one in the top left corner and three around the middle. The lanes through the middle (the 6
+// columns and 6 rows around the centre) stay clear, so whichever sides the doors end up on, nothing is in
+// front of them.
 function initLavaRoom(){
     const gridsize = 30;
     const obstacles = () => createObstacles([
-        createLava(createPos(2, 2), createDimensions(4, 3)),
-        createLava(createPos(25, 2), createDimensions(3, 4)),
-        createLava(createPos(3, 21), createDimensions(4, 3)),
-        createLava(createPos(24, 22), createDimensions(3, 3)),
+        createLava(createPos(2, 2), createDimensions(4, 3)),    // the corner one
+        createLava(createPos(8, 8), createDimensions(4, 4)),
+        createLava(createPos(18, 6), createDimensions(3, 3)),
+        createLava(createPos(18, 19), createDimensions(3, 3)),
     ]);
     return withEntrance(createBattlePlace(gridsize, LAVA_ROOM_ENEMIES, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }

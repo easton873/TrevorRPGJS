@@ -1,5 +1,5 @@
 'use strict';
-// The lava room: north of the shockwaver room, 30x30, lava pools in the corners, a mix of enemies.
+// The lava room: north of the shockwaver room, 30x30, lava pools around the middle, a mix of enemies.
 const { describe, it } = require('node:test');
 const assert = require('node:assert');
 const states = require('../server/db.js').states;
