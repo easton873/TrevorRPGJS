@@ -32,6 +32,7 @@ module.exports = {
     createLightningShooter,
     createSiphonShooter,
     createBoss,
+    createSummoner,
     createSpawner,
     createRandomEnemies,
     basicEnemies,
@@ -57,7 +58,49 @@ function createBoss(pos, hp, color, speed, gold){
     boss.moves = {"magicbolt" : createMagicBolt(2, 20),
                 "fireball": createFireball(5, 20)};
     boss.currentMove = "magicbolt";
+    boss.boss = true;
     return boss;
+}
+
+// The first boss: it stands where it is and keeps calling chasers and shooting chasers to its side, up to
+// SUMMONER_MAX_MINIONS at once. Kill it (50 hp) and whatever it called is gone with it (see db.js).
+const SUMMONER_MAX_MINIONS = 6;
+const SUMMONER_SPEED = 12; // ticks between calls
+
+function createSummoner(x, y){
+    const boss = createEnemy(createPos(x, y), 50, 0, "#AA22FF", SUMMONER_SPEED, summonerMove, 50);
+    boss.boss = true;
+    return boss;
+}
+
+function isFreeSquare(state, pos){
+    const there = (guy) => guy.pos && guy.pos.x == pos.x && guy.pos.y == pos.y;
+    return checkMove(pos, createStateBounds(state.gridsize), state.obstacles) &&
+        !state.enemies.some(there) && !Object.values(state.players).some(there);
+}
+
+function summonerMove(state, boss){
+    const minions = state.enemies.filter((enemy) => enemy.minion).length;
+    if (minions >= SUMMONER_MAX_MINIONS){
+        return;
+    }
+    const around = [];
+    for (let dx = -2; dx <= 2; ++dx){
+        for (let dy = -2; dy <= 2; ++dy){
+            const pos = createPos(boss.pos.x + dx, boss.pos.y + dy);
+            if ((dx != 0 || dy != 0) && isFreeSquare(state, pos)){
+                around.push(pos);
+            }
+        }
+    }
+    if (around.length == 0){
+        return;
+    }
+    const pos = around[Math.floor(Math.random() * around.length)];
+    const make = Math.random() < .5 ? createChaser : createChasingShooter;
+    const minion = make(pos.x, pos.y);
+    minion.minion = true;
+    state.enemies.push(minion);
 }
 
 function createDummy(x, y){

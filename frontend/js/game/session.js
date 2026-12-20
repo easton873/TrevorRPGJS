@@ -18,6 +18,7 @@ import { byId } from '../ui/dom.js';
 import { drawPlayerDisplay, renderEffects, renderMoves } from '../ui/hud.js';
 import { refreshInventory } from '../ui/inventory.js';
 import { showScreen } from '../ui/screens.js';
+import { showToast } from '../ui/toast.js';
 
 function isTypingTarget(target) {
     return target instanceof HTMLElement && target.matches('input, textarea, select');
@@ -93,7 +94,13 @@ export function handleGameOver(data) {
     setGameActive(false);
 }
 
+// Rooms can show a line of help (the tutorial does): say it when it changes, and again on coming back.
+let lastHint = null;
+
 function paintGame(state) {
+    const hint = state.hint || null;
+    if (hint && hint !== lastHint) showToast(hint, 9000);
+    lastHint = hint;
     drawBoard(state);
     const currPlayer = state.players[clientId];
     drawPlayerDisplay(currPlayer);

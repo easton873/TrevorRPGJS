@@ -54,12 +54,12 @@ function easiestFirst(entries, random){
     return shuffle(entries.slice(), random).sort((a, b) => a.difficulty - b.difficulty);
 }
 
-// Takes every door off every room, so generateMap can lay the rooms out again. Entrances stay (they are part
+// Takes every door off every room (but the entrances and boss exits, which are part of a room), so generateMap can lay the rooms out again. Entrances stay (they are part
 // of the room) but lead nowhere, and rooms stay turned however they were: connecting turns them as needed.
 // Only do this while nobody is in a room, and nobody is standing at a door.
 function disconnectRooms(states){
     states.forEach(function(room){
-        room.friends = room.friends.filter((friend) => friend.type != "door" || friend.entrance);
+        room.friends = room.friends.filter((friend) => friend.type != "door" || friend.entrance || friend.exit);
         const entrance = findEntrance(room);
         if (entrance){
             entrance.destination = null;
@@ -69,15 +69,17 @@ function disconnectRooms(states){
     });
 }
 
-// `states` holds every room and the town is first. `start` is the room reached from the town (through
-// the town's UP door, the one gap in its wall). `pool` is the rest of the rooms to place, `boss` goes last.
+// `states` holds every room and the town is first. `pool` is every room to place (the easiest go first, so
+// the first one hangs off the town's UP door, the one gap in its wall), `boss` goes last.
 // Nothing is returned: the rooms are connected in place.
-function generateMap(states, town, start, pool, boss, random){
+function generateMap(states, town, pool, boss, random){
     random = random || Math.random;
+    const ordered = easiestFirst(pool, random);
+    const start = ordered.shift();
     connectRooms(states, town, UP, start.room);
 
     const placed = [start];
-    easiestFirst(pool, random).forEach(function(entry){
+    ordered.forEach(function(entry){
         hangOff(states, placed, entry, random);
         placed.push(entry);
     });

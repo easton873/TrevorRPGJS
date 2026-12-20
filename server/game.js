@@ -87,7 +87,10 @@ function gameLoop(states) {
                 handleObstacles(state);
                 handleEffects(state);
             }
-            else if (state.type == SAFE_PLACE){
+            if (state.onTick){
+                state.onTick(state); // rooms that need special handling (see db.js) have one; most don't
+            }
+            if (state.type == SAFE_PLACE){
                 // town cleanses you: effects only tick down in battle rooms, so one that came
                 // along (slow, freeze...) would otherwise last until you went back out
                 for (var key in state.players){

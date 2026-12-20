@@ -2,12 +2,13 @@ const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len } = require("./utils");
 const { generateMap, disconnectRooms, seededRandom } = require('./generate.js');
-const {createEntranceDoor, connectRooms,
+const { progress } = require('./progress.js');
+const {createEntranceDoor, createExitDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
-    createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter } = require('./enemy.js');
+    createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
-const { createObstacles, createLava, createWall, createHole, createWater } = require('./obstacles.js');
+const { createObstacles, createLava, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
 
 function emptyList(){
     return [];
@@ -51,22 +52,33 @@ function createBattlePlace(gridsize, enemiesFunc, alliesFunc, friends, obstacles
     return place;
 }
 
+// Everyone who lives in the safe place. The trainer, upgrader and nurse are always there; the rest move in as
+// bosses are beaten (see applyTownPhase).
+const TOWN_SIZE = 30;
+const trainerNpc = createTrainer(Math.floor(TOWN_SIZE * .2), Math.floor(TOWN_SIZE / 2));
+const teacherNpc = createTeacher(Math.floor(TOWN_SIZE * .8), Math.floor(TOWN_SIZE * .4));
+const nurseNpc = createNurse(Math.floor(TOWN_SIZE * .6), Math.floor(TOWN_SIZE * .9));
+const upgraderNpc = createUpgrader(Math.floor(TOWN_SIZE * .3), Math.floor(TOWN_SIZE * .2));
+const bankerNpc = createBanker(Math.floor(TOWN_SIZE * .15), Math.floor(TOWN_SIZE * .85));
+const hirerNpc = createHirer(Math.floor(TOWN_SIZE * .5), Math.floor(TOWN_SIZE * .7));
+const TOWN_NPCS = [trainerNpc, teacherNpc, nurseNpc, upgraderNpc, bankerNpc, hirerNpc];
+const TOWN_UNLOCKED_BY = new Map([
+    [teacherNpc, 'firstBossBeaten'], [bankerNpc, 'firstBossBeaten'],
+    [hirerNpc, 'secondBossBeaten'],
+]);
+
 function initTownPlace(){
-    const GRID_SIZE = 30;
     let obstacles = () => {return createObstacles([
         createWall(createPos(0, 0), createDimensions(14, 1)),
         createWall(createPos(16, 0), createDimensions(14, 1)),
     ])};
-    let friends = [ 
-        createTrainer(Math.floor(GRID_SIZE * .2), Math.floor(GRID_SIZE / 2)),
-        createTeacher(Math.floor(GRID_SIZE * .8), Math.floor(GRID_SIZE * .4)),
-        createNurse(Math.floor(GRID_SIZE * .6), Math.floor(GRID_SIZE * .9)),
-        createUpgrader(Math.floor(GRID_SIZE * .3), Math.floor(GRID_SIZE * .2)),
-        createBanker(Math.floor(GRID_SIZE * .15), Math.floor(GRID_SIZE * .85)),
-        createHirer(Math.floor(GRID_SIZE * .5), Math.floor(GRID_SIZE * .7)),
-    ];
-    return createPlace(GRID_SIZE, emptyList, emptyList, friends, 
+    return createPlace(TOWN_SIZE, emptyList, emptyList, TOWN_NPCS.slice(),
     obstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
+}
+
+// Puts in the town whoever has been unlocked so far. Only call it with the town's doors off (it keeps the NPCs).
+function applyTownPhase(){
+    townPlace.friends = TOWN_NPCS.filter((npc) => !TOWN_UNLOCKED_BY.has(npc) || progress[TOWN_UNLOCKED_BY.get(npc)]);
 }
 
 function initStarterPlace(){
@@ -191,13 +203,61 @@ function initLightningRoom(){
     return withEntrance(createBattlePlace(20, enemies, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
+// What a boss room does every tick: once no boss is left in it, whatever it called is gone, whatever blocks the
+// way to the exit (obstacles marked `gate`) is taken away, and `beaten` is set in the progress.
+function bossRoomTick(beaten){
+    return function(state){
+        if (state.enemies.some((enemy) => enemy.boss)){
+            return;
+        }
+        progress[beaten] = true;
+        state.enemies.length = 0;
+        state.obstacles.content.filter((obstacle) => obstacle.gate).forEach((gate) => removeObstacle(state, gate));
+    };
+}
+
+function gate(obstacle){
+    obstacle.gate = true;
+    return obstacle;
+}
+
+// The boss at the end of the difficulty 2 rooms. A hole across the room keeps you from the way out (a door on
+// the far wall, back to the safe place) until the boss is dead.
 function initBossTest(){
     let gridsize = 30;
     let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
     let obstacles = () => {return createObstacles([
-        createHole(createPos(0, 15), createDimensions(gridsize, 2))
+        gate(createHole(createPos(0, 15), createDimensions(gridsize, 2)))
 ])}
-    return withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
+    const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
+    room.friends.push(createExitDoor(gridsize));
+    room.onTick = bossRoomTick('secondBossBeaten');
+    return room;
+}
+
+// The first boss, after the basic spawner room (20x20): a summoner (50 hp) who keeps calling chasers and shooting
+// chasers. A wall across the exit door on the far wall comes down when it dies.
+function initSummonerRoom(){
+    const gridsize = 20;
+    const enemies = () => [createSummoner(9, 4)];
+    const obstacles = () => createObstacles([gate(createWall(createPos(6, 1), createDimensions(8, 1)))]);
+    const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"));
+    room.friends.push(createExitDoor(gridsize));
+    room.onTick = bossRoomTick('firstBossBeaten');
+    return room;
+}
+
+// The tutorial (10x10): a dummy and a line walker. The door out needs both dead; the room says what to do.
+function initTutorialRoom(){
+    const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
+    const room = withEntrance(createBattlePlace(10, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
+    room.onTick = function(state){
+        const left = state.enemies.length;
+        state.hint = left == 2 ? "Arrow keys move you and SPACE shoots. Defeat the dummy and the line walker."
+            : left == 1 ? "One more to go!"
+            : "Well done! Stand at the door and press T to go through.";
+    };
+    return room;
 }
 
 // The trapper room: a 3 thick square moat of water rings the middle, with a couple of free squares
@@ -288,6 +348,8 @@ const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
 const shockwaverPlace = initShockwaverRoom();
 const lavaPlace = initLavaRoom();
+const tutorialPlace = initTutorialRoom();
+const summonerPlace = initSummonerRoom();
 
 function initStates(){
     const states =  [
@@ -306,16 +368,16 @@ function initStates(){
         basicSpawnPlace,
         kamikazePlace,
         orbPlace,
-        lightningPlace
+        lightningPlace,
+        tutorialPlace,
+        summonerPlace
     ];
     if (USE_GENERATED_MAP){
-        buildGeneratedMap(states);
-        // Whenever everyone is back in the safe place (see resetRoomsOnSafeArrival) the map is dealt out again.
-        // Not enumerable, so it isn't mistaken for a room.
-        Object.defineProperty(states, "regenerate", {value: function(){
-            disconnectRooms(states);
-            buildGeneratedMap(states);
-        }});
+        layoutMap(states);
+        // Whenever everyone is back in the safe place (see resetRoomsOnSafeArrival) the map is laid out again,
+        // which is when the town takes in whoever the bosses have unlocked. Not enumerable, so it isn't
+        // mistaken for a room.
+        Object.defineProperty(states, "regenerate", {value: () => layoutMap(states)});
     }
     else{
         setupDoors(states);
@@ -328,22 +390,45 @@ function initStates(){
 // The tests set HAND_BUILT_MAP, since they expect rooms where the hand-built map puts them.
 const USE_GENERATED_MAP = !(typeof process !== 'undefined' && process.env && process.env.HAND_BUILT_MAP);
 
+// Lays the map out from how far the game has got. Before the first boss is beaten it is the same short run
+// every time (tutorial, starter, basic spawner, summoner); after it, the difficulty 2 rooms are dealt out at
+// random with the current boss at the end, over and over until there is more.
+function layoutMap(states){
+    disconnectRooms(states);
+    applyTownPhase();
+    if (progress.firstBossBeaten){
+        buildGeneratedMap(states);
+    }
+    else{
+        buildFirstRun(states);
+    }
+}
+
+// Each door needs as many kills as there are enemies to stop you running past (the spawner needs 10).
+function buildFirstRun(states){
+    connectRooms(states, townPlace, UP, tutorialPlace);
+    connectRooms(states, tutorialPlace, UP, starterPlace, 2);
+    connectRooms(states, starterPlace, UP, basicSpawnPlace, 3);
+    connectRooms(states, basicSpawnPlace, UP, summonerPlace, 10);
+}
+
 function buildGeneratedMap(states){
     const seed = Math.floor(Math.random() * 4294967296);
     console.log("Map seed: " + seed);
-    const [start, pool, boss] = generatedRooms();
-    generateMap(states, townPlace, start, pool, boss, seededRandom(seed));
+    const [pool, boss] = generatedRooms(2);
+    generateMap(states, townPlace, pool, boss, seededRandom(seed));
 }
 
-// Difficulty of each battle room for generateMap: 0 is the easiest. Rooms not listed are 2.
+// How hard each room is for generateMap: 0 is the easiest. The first run uses the first rooms by hand;
+// the generated map uses the rooms of one difficulty. Not listed: the tutorial and the bosses.
 // noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).
-function generatedRooms(){
+function generatedRooms(wanted){
     const difficulty = new Map([[starterPlace, 0], [basicSpawnPlace, 1]]);
     const noExits = new Set([]);
     const entry = (room) => ({room: room, difficulty: difficulty.has(room) ? difficulty.get(room) : 2, noExits: noExits.has(room)});
-    const pool = [fireballHole, crowdedPlace, seekerPlace, endlessPlace, basicSpawnPlace, kamikazePlace, orbPlace,
+    const pool = [starterPlace, basicSpawnPlace, fireballHole, crowdedPlace, seekerPlace, endlessPlace, kamikazePlace, orbPlace,
         lightningPlace, trapperPlace, icePlace, demonPlace, shockwaverPlace, lavaPlace].map(entry);
-    return [entry(starterPlace), pool, {room: bossPlace, difficulty: 3}];
+    return [pool.filter((e) => e.difficulty == wanted), {room: bossPlace, difficulty: 3}];
 }
 
 // The map. connectRooms(states, parent, side, child, kills) hangs `child` off `side` of `parent`
