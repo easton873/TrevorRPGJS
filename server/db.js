@@ -1,6 +1,7 @@
 const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len } = require("./utils");
+const { generateMap } = require('./generate.js');
 const {createEntranceDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
@@ -315,8 +316,28 @@ function initStates(){
         orbPlace,
         lightningPlace
     ];
-    setupDoors(states);
+    if (USE_GENERATED_MAP){
+        generateMap(states, townPlace, ...generatedRooms());
+    }
+    else{
+        setupDoors(states);
+    }
     return states
+}
+
+// false: the hand-built map below (setupDoors). true: every room is dealt out at random by generateMap,
+// easiest first, with the boss at the end. Rooms are only ever connected once, so it is one or the other.
+const USE_GENERATED_MAP = false;
+
+// Difficulty of each battle room for generateMap: 0 is the easiest. Rooms not listed are 2.
+// noExits: its walls or lava would block a door, so nothing is hung off it.
+function generatedRooms(){
+    const difficulty = new Map([[starterPlace, 0], [basicSpawnPlace, 1]]);
+    const noExits = new Set([lightningPlace, lavaPlace]); // a lava border, and lava pools that move around
+    const entry = (room) => ({room: room, difficulty: difficulty.has(room) ? difficulty.get(room) : 2, noExits: noExits.has(room)});
+    const pool = [fireballHole, crowdedPlace, seekerPlace, endlessPlace, basicSpawnPlace, kamikazePlace, orbPlace,
+        lightningPlace, trapperPlace, icePlace, demonPlace, shockwaverPlace, lavaPlace].map(entry);
+    return [entry(starterPlace), pool, {room: bossPlace, difficulty: 3}];
 }
 
 // The map. connectRooms(states, parent, side, child, kills) hangs `child` off `side` of `parent`
