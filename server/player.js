@@ -2,7 +2,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLA
 const { getDirStr } = require("./utils");
 const { getSpeed } = require("./chain");
 const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall} = require('./moves.js');
-const { move, left, up, right, down, createStateBounds, readyToMove } = require('./algorithm/move.js');
+const { move, left, up, right, down, createStateBounds, readyToMove, roomWidth, roomHeight } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
 const { doPlayerAnmiation, getHeroImage, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
 
@@ -17,7 +17,7 @@ module.exports = {
 
 function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     let player = makeEntity(
-        Object.assign({x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN}, state.spawn),
+        Object.assign({x: Math.floor(roomWidth(state) * .5), y: Math.floor(roomHeight(state) * .5), direction: DOWN}, state.spawn),
         hp, mana, manaRecharge, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doPlayerDamage, null, color,
         null, createPlayerIdleAnimation()
     );
@@ -192,7 +192,7 @@ function getUpdatedPos(keyCode, player, state){
             default:
                 return pos;
         }
-        bounds = createStateBounds(state.gridsize);
+        bounds = createStateBounds(state);
         move(pos, direction, bounds, state.obstacles);
     }
     return pos;

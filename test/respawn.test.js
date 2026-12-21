@@ -18,7 +18,7 @@ describe('dying and respawning', () => {
     });
 
     function walkThroughTheDoor() {
-        w.rooms[w.SAFE_ROOM].players.hero.pos = { x: 14, y: 1, direction: 1 }; // under the door at the top of the town
+        w.rooms[w.SAFE_ROOM].players.hero.pos = { x: 24, y: 1, direction: 1 }; // under the door at the top of the town
         engine.tick();                  // the town notices the player is at the door
         client.handle('keydown', KEY_TRAVEL);
     }

@@ -10,6 +10,9 @@ module.exports = {
     findClosest,
     inFront,
     createStateBounds,
+    onBoard,
+    roomWidth,
+    roomHeight,
     checkMove,
     checkBounds,
     oppositeDirection,
@@ -186,7 +189,7 @@ function moveYTowardsTarget(seeker, target, blocked){
 // For units that walk toward a target: stepping into a wall (or off the board) just doesn't happen.
 // A unit with `passesThroughWalls` set (a ghost) is only held in by the edge of the board.
 function blockedByObstacles(state, walker){
-    const bounds = createStateBounds(state.gridsize);
+    const bounds = createStateBounds(state);
     if (walker && walker.passesThroughWalls){
         return (pos) => !checkBounds(pos, bounds);
     }
@@ -224,8 +227,26 @@ function createBounds(xLower, xUpper, yLower, yUpper){
     }
 }
 
-function createStateBounds(gridsize){
-    return createBounds(0, gridsize - 1, 0, gridsize - 1);
+// Rooms are square (just a gridsize) unless they say otherwise (a width and a height, like a building's inside).
+function roomWidth(room){
+    return room.width || room.gridsize;
+}
+
+function roomHeight(room){
+    return room.height || room.gridsize;
+}
+
+// The bounds of a room, or of a square board of that size.
+function createStateBounds(room){
+    if (typeof room === "number"){
+        return createBounds(0, room - 1, 0, room - 1);
+    }
+    return createBounds(0, roomWidth(room) - 1, 0, roomHeight(room) - 1);
+}
+
+function onBoard(room, x, y){
+    // written as "not off the board" so that a thing with no position yet (undefined) counts as on it, as before
+    return !(x < 0 || y < 0 || x >= roomWidth(room) || y >= roomHeight(room));
 }
 
 function oppositeDirection(direction){

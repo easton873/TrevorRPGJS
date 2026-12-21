@@ -61,7 +61,7 @@ const TELEPORT_TURNS = {forward: 0, right: 1, back: 2, left: 3};
 // the board), the player lands on the furthest free square short of it.
 function teleportPlayer(state, player, turn, distance){
     const direction = (player.pos.direction - 1 + turn) % 4 + 1;
-    const bounds = createStateBounds(state.gridsize);
+    const bounds = createStateBounds(state);
     for (let d = distance; d > 0; --d){
         const spot = {x: player.pos.x, y: player.pos.y};
         switch(direction){

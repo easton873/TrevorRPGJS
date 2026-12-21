@@ -114,7 +114,7 @@ describe('party', () => {
         atHirer(100);
         ask('hire', 'dog');
         ask('hire', 'dog');
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         p.pos.x = 7;
@@ -132,7 +132,7 @@ describe('party', () => {
     it('survives the room it left resetting, since it left with you', () => {
         atHirer(100);
         ask('hire', 'dog');
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         client.handle('keydown', 84);
@@ -145,7 +145,7 @@ describe('party', () => {
     const nurse = () => town.friends.find((f) => f.type === 'nurse');
     const atNurse = (gold) => { p.npc = nurse(); p.gold = gold; };
     const goOut = () => {
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         client.handle('keydown', 84);

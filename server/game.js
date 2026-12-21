@@ -5,7 +5,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, checkBounds, createStateBounds, lookUpObstacle } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard } = require('./algorithm/move.js');
 const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -22,14 +22,12 @@ function moveProjectile(state, proj){
 }
 
 function checkProjFinished(state, currProj){
-    return currProj.x < 0 || currProj.y < 0 ||
-    currProj.x >= state.gridsize ||
-    currProj.y >= state.gridsize || 
+    return !onBoard(state, currProj.x, currProj.y) ||
     currProj.range <= 0;
 }
 
 function moveCollectionOfProjectiles(state, collection){
-    bounds = createStateBounds(state.gridsize);
+    bounds = createStateBounds(state);
     for (let i = 0; i < collection.length; ++i){
         let currProj = collection[i]
         moveProjectile(state, currProj);

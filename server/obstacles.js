@@ -19,6 +19,7 @@ module.exports = {
 }
 
 const { createSlowEffect, giveEffect } = require('./effects.js');
+const { onBoard } = require('./algorithm/move.js');
 
 function hurt(guy){
     guy.takeDamage(guy, 1);
@@ -28,12 +29,12 @@ function kill(guy){
     guy.hp = 0;
 }
 
-function createWall(pos, dimensions){
+function createWall(pos, dimensions, image = "stone"){
     return {
         pos: pos,
         dimensions: dimensions,
         unpassable: true,
-        image: "stone",
+        image: image,
     };
 }
 
@@ -167,7 +168,7 @@ function handleObstacles(state){
 // (false is returned) if the square is off the board or already holds an obstacle. A solid obstacle is
 // also skipped if somebody is standing on the square: it must never trap or bury anyone.
 function placeTemporary(state, x, y, duration, make){
-    if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize) return false;
+    if (!onBoard(state, x, y)) return false;
     if (lookUpObstacle({x: x, y: y}, state.obstacles)) return false;
     const obstacle = make({x: x, y: y}, {x: 1, y: 1});
     const here = (guy) => guy && guy.pos && guy.pos.x === x && guy.pos.y === y;
@@ -268,7 +269,7 @@ function isWalledIn(state, pos, limit = WALLED_IN_LIMIT){
         for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]){
             const x = spot.x + dx;
             const y = spot.y + dy;
-            if (x < 0 || y < 0 || x >= state.gridsize || y >= state.gridsize || seen.has(key(x, y))){
+            if (!onBoard(state, x, y) || seen.has(key(x, y))){
                 continue;
             }
             const obstacle = lookUpObstacle({x: x, y: y}, state.obstacles);

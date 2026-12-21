@@ -82,8 +82,9 @@ function createEngine() {
                         if (!newRoom) return; // a door that doesn't lead anywhere yet
                         newRoom.players[clientId] = currentPlayer;
                         game.clientRooms[clientId] = newRoomIndex;
-                        // a door can say where you land; otherwise it is at the door that leads back
-                        const landing = currentPlayer.door.arrival || findArrivalDoor(newRoom, roomName).pos;
+                        // a door can say where you land; otherwise it is at the door that leads back (or in front of it)
+                        const arrivalDoor = findArrivalDoor(newRoom, roomName);
+                        const landing = currentPlayer.door.arrival || arrivalDoor.landing || arrivalDoor.pos;
                         currentPlayer.pos.x = landing.x;
                         currentPlayer.pos.y = landing.y;
                         movePartyToRoom(currentPlayer, currState, newRoom);
@@ -158,9 +159,14 @@ function createEngine() {
             // at your screen when you die.
             if (destination != game.clientRooms[clientId]){
                 let nextState = roomOf(game, destination);
-                let gridsizeRatio = nextState.gridsize / currState.gridsize;
-                player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
-                player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
+                if (nextState.spawn){
+                    Object.assign(player.pos, nextState.spawn);
+                }
+                else{
+                    let gridsizeRatio = nextState.gridsize / currState.gridsize;
+                    player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
+                    player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
+                }
                 player.gold = 0;
                 movePartyToRoom(player, currState, nextState);
                 game.clientRooms[clientId] = destination;

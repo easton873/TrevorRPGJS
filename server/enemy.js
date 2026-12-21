@@ -76,7 +76,7 @@ function createSummoner(x, y){
 
 function isFreeSquare(state, pos){
     const there = (guy) => guy.pos && guy.pos.x == pos.x && guy.pos.y == pos.y;
-    return checkMove(pos, createStateBounds(state.gridsize), state.obstacles) &&
+    return checkMove(pos, createStateBounds(state), state.obstacles) &&
         !state.enemies.some(there) && !Object.values(state.players).some(there);
 }
 
@@ -364,7 +364,7 @@ function moveAreaDirection(enemy, gridsize){
 
 function moveLine(state, enemy){
     let pos = enemy.pos;
-    let bounds = createStateBounds(state.gridsize);
+    let bounds = createStateBounds(state);
     let direction = null;
     switch(pos.direction){
         case UP:

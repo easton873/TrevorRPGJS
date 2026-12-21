@@ -74,7 +74,7 @@ describe('game frames stay small', () => {
     it('gives NPC screens the full moves, but an NPC without its catalog', () => {
         const [c] = joinThree();
         const player = w.rooms[0].players.c0;
-        player.pos = { x: 23, y: 12, direction: 2 }; // next to the teacher
+        player.pos = { x: 37, y: 16, direction: 2 }; // next to the teacher
         engine.tick();
         c.handle('keydown', 72); // 'h'
         const sent = c.last('npcTransaction').args[0];

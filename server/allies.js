@@ -236,7 +236,7 @@ const STEP_FUNCS = {[UP]: up, [RIGHT]: right, [DOWN]: down, [LEFT]: left};
 // its duration runs out; a plain one has `move.hp` health and dies when it is spent.
 function createDecoy(player, move, invincible){
     function decoyMove(state, ally){
-        stepForward(ally.pos, STEP_FUNCS[ally.pos.direction], createStateBounds(state.gridsize), state.obstacles);
+        stepForward(ally.pos, STEP_FUNCS[ally.pos.direction], createStateBounds(state), state.obstacles);
     }
     const name = invincible ? "invincible decoy" : "decoy";
     let decoy = createAlly(player.pos, "decoy", move, "hero", decoyMove, player);

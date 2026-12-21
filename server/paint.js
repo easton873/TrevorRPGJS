@@ -179,6 +179,8 @@ function paintRoom(currState){
         allies: makePaintableGuys(currState.allies),
         obstacles: makePaintableObstacles(currState.obstacles),
         gridsize: currState.gridsize,
+        width: currState.width,
+        height: currState.height,
         backgroundImage: currState.backgroundImage,
         killCount: currState.killCount,
         hint: currState.hint,
