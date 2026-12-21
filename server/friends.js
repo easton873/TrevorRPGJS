@@ -147,12 +147,12 @@ function createExitDoor(gridsize){
     return door;
 }
 
-// A door in the wall of a building, on the outside: it leads inside, and when you come back out you land on
-// the square in front of it (`landing`), not on the door.
-function createBuildingDoor(x, y, destination){
-    const door = createDoor([], x, y, DOWN, null, 0);
+// A door in the wall of a building, on the outside, on `side` of it: it leads inside, and when you come back out you
+// land on the square in front of it (`landing`), not on the door.
+function createBuildingDoor(x, y, side, destination){
+    const door = createDoor([], x, y, side, null, 0);
     door.destination = destination;
-    door.landing = {x: x, y: y + 1};
+    door.landing = stepOut(door.pos, side);
     door.building = true;
     return door;
 }
@@ -163,8 +163,14 @@ function createBuildingExit(room, side, destination){
     const door = createSideDoor([], room, side, null, 0);
     door.destination = destination;
     door.exit = true;
-    door.landing = {x: door.pos.x, y: door.pos.y + (side == DOWN ? -1 : 1)};
+    door.landing = stepOut(door.pos, oppositeSide(side)); // inside the room, away from the wall the door is in
     return door;
+}
+
+// The square one step from `pos` in the direction `side`.
+function stepOut(pos, side){
+    const step = {[UP]: [0, -1], [DOWN]: [0, 1], [LEFT]: [-1, 0], [RIGHT]: [1, 0]}[side];
+    return {x: pos.x + step[0], y: pos.y + step[1]};
 }
 
 function findEntrance(room){

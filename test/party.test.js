@@ -142,7 +142,7 @@ describe('party', () => {
         assert.ok(w.rooms[door.destination].allies.includes(p.party[0]));
     });
 
-    const nurse = () => town.friends.find((f) => f.type === 'nurse');
+    const nurse = () => w.rooms[18].friends.find((f) => f.type === 'nurse'); // in the hospital
     const atNurse = (gold) => { p.npc = nurse(); p.gold = gold; };
     const goOut = () => {
         const door = town.friends.find((f) => f.type === 'door' && !f.building);

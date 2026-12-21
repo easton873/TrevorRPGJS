@@ -79,3 +79,59 @@ describe('the bank', () => {
         assert.strictEqual(room.height, 20);
     });
 });
+
+describe('the hospital', () => {
+    const town = w.rooms[0];
+    const hospital = w.rooms[18];
+    const door = () => town.friends.find((f) => f.type === 'door' && f.destination === 18);
+    let engine, client;
+
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+        client = w.connect(engine, 'hero');
+        client.joinTown('#ff0000', 'Hero', 0);
+    });
+
+    it('is a 5x5 white block near the way to the rooms, with its door on the left and a red cross in the middle', () => {
+        const d = door();
+        assert.strictEqual(d.pos.direction, 4, 'the door faces left');
+        const tile = (x, y) => { const o = town.obstacles.content.find((o) => x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y); return o; };
+        const x0 = d.pos.x, y0 = d.pos.y - 2;
+        for (let y = y0; y < y0 + 5; y++) for (let x = x0; x < x0 + 5; x++) {
+            const inDoorway = x === x0 && (y === d.pos.y || y === d.pos.y + 1);
+            const cross = (x === x0 + 2 && Math.abs(y - (y0 + 2)) <= 1) || (y === y0 + 2 && Math.abs(x - (x0 + 2)) <= 1);
+            const o = tile(x, y);
+            if (inDoorway) assert.ok(!o, `(${x},${y}) is the doorway`);
+            else { assert.ok(o && o.unpassable, `(${x},${y}) is wall`); assert.strictEqual(o.image, cross ? 'red' : 'white', `(${x},${y})`); }
+        }
+        const topDoor = town.friends.find((f) => f.type === 'door' && f.pos.y === 0);
+        assert.ok(Math.abs(d.pos.x - topDoor.pos.x) <= 6, 'close to the door to the rooms');
+    });
+
+    it('is 10x10, you come in on the left and the nurse is on the right', () => {
+        assert.strictEqual(hospital.width, 10);
+        assert.strictEqual(hospital.height, 10);
+        assert.strictEqual(hospital.backgroundImage, 'hospital_floor');
+        const nurse = hospital.friends.find((f) => f.type === 'nurse');
+        assert.ok(nurse.pos.x >= 7);
+        town.players.hero.pos = { x: door().pos.x - 1, y: door().pos.y, direction: 2 };
+        engine.tick();
+        client.handle('keydown', KEY_TRAVEL);
+        const me = hospital.players.hero;
+        assert.ok(me, 'inside');
+        assert.ok(me.pos.x <= 1, 'on the left side');
+    });
+
+    it('lands you in front of its door when you leave', () => {
+        const d = door();
+        town.players.hero.pos = { x: d.pos.x - 1, y: d.pos.y, direction: 2 };
+        engine.tick();
+        client.handle('keydown', KEY_TRAVEL);
+        const exit = hospital.friends.find((f) => f.type === 'door');
+        hospital.players.hero.pos = { x: exit.pos.x, y: exit.pos.y, direction: 4 };
+        engine.tick();
+        client.handle('keydown', KEY_TRAVEL);
+        assert.deepStrictEqual({ x: town.players.hero.pos.x, y: town.players.hero.pos.y }, { x: d.pos.x - 1, y: d.pos.y });
+    });
+});
