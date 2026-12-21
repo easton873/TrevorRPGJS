@@ -55,18 +55,6 @@ describe('the first run', () => {
         assert.strictEqual(doors(room).find((d) => d.destination === STARTER).requiredKills, 2);
     });
 
-    it('says what to do in the tutorial, and less as it goes', () => {
-        const room = states[TUTORIAL];
-        room.onTick(room);
-        assert.match(room.hint, /SPACE/);
-        room.enemies.pop();
-        room.onTick(room);
-        assert.match(room.hint, /One more/);
-        room.enemies.pop();
-        room.onTick(room);
-        assert.match(room.hint, /door/);
-    });
-
     it('lets you walk back into the safe place from the boss room', () => {
         const door = findArrivalDoor(town, SUMMONER);
         assert.ok(door && door.type == 'door');

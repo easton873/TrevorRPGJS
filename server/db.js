@@ -247,16 +247,10 @@ function initSummonerRoom(){
     return room;
 }
 
-// The tutorial (10x10): a dummy and a line walker. The door out needs both dead; the room says what to do.
+// The tutorial (10x10): a dummy and a line walker. The door out needs both dead.
 function initTutorialRoom(){
     const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
     const room = withEntrance(createBattlePlace(10, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
-    room.onTick = function(state){
-        const left = state.enemies.length;
-        state.hint = left == 2 ? "Arrow keys move you and SPACE shoots. Defeat the dummy and the line walker."
-            : left == 1 ? "One more to go!"
-            : "Well done! Stand at the door and press T to go through.";
-    };
     return room;
 }
 
