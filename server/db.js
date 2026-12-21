@@ -82,7 +82,7 @@ const TOWN_UNLOCKED_BY = new Map([
 
 // A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
 // side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
-// `cross` paints a red cross in the middle (the hospital); `picture` draws a picture cut into one tile per square instead.
+// `cross` paints a red cross in the middle (the hospital); `picture` stretches one picture (res/bg/<name>.png) over the whole building instead.
 function buildingDoorSpot(building){
     const middle = getCenter(building.size);
     switch(building.side){
@@ -123,8 +123,8 @@ function buildingWalls(building){
             if (image){
                 const wall = createWall(createPos(building.x + runStart, building.y + j), createDimensions(i - runStart, 1), image);
                 if (building.picture){
-                    // the picture is cut into a tile per square (bank_0_0.png ...), counted from the building's corner
-                    wall.picture = {name: building.picture, x: building.x, y: building.y};
+                    // one picture (bank.png) stretched over the whole building: where its corner is and how many squares across
+                    wall.picture = {name: building.picture, x: building.x, y: building.y, size: building.size};
                 }
                 walls.push(wall);
             }

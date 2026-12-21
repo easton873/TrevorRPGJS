@@ -31,12 +31,12 @@ describe('the bank', () => {
         assert.ok(!solid(door.pos.x, door.pos.y) && !solid(door.pos.x + 1, door.pos.y), 'the doorway is open');
     });
 
-    it('is drawn as the bank picture, one tile of it per square (the doorway is left out)', () => {
+    it('is drawn as the bank picture, one slice of it per square (the doorway is left out)', () => {
         const door = doorToBank();
         const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'bank');
         const squares = new Set();
         pieces.forEach((o) => {
-            assert.deepStrictEqual({ x: o.picture.x, y: o.picture.y }, { x: door.pos.x - 2, y: door.pos.y - 5 }, 'tiles count from the corner');
+            assert.deepStrictEqual({ x: o.picture.x, y: o.picture.y, size: o.picture.size }, { x: door.pos.x - 2, y: door.pos.y - 5, size: 6 }, 'slices count from the corner');
             for (let x = o.pos.x; x < o.pos.x + o.dimensions.x; x++) for (let y = o.pos.y; y < o.pos.y + o.dimensions.y; y++) squares.add(x + ',' + y);
         });
         assert.strictEqual(squares.size, 34, 'all but the two doorway squares');
