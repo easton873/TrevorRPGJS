@@ -4,6 +4,10 @@ export const RIGHT = 2;
 export const DOWN = 3;
 export const LEFT = 4;
 
+// How many grid squares the camera shows across and down. The player stays in the middle of the view;
+// whatever lies past the edge of the room is drawn as empty space.
+export const VIEW_SIZE = 20;
+
 // Asset folders
 export const RES_DIR = "./res/";
 export const MUSIC_DIR = RES_DIR + "music/";
