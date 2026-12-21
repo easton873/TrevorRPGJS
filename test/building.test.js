@@ -31,6 +31,16 @@ describe('the bank', () => {
         assert.ok(!solid(door.pos.x, door.pos.y) && !solid(door.pos.x + 1, door.pos.y), 'the doorway is open');
     });
 
+    it('is drawn as the bank picture, one tile per square (the doorway is left out)', () => {
+        const door = doorToBank();
+        const images = town.obstacles.content.filter((o) => /^bank_/.test(o.image)).map((o) => o.image).sort();
+        assert.strictEqual(images.length, 14);
+        assert.ok(!images.includes('bank_1_3') && !images.includes('bank_2_3'));
+        assert.ok(images.includes('bank_0_0') && images.includes('bank_3_3'));
+        const o = town.obstacles.content.find((o) => o.image === 'bank_0_0');
+        assert.deepStrictEqual({ x: o.pos.x, y: o.pos.y }, { x: door.pos.x - 1, y: door.pos.y - 3 });
+    });
+
     it('is 10 wide and 20 deep, with the banker at the far end', () => {
         assert.strictEqual(bank.width, 10);
         assert.strictEqual(bank.height, 20);

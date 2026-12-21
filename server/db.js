@@ -82,7 +82,7 @@ const TOWN_UNLOCKED_BY = new Map([
 
 // A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
 // side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
-// `cross` paints a red cross in the middle (the hospital).
+// `cross` paints a red cross in the middle (the hospital); `picture` draws a picture cut into one tile per square instead.
 function buildingDoorSpot(building){
     const middle = getCenter(building.size);
     switch(building.side){
@@ -107,6 +107,9 @@ function buildingWalls(building){
         if (inDoorway){
             return null;
         }
+        if (building.picture){
+            return building.picture + "_" + i + "_" + j; // one tile of the picture (bank_0_0.png ...)
+        }
         const red = building.cross && ((i == middle && Math.abs(j - middle) <= 1) || (j == middle && Math.abs(i - middle) <= 1));
         return red ? "red" : "white";
     };
@@ -128,7 +131,7 @@ function buildingWalls(building){
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
-    {name: "bank", x: 6, y: 28, size: 4, side: DOWN, unlockedBy: 'firstBossBeaten'},
+    {name: "bank", x: 6, y: 28, size: 4, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 3, size: 5, side: LEFT, cross: true},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
