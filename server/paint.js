@@ -1,6 +1,7 @@
 // Turns live game state into the plain objects sent to clients.
 
 const { NECRO_CLASS } = require('./constants.js');
+const { roomOf } = require('./rooms.js');
 
 module.exports = { gamePaint, paintableNpcPlayer };
 
@@ -169,27 +170,34 @@ function makePaintablePlayers(players){
     return paintablePlayers;
 }
 
-function makePaintableStates(states, onlyRoom){
-    let paintedStates = [];
-    for (let i = 0; i < states.length; ++i){
-        let currState = states[i];
-        if (onlyRoom !== undefined && i !== onlyRoom) continue;
-        if (Object.keys(currState.players).length > 0){
-            paintedStates[i] = {
-                players: makePaintablePlayers(currState.players),
-                projectiles: makePaintableProjectiles(currState.projectiles),
-                enemies: makePaintableGuys(currState.enemies),
-                friends: makePaintableFriends(currState.friends),
-                allies: makePaintableGuys(currState.allies),
-                obstacles: makePaintableObstacles(currState.obstacles),
-                gridsize: currState.gridsize,
-                backgroundImage: currState.backgroundImage,
-                killCount: currState.killCount,
-                hint: currState.hint,
-                music: currState.music,
-            }
-        }
+function paintRoom(currState){
+    return {
+        players: makePaintablePlayers(currState.players),
+        projectiles: makePaintableProjectiles(currState.projectiles),
+        enemies: makePaintableGuys(currState.enemies),
+        friends: makePaintableFriends(currState.friends),
+        allies: makePaintableGuys(currState.allies),
+        obstacles: makePaintableObstacles(currState.obstacles),
+        gridsize: currState.gridsize,
+        backgroundImage: currState.backgroundImage,
+        killCount: currState.killCount,
+        hint: currState.hint,
+        music: currState.music,
+    };
+}
+
+// Occupied rooms by id (a room's index, or the string id of an instance), or just `onlyRoom`.
+function makePaintableStates(gameState, onlyRoom){
+    const paintedStates = {};
+    const paint = (id, room) => {
+        if (room && Object.keys(room.players).length > 0) paintedStates[id] = paintRoom(room);
+    };
+    if (onlyRoom !== undefined){
+        paint(onlyRoom, roomOf(gameState, onlyRoom));
+        return paintedStates;
     }
+    gameState.states.forEach((room, id) => paint(id, room));
+    Object.entries(gameState.instances || {}).forEach(([id, room]) => paint(id, room));
     return paintedStates;
 }
 
@@ -198,13 +206,13 @@ function makePaintableStates(states, onlyRoom){
 function gamePaint(gameState, clientId){
     if (clientId === undefined){
         return {
-            states: makePaintableStates(gameState.states),
+            states: makePaintableStates(gameState),
             clientRooms: gameState.clientRooms
         }
     }
     const room = gameState.clientRooms[clientId];
     return {
-        states: makePaintableStates(gameState.states, room),
+        states: makePaintableStates(gameState, room),
         clientRooms: {[clientId]: room}
     }
 }

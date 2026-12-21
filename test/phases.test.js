@@ -1,5 +1,5 @@
 'use strict';
-// The game's flow: a short first run (tutorial, starter, basic spawner, summoner) while the safe place has only
+// The game's flow: a short first run (starter, basic spawner, summoner) while the safe place has only
 // the upgrader, trainer and nurse; beating the summoner brings the banker and teacher and the difficulty 2
 // rooms; beating the boss at the end of those brings the hirer, and they repeat.
 const { describe, it, beforeEach } = require('node:test');
@@ -9,10 +9,11 @@ const w = require('./helpers/world.js');
 const { progress, resetProgress } = require('../server/progress.js');
 const { resetRoomsOnSafeArrival, gameLoop } = require('../server/game.js');
 const { findArrivalDoor } = require('../server/friends.js');
+const { createTutorialRoom } = require('../server/db.js');
 
 const states = w.rooms;
 const town = states[0];
-const TUTORIAL = 16, SUMMONER = 17, BOSS = 4, STARTER = 1, BASIC = 12;
+const SUMMONER = 16, BOSS = 4, STARTER = 1, BASIC = 12;
 const doors = (room) => room.friends.filter((f) => f.type == 'door');
 const npcs = (room) => room.friends.filter((f) => f.type != 'door').map((f) => f.type).sort();
 const arriveInTown = () => resetRoomsOnSafeArrival(states, town);
@@ -37,22 +38,23 @@ describe('the first run', () => {
         assert.deepStrictEqual(npcs(town), ['nurse', 'trainer', 'upgrader']);
     });
 
-    it('goes tutorial, starter, basic spawner, summoner, and the summoner leads back to the safe place', () => {
+    it('goes starter, basic spawner, summoner, and the summoner leads back to the safe place', () => {
         const next = (room) => doors(room).filter((d) => !d.entrance && !d.exit).map((d) => d.destination);
-        assert.deepStrictEqual(next(town), [TUTORIAL]);
-        assert.deepStrictEqual(next(states[TUTORIAL]), [STARTER]);
+        assert.deepStrictEqual(next(town), [STARTER]);
         assert.deepStrictEqual(next(states[STARTER]), [BASIC]);
         assert.deepStrictEqual(next(states[BASIC]), [SUMMONER]);
         assert.ok(doors(states[SUMMONER]).some((d) => d.exit && d.destination === 0));
-        assert.strictEqual(reachable().size, 5);
+        assert.strictEqual(reachable().size, 4);
     });
 
     it('has a 20x20 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
-        const room = states[TUTORIAL];
+        const room = createTutorialRoom();
         assert.strictEqual(room.gridsize, 20);
         assert.strictEqual(room.enemies.length, 2);
         assert.deepStrictEqual(room.enemies.map((e) => e.color).sort(), ['#FFFF00', '#FFFFFF']);
-        assert.strictEqual(doors(room).find((d) => d.destination === STARTER).requiredKills, 2);
+        const exit = doors(room).find((d) => d.exit);
+        assert.strictEqual(exit.requiredKills, 2);
+        assert.strictEqual(exit.destination, 0, 'it leads to the town');
     });
 
     it('lets you walk back into the safe place from the boss room', () => {
@@ -114,7 +116,7 @@ describe('after the summoner', () => {
         assert.deepStrictEqual(npcs(town), ['banker', 'nurse', 'teacher', 'trainer', 'upgrader']);
         const seen = reachable();
         assert.ok(seen.has(BOSS));
-        [TUTORIAL, STARTER, BASIC, SUMMONER].forEach((i) => assert.ok(!seen.has(i), 'room ' + i + ' is not in the map'));
+        [STARTER, BASIC, SUMMONER].forEach((i) => assert.ok(!seen.has(i), 'room ' + i + ' is not in the map'));
         assert.strictEqual(seen.size, 1 + 12 + 1, 'the town, the twelve difficulty 2 rooms and the boss');
     });
 

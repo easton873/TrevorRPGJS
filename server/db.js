@@ -247,10 +247,20 @@ function initSummonerRoom(){
     return room;
 }
 
-// The tutorial (20x20): a dummy and a line walker. The door out needs both dead.
-function initTutorialRoom(){
+// Where you land in the town when you walk out of the tutorial.
+const TOWN_SPAWN = {x: Math.floor(TOWN_SIZE / 2), y: TOWN_SIZE - 3};
+
+// The tutorial (20x20): a dummy and a line walker. The door out needs both dead and leads to the town. Everyone
+// gets their own (the engine makes one when a player joins and throws it away when they leave), so nothing in
+// here is shared and it is not one of the `states`.
+function createTutorialRoom(){
     const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
-    const room = withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
+    const room = createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3");
+    room.spawn = {x: 10, y: 17, direction: UP};
+    const exit = createExitDoor(room.gridsize);
+    exit.requiredKills = 2;
+    exit.arrival = Object.assign({}, TOWN_SPAWN);
+    room.friends.push(exit);
     return room;
 }
 
@@ -342,7 +352,6 @@ const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
 const shockwaverPlace = initShockwaverRoom();
 const lavaPlace = initLavaRoom();
-const tutorialPlace = initTutorialRoom();
 const summonerPlace = initSummonerRoom();
 
 function initStates(){
@@ -363,7 +372,6 @@ function initStates(){
         kamikazePlace,
         orbPlace,
         lightningPlace,
-        tutorialPlace,
         summonerPlace
     ];
     if (USE_GENERATED_MAP){
@@ -385,7 +393,7 @@ function initStates(){
 const USE_GENERATED_MAP = !(typeof process !== 'undefined' && process.env && process.env.HAND_BUILT_MAP);
 
 // Lays the map out from how far the game has got. Before the first boss is beaten it is the same short run
-// every time (tutorial, starter, basic spawner, summoner); after it, the difficulty 2 rooms are dealt out at
+// every time (starter, basic spawner, summoner); after it, the difficulty 2 rooms are dealt out at
 // random with the current boss at the end, over and over until there is more.
 function layoutMap(states){
     disconnectRooms(states);
@@ -400,8 +408,7 @@ function layoutMap(states){
 
 // Each door needs as many kills as there are enemies to stop you running past (the spawner needs 10).
 function buildFirstRun(states){
-    connectRooms(states, townPlace, UP, tutorialPlace);
-    connectRooms(states, tutorialPlace, UP, starterPlace, 2);
+    connectRooms(states, townPlace, UP, starterPlace);
     connectRooms(states, starterPlace, UP, basicSpawnPlace, 3);
     connectRooms(states, basicSpawnPlace, UP, summonerPlace, 10);
 }
@@ -414,7 +421,7 @@ function buildGeneratedMap(states){
 }
 
 // How hard each room is for generateMap: 0 is the easiest. The first run uses the first rooms by hand;
-// the generated map uses the rooms of one difficulty. Not listed: the tutorial and the bosses.
+// the generated map uses the rooms of one difficulty. Not listed: the bosses.
 // noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).
 function generatedRooms(wanted){
     const difficulty = new Map([[starterPlace, 0], [basicSpawnPlace, 1]]);
@@ -464,4 +471,6 @@ const states = initStates();
 
 module.exports = {
     states,
+    createTutorialRoom,
+    TOWN_SPAWN,
 }

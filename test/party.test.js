@@ -16,7 +16,7 @@ describe('party', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'cl');
-        client.handle('joinGame', '#00ff00', 'Tester', 0);
+        client.joinTown('#00ff00', 'Tester', 0);
         town = w.rooms[w.SAFE_ROOM];
         p = town.players.cl;
         p.pos.x = 10;

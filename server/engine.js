@@ -8,7 +8,8 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states} = require('./db.js');
+const {states, createTutorialRoom} = require('./db.js');
+const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
@@ -20,7 +21,9 @@ const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestinati
 module.exports = { createEngine };
 
 function createEngine() {
+    // clientRooms: clientId -> the id of the room they are in (see rooms.js)
     const game = {states: states,
+                  instances: {},
                   clientRooms: {}};
     const staticRoutes = createStaticRoutes(game);
     const sends = new Map();   // clientId -> send function, for every connected client
@@ -37,11 +40,13 @@ function createEngine() {
 
             console.log("Client's id: " + clientId);
 
-            game.clientRooms[clientId] = 0;
+            // everyone starts in a tutorial of their own, and walks out of it into the shared town
+            const tutorialId = "tutorial:" + clientId;
+            const tutorial = addInstance(game, tutorialId, createTutorialRoom());
+            game.clientRooms[clientId] = tutorialId;
 
             joined.add(clientId);
-            createPlayer(game.states[0], clientId, request.color, request.name, request.playerClass);
-            resetRoomsOnSafeArrival(game.states, game.states[0]);
+            createPlayer(tutorial, clientId, request.color, request.name, request.playerClass);
             send('init', gamePaint(game, clientId), clientId);
         }
 
@@ -57,8 +62,8 @@ function createEngine() {
                 return;
             }
 
-            let currentPlayer = game.states[roomName].players[clientId];
-            let currState = game.states[roomName];
+            let currState = roomOf(game, roomName);
+            let currentPlayer = currState.players[clientId];
 
             if (currentPlayer){
                 if (keyCode == 32){ // spacebar
@@ -73,15 +78,17 @@ function createEngine() {
                 else if (keyCode == 84){ // 't'
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
                         let newRoomIndex = currentPlayer.door.destination;
-                        let newRoom = game.states[newRoomIndex];
+                        let newRoom = roomOf(game, newRoomIndex);
                         if (!newRoom) return; // a door that doesn't lead anywhere yet
                         newRoom.players[clientId] = currentPlayer;
                         game.clientRooms[clientId] = newRoomIndex;
-                        const arrival = findArrivalDoor(newRoom, roomName);
-                        currentPlayer.pos.x = arrival.pos.x;
-                        currentPlayer.pos.y = arrival.pos.y;
+                        // a door can say where you land; otherwise it is at the door that leads back
+                        const landing = currentPlayer.door.arrival || findArrivalDoor(newRoom, roomName).pos;
+                        currentPlayer.pos.x = landing.x;
+                        currentPlayer.pos.y = landing.y;
                         movePartyToRoom(currentPlayer, currState, newRoom);
                         delete currState.players[clientId];
+                        if (isInstanceId(roomName)) removeInstance(game, roomName); // nobody can come back to it
                         resetRoomsOnSafeArrival(game.states, newRoom);
                         currentPlayer.door = null;
                         send('changeRoom', gamePaint(game, clientId));
@@ -105,9 +112,9 @@ function createEngine() {
         function handleNpc(action, arg, extra){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
-            const player = game.states[roomName].players[clientId];
+            const player = roomOf(game, roomName).players[clientId];
             if (!player || typeof action !== "string") return;
-            npcAction(player, action, arg, extra, teacherCatalog(game), game.states[roomName]);
+            npcAction(player, action, arg, extra, teacherCatalog(game), roomOf(game, roomName));
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));
             }
@@ -117,7 +124,7 @@ function createEngine() {
         function handleHotbar(hotbar){
             const roomName = game.clientRooms[clientId];
             if (roomName === undefined) return;
-            const player = game.states[roomName].players[clientId];
+            const player = roomOf(game, roomName).players[clientId];
             if (!player) return;
             const valid = validateHotbar(hotbar, player);
             if (valid === null) return;
@@ -133,7 +140,7 @@ function createEngine() {
             if (roomName === undefined) return;
             destination = validateDeathDestination(destination, game.states.length);
             if (destination === null) return;
-            let currState = game.states[roomName];
+            let currState = roomOf(game, roomName);
             let player = currState.players[clientId];
             // only a player who is actually dead can respawn
             if (!player || player.hp > 0) return;
@@ -141,11 +148,16 @@ function createEngine() {
             player.mana = player.totalMana;
             // whatever was on you when you died (frozen, slowed...) doesn't follow you back
             removeAllEffects(player);
+            // dying in your tutorial puts you back at its start, not in the town
+            if (isInstanceId(roomName)){
+                Object.assign(player.pos, currState.spawn);
+                return;
+            }
             // this if statement is here in case you respawn where you die, or if the
             // signal is emitted more than once, which happens if you aren't looking
             // at your screen when you die.
             if (destination != game.clientRooms[clientId]){
-                let nextState = game.states[destination];
+                let nextState = roomOf(game, destination);
                 let gridsizeRatio = nextState.gridsize / currState.gridsize;
                 player.pos.x = Math.floor(player.pos.x * gridsizeRatio);
                 player.pos.y = Math.floor(player.pos.y * gridsizeRatio);
@@ -192,9 +204,10 @@ function createEngine() {
             disconnect() {
                 const roomName = game.clientRooms[clientId];
                 if (roomName || roomName == 0){
-                    let state = game.states[roomName];
+                    let state = roomOf(game, roomName);
                     if (state.players[clientId]) dropParty(state.players[clientId], state);
                     delete state.players[clientId];
+                    if (isInstanceId(roomName)) removeInstance(game, roomName);
                     // if that was the last player still out in a battle room, everyone is now in a safe place
                     resetRoomsOnSafeArrival(game.states, game.states[0]);
                 }
@@ -207,12 +220,13 @@ function createEngine() {
 
     /** Advance the game one frame and send the new state to every joined client. */
     function tick() {
-        gameLoop(game.states);
+        gameLoop(allRooms(game));
         if (joined.size === 0) return;
         for (const clientId of joined) {
             sends.get(clientId)('gameState', JSON.stringify(gamePaint(game, clientId)));
         }
     }
 
-    return { connect, tick };
+    // `game` is exposed for tests, which need to look inside the world.
+    return { connect, tick, game };
 }

@@ -46,7 +46,7 @@ describe('game frames stay small', () => {
     function joinThree() {
         const clients = [0, 1, 3].map((cls, i) => {
             const c = w.connect(engine, 'c' + i);
-            c.handle('joinGame', '#ff0000', 'P' + i, cls);
+            c.joinTown('#ff0000', 'P' + i, cls);
             return c;
         });
         for (let i = 0; i < 10; i++) engine.tick();

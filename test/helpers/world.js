@@ -92,11 +92,22 @@ function paintedRoom(index) {
 function connect(engine, id) {
     const messages = [];
     const connection = engine.connect(id, (event, ...args) => messages.push({ event, args }));
+    const handle = (event, ...args) => connection.handle(event, ...args);
     return {
         id,
         connection,
         messages,
-        handle: (event, ...args) => connection.handle(event, ...args),
+        handle,
+        /** Join, then walk out of the private tutorial into the town, where most tests want to begin. */
+        joinTown: (...args) => {
+            handle('joinGame', ...args);
+            const tutorial = engine.game.instances['tutorial:' + id];
+            tutorial.killCount = 2;
+            const exit = tutorial.friends.find((friend) => friend.type === 'door');
+            tutorial.players[id].pos = { x: exit.pos.x, y: exit.pos.y, direction: UP };
+            engine.tick();
+            handle('keydown', 84);
+        },
         last: (event) => messages.filter((m) => m.event === event).pop(),
         all: (event) => messages.filter((m) => m.event === event),
     };

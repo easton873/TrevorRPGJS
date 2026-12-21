@@ -17,7 +17,7 @@ module.exports = {
 
 function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     let player = makeEntity(
-        {x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN},
+        Object.assign({x: Math.floor(state.gridsize * .5), y: Math.floor(state.gridsize * .5), direction: DOWN}, state.spawn),
         hp, mana, manaRecharge, moves, "magicbolt", 0, GOOD, BAD, entitySingleCollision, doPlayerDamage, null, color,
         null, createPlayerIdleAnimation()
     );

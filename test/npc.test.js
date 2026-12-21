@@ -13,7 +13,7 @@ describe('NPC transactions (server-checked)', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'cl');
-        client.handle('joinGame', '#00ff00', 'Cheat', 0);
+        client.joinTown('#00ff00', 'Cheat', 0);
         p = w.rooms[0].players.cl;
         const probe = w.connect(engine, 'probe');
         probe.handle('static', 'teacherMoves');
