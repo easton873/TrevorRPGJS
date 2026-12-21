@@ -47,9 +47,9 @@ describe('the first run', () => {
         assert.strictEqual(reachable().size, 5);
     });
 
-    it('has a 10x10 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
+    it('has a 20x20 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
         const room = states[TUTORIAL];
-        assert.strictEqual(room.gridsize, 10);
+        assert.strictEqual(room.gridsize, 20);
         assert.strictEqual(room.enemies.length, 2);
         assert.deepStrictEqual(room.enemies.map((e) => e.color).sort(), ['#FFFF00', '#FFFFFF']);
         assert.strictEqual(doors(room).find((d) => d.destination === STARTER).requiredKills, 2);

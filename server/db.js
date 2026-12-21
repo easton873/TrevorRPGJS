@@ -247,10 +247,10 @@ function initSummonerRoom(){
     return room;
 }
 
-// The tutorial (10x10): a dummy and a line walker. The door out needs both dead.
+// The tutorial (20x20): a dummy and a line walker. The door out needs both dead.
 function initTutorialRoom(){
     const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
-    const room = withEntrance(createBattlePlace(10, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
+    const room = withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
     return room;
 }
 
