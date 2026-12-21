@@ -106,7 +106,7 @@ function paintableNpcPlayer(player){
     paintable.party = player.party.map((member) => member.type);
     paintable.roster = player.roster.slice();
     if (player.npc && player.npc.type === "trainer"){
-        paintable.partyCapCost = require('./npc.js').partyCapCost(player);
+        paintable.training = require('./training.js').trainingFor(player);
     }
     if (player.npc && player.npc.type === "nurse"){
         paintable.nurse = require('./npc.js').nurseOffer(player);

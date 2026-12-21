@@ -1,41 +1,40 @@
 import { byId } from '../dom.js';
 import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
-const HEALTH_COST = 10;
-const MANA_COST = 10;
-const REGEN_COST = 50;
 const MAX_PARTY_CAP = 10; // matches the server
 
 const healthView = byId('trainerCurrHealth');
 const manaView = byId('trainerCurrMana');
 const regenView = byId('trainerCurrRegen');
 const partyView = byId('trainerCurrParty');
-const goldView = byId('trainerGold');
+const pointsView = byId('trainerPoints');
 
 const healthBtn = byId('trainerHealthUpgradeBtn');
 const manaBtn = byId('trainerManaUpgradeBtn');
 const regenBtn = byId('trainerRegenUpgradeBtn');
 const partyBtn = byId('trainerPartyUpgradeBtn');
 
+// Every upgrade costs one skill point (earned by levelling up); how much it adds depends on the class,
+// which the server sends as player.training.
 function refresh() {
     const player = getPlayer();
-    goldView.textContent = player.gold;
+    const gain = player.training;
+    pointsView.textContent = player.skillPoints;
     healthView.textContent = player.totalHp;
     manaView.textContent = player.totalMana;
     regenView.textContent = player.manaRecharge;
-
-    byId('trainerHealthCost').textContent = HEALTH_COST;
-    byId('trainerManaCost').textContent = MANA_COST;
-    byId('trainerRegenCost').textContent = REGEN_COST;
-
     partyView.textContent = player.partyCap;
-    const maxedParty = player.partyCap >= MAX_PARTY_CAP;
-    byId('trainerPartyCost').textContent = maxedParty ? '-' : player.partyCapCost;
-    partyBtn.disabled = maxedParty || player.gold < player.partyCapCost;
 
-    healthBtn.disabled = player.gold < HEALTH_COST;
-    manaBtn.disabled = player.gold < MANA_COST;
-    regenBtn.disabled = player.gold < REGEN_COST;
+    byId('trainerHealthGain').textContent = gain.health;
+    byId('trainerManaGain').textContent = gain.mana;
+    byId('trainerRegenGain').textContent = gain.regen;
+    byId('trainerPartyGain').textContent = gain.party;
+
+    const noPoints = !(player.skillPoints >= 1);
+    healthBtn.disabled = noPoints;
+    manaBtn.disabled = noPoints;
+    regenBtn.disabled = noPoints;
+    partyBtn.disabled = noPoints || player.partyCap >= MAX_PARTY_CAP;
 }
 
 export function initTrainer() {

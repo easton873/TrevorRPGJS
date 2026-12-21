@@ -7,6 +7,7 @@ const { findTargetInLine } = require('./algorithm/projectile.js');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity.js');
 const { addObstacle, createCorpse, lookUpObstacle, hasWallBetween } = require('./obstacles.js');
 const { hasEffect } = require('./effects.js');
+const { payPlayers } = require('./rewards.js');
 const { isTransparent } = require('./chain.js');
 const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segmentedBossCollision, segmentedEnemyTakeDamage } = require('./boss.js');
 
@@ -514,9 +515,7 @@ function doEnemyActions(state){
 // returns true if they were removed from the list
 function enemyDeathFunc(state, collection, entity, i){
     if (entity.hp <= 0){
-        for (var key in state.players){
-            state.players[key].gold += entity.gold;
-        }
+        payPlayers(state, entity.gold);
         state.killCount += 1;
         collection.splice(i, 1);
         addObstacle(state, createCorpse(entity.pos, createDimensions(1, 1)));

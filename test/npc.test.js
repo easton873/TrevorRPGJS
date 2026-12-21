@@ -104,27 +104,42 @@ describe('NPC transactions (server-checked)', () => {
     });
 
     describe('trainer', () => {
-        it('sells +1 health, +1 mana and +0.1 mana regen for their prices', () => {
-            at('trainer', 70);
+        const atTrainer = (skillPoints) => { p.npc = { type: 'trainer' }; p.skillPoints = skillPoints; };
+
+        it('sells +3 health, +3 mana and +0.1 mana regen to a standard player, a skill point each', () => {
+            atTrainer(3);
             const { totalHp, hp, totalMana, mana, manaRecharge } = p;
             ask('trainHealth');
             ask('trainMana');
             ask('trainRegen');
-            assert.strictEqual(p.gold, 0);
-            assert.strictEqual(p.totalHp, totalHp + 1);
-            assert.strictEqual(p.hp, hp + 1);
-            assert.strictEqual(p.totalMana, totalMana + 1);
-            assert.strictEqual(p.mana, mana + 1);
+            assert.strictEqual(p.skillPoints, 0);
+            assert.strictEqual(p.totalHp, totalHp + 3);
+            assert.strictEqual(p.hp, hp + 3);
+            assert.strictEqual(p.totalMana, totalMana + 3);
+            assert.strictEqual(p.mana, mana + 3);
             assert.strictEqual(p.manaRecharge, Math.round((manaRecharge + .1) * 10) / 10);
         });
 
-        it('refuses without the gold or away from a trainer', () => {
-            at('trainer', 9);
+        it('gives each class its own amounts: a summoner gets +5 mana but only +2 health', () => {
+            p.playerClass = 3;
+            atTrainer(2);
+            const { totalHp, totalMana } = p;
+            ask('trainHealth');
+            ask('trainMana');
+            assert.strictEqual(p.totalHp, totalHp + 2);
+            assert.strictEqual(p.totalMana, totalMana + 5);
+        });
+
+        it('refuses without a skill point or away from a trainer, and gold does not help', () => {
+            atTrainer(0);
+            p.gold = 1000;
             const totalHp = p.totalHp;
             ask('trainHealth');
-            at('teacher', 1000);
+            atTrainer(5);
+            p.npc = { type: 'teacher' };
             ask('trainHealth');
             assert.strictEqual(p.totalHp, totalHp);
+            assert.strictEqual(p.skillPoints, 5);
             assert.strictEqual(p.gold, 1000);
         });
     });

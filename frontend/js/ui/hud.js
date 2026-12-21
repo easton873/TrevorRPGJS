@@ -28,7 +28,7 @@ export function setPrompt(text) {
 // ---- Player stats ----
 
 export function drawPlayerDisplay(player) {
-    playerInfo.textContent = player.name + " | Level " + player.level;
+    playerInfo.textContent = player.name + " | Level " + player.level + (player.skillPoints > 0 ? " | " + player.skillPoints + " skill points" : "");
     setMeter(levelBar, player.xp, player.nextLevel, "XP " + player.xp + " / " + player.nextLevel);
     setMeter(healthBar, player.hp, player.totalHp, player.hp + " / " + player.totalHp);
     const mana = Math.floor(player.mana * 10) / 10;
