@@ -2,6 +2,7 @@ const { moveRandom, findClosest, createPos } = require("./algorithm/move")
 const { entitySegmentCollision, doDamage, doNoDamage } = require("./entity");
 const { createProjectile } = require("./projectile");
 const { removeItem } = require("./utils");
+const { payPlayers } = require("./rewards");
 const { DOWN, GOOD, BAD } = require("./constants");
 
 module.exports = {
@@ -36,9 +37,7 @@ function segmentedEnemyDeathFunc(state, collection, boss, i){
         }
     }
     if (main){
-        for (var key in state.players){
-            state.players[key].gold += boss.gold;
-        }
+        payPlayers(state, boss.gold);
         state.killCount += 1;
         collection.splice(i, 1);
         return true;

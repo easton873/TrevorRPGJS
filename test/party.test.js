@@ -64,29 +64,29 @@ describe('party', () => {
         assert.strictEqual(p.party.length, 0);
     });
 
-    it('lets the trainer raise the cap, at a rising price, up to a maximum', () => {
-        const atTrainer = (gold) => { p.npc = { type: 'trainer' }; p.gold = gold; };
-        atTrainer(99);
+    it('lets the trainer raise the cap, a skill point each, up to a maximum', () => {
+        const atTrainer = (skillPoints) => { p.npc = { type: 'trainer' }; p.skillPoints = skillPoints; };
+        atTrainer(0);
         ask('trainParty');
-        assert.strictEqual(p.partyCap, PARTY_CAP, 'not enough gold');
-        atTrainer(1000);
+        assert.strictEqual(p.partyCap, PARTY_CAP, 'no skill point');
+        atTrainer(10);
         ask('trainParty');
         assert.strictEqual(p.partyCap, PARTY_CAP + 1);
-        assert.strictEqual(p.gold, 900, 'the first extra place costs 100');
-        assert.strictEqual(client.last('npcTransaction').args[0].partyCapCost, 200, 'the next one costs more');
+        assert.strictEqual(p.skillPoints, 9);
         ask('trainParty');
-        assert.strictEqual(p.gold, 700);
+        assert.strictEqual(p.skillPoints, 8);
 
         atHirer(1000);
         for (let i = 0; i < 6; i++) ask('hire', 'dog');
         assert.strictEqual(p.party.length, PARTY_CAP + 2, 'the new cap is what the hirer enforces');
 
-        p.npc = { type: 'banker' }; p.gold = 1e6;
+        p.npc = { type: 'banker' }; p.skillPoints = 100;
         ask('trainParty');
         assert.strictEqual(p.partyCap, PARTY_CAP + 2, 'only at the trainer');
         p.npc = { type: 'trainer' };
         for (let i = 0; i < 20; i++) ask('trainParty');
         assert.strictEqual(p.partyCap, MAX_PARTY_CAP);
+        assert.strictEqual(p.skillPoints, 100 - (MAX_PARTY_CAP - PARTY_CAP - 2), 'a full party costs no more points');
     });
 
     it('stops at the party cap without taking the gold', () => {

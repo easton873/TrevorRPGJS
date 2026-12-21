@@ -5,16 +5,12 @@
 const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
 const { HIRES, hireMember, reviveMember } = require('./allies.js');
+const { trainingFor } = require('./training.js');
 
 module.exports = {
     npcAction,
     nurseOffer,
-    partyCapCost,
 };
-
-const HEALTH_COST = 10;
-const MANA_COST = 10;
-const REGEN_COST = 50;
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
 const MAX_NUMBER = 1e12;
@@ -28,10 +24,10 @@ const isAt = (player, type) => !!player.npc && player.npc.type === type;
 function npcAction(player, action, arg, extra, catalog, state) {
     switch (action) {
         case "buySpell": return purchaseSpell(player, arg, catalog);
-        case "trainHealth": return train(player, HEALTH_COST, () => { player.totalHp += 1; player.hp += 1; });
-        case "trainMana": return train(player, MANA_COST, () => { player.totalMana += 1; player.mana += 1; });
-        case "trainRegen": return train(player, REGEN_COST, () => {
-            player.manaRecharge = Math.round((player.manaRecharge + .1) * 10) / 10;
+        case "trainHealth": return train(player, (gain) => { player.totalHp += gain.health; player.hp += gain.health; });
+        case "trainMana": return train(player, (gain) => { player.totalMana += gain.mana; player.mana += gain.mana; });
+        case "trainRegen": return train(player, (gain) => {
+            player.manaRecharge = Math.round((player.manaRecharge + gain.regen) * 10) / 10;
         });
         case "trainParty": return trainPartyCap(player);
         case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
@@ -58,22 +54,18 @@ function hire(player, name, state) {
     return true;
 }
 
-function train(player, cost, apply) {
-    if (!isAt(player, "trainer") || player.gold < cost) return false;
-    player.gold -= cost;
-    apply();
+/** Training costs one skill point; how much it adds depends on the player's class (see training.js). */
+function train(player, apply) {
+    if (!isAt(player, "trainer") || !(player.skillPoints >= 1)) return false;
+    player.skillPoints -= 1;
+    apply(trainingFor(player));
     return true;
 }
 
-/** Each extra place in the party costs more than the last: 100, 200, 300... gold. */
-function partyCapCost(player) {
-    return 100 * (player.partyCap - 2);
-}
-
-/** The trainer raises how many people the player can hire by one, up to MAX_PARTY_CAP. */
+/** The trainer raises how many people the player can hire, up to MAX_PARTY_CAP. */
 function trainPartyCap(player) {
     if (!isAt(player, "trainer") || player.partyCap >= MAX_PARTY_CAP) return false;
-    return train(player, partyCapCost(player), () => { player.partyCap += 1; });
+    return train(player, (gain) => { player.partyCap = Math.min(MAX_PARTY_CAP, player.partyCap + gain.party); });
 }
 
 function transfer(player, from, to, amount) {

@@ -29,6 +29,35 @@ describe('gold', () => {
         assert.strictEqual(b.player.gold, 7);
     });
 
+    it('pays experience the same way, the same amount as the gold, and levels up with a skill point', () => {
+        const a = w.addPlayer(state, { name: 'A' });
+        const enemy = w.placeEnemy(state, 20, 20);
+        enemy.gold = 7;
+        enemy.hp = 0;
+        w.tick(2);
+        assert.strictEqual(a.player.xp, 7);
+        assert.strictEqual(a.player.level, 1);
+        const second = w.placeEnemy(state, 20, 20);
+        second.gold = 4;
+        second.hp = 0;
+        w.tick(2);
+        assert.strictEqual(a.player.xp, 11);
+        assert.strictEqual(a.player.level, 2, '10 experience is the first level');
+        assert.strictEqual(a.player.skillPoints, 1);
+        assert.strictEqual(a.player.nextLevel, 31);
+    });
+
+    it('a big payout can be worth several levels, and experience is kept on death', () => {
+        const a = w.addPlayer(state, { name: 'A' });
+        const enemy = w.placeEnemy(state, 20, 20);
+        enemy.gold = 100;
+        enemy.hp = 0;
+        w.tick(2);
+        assert.strictEqual(a.player.level, 4);
+        assert.strictEqual(a.player.skillPoints, 3);
+        assert.strictEqual(a.player.xp, 100);
+    });
+
     it('does not pay players who are in a different room', () => {
         const elsewhere = w.addPlayer(w.rooms[2], { name: 'Elsewhere' });
         w.addPlayer(state);
