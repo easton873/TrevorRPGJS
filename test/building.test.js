@@ -145,3 +145,27 @@ describe('the hospital', () => {
         assert.deepStrictEqual({ x: town.players.hero.pos.x, y: town.players.hero.pos.y }, { x: d.pos.x - 1, y: d.pos.y });
     });
 });
+
+describe('the town road', () => {
+    const town = w.rooms[0];
+    const roadAt = (x, y) => { const o = town.obstacles.lookup[x] && town.obstacles.lookup[x][y]; return o; };
+    const road = (x, y) => town.obstacles.content.some((o) => o.image === 'cobblestone' &&
+        x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
+
+    it('is walkable cobblestone from the way to the rooms down to where you spawn', () => {
+        const top = town.friends.find((f) => f.type === 'door' && f.pos.y === 0);
+        assert.ok(road(top.pos.x, 1) && road(top.pos.x + 1, 1), 'starts right below the door to the rooms');
+        assert.ok(road(w.db.TOWN_SPAWN.x, w.db.TOWN_SPAWN.y) || road(w.db.TOWN_SPAWN.x - 1, w.db.TOWN_SPAWN.y), 'reaches the spawn point');
+        assert.ok(!(roadAt(top.pos.x, 5) || {}).unpassable, 'you can walk on it');
+    });
+
+    it('has a branch to the front of every building door, and never runs under a building', () => {
+        town.friends.filter((f) => f.building).forEach((door) => {
+            assert.ok(road(door.landing.x, door.landing.y), `the road reaches the front of the door at ${door.pos.x},${door.pos.y}`);
+        });
+        town.obstacles.content.filter((o) => o.unpassable && o.pos.y > 0).forEach((wall) => {
+            for (let x = wall.pos.x; x < wall.pos.x + wall.dimensions.x; x++)
+                for (let y = wall.pos.y; y < wall.pos.y + wall.dimensions.y; y++) assert.ok(!road(x, y), `(${x},${y}) is a wall, not road`);
+        });
+    });
+});

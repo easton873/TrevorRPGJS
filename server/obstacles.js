@@ -2,6 +2,7 @@
 module.exports = {
     createWall,
     createLava,
+    createRoad,
     createHole,
     createCorpse,
     handleObstacles,
@@ -35,6 +36,16 @@ function createWall(pos, dimensions, image = "stone"){
         dimensions: dimensions,
         unpassable: true,
         image: image,
+    };
+}
+
+// A road you can walk on: it is only there to look at.
+function createRoad(pos, dimensions){
+    return {
+        pos: pos,
+        dimensions: dimensions,
+        unpassable: false,
+        image: "cobblestone",
     };
 }
 

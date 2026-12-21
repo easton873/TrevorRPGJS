@@ -10,7 +10,7 @@ function makePaintableObstacles(obstacles){
     let paintableObstacles = [];
     obstacles.content.forEach(function(obstacle){
         let paintableObstacle = {
-            pos: obstacle.pos,
+            pos: {x: obstacle.pos.x, y: obstacle.pos.y}, // (no direction: it is only for things that move)
             dimensions: obstacle.dimensions,
             image: obstacle.image,
             animation: obstacle.animation,

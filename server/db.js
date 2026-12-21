@@ -9,7 +9,7 @@ createBuildingDoor, createBuildingExit} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
-const { createObstacles, createLava, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
+const { createObstacles, createLava, createRoad, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
 
 function emptyList(){
     return [];
@@ -73,7 +73,7 @@ const teacherNpc = createTeacher(38, 16);
 const nurseNpc = createNurse(8, 4);
 const upgraderNpc = createUpgrader(14, 8);
 const bankerNpc = createBanker(4, 2);
-const hirerNpc = createHirer(24, 26);
+const hirerNpc = createHirer(20, 26);
 const TOWN_NPCS = [trainerNpc, teacherNpc, upgraderNpc, hirerNpc];
 const TOWN_UNLOCKED_BY = new Map([
     [teacherNpc, 'firstBossBeaten'],
@@ -138,11 +138,25 @@ const TOWN_BUILDINGS = [
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
 });
 
+// The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
+// front of each building's door.
+function townRoads(){
+    const left = getCenter(TOWN_WIDTH);
+    const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 2))];
+    TOWN_BUILDINGS.forEach(function(building){
+        const landing = building.door.landing;
+        const from = Math.min(landing.x, left);
+        const to = Math.max(landing.x, left + 1);
+        roads.push(createRoad(createPos(from, landing.y), createDimensions(to - from + 1, 2)));
+    });
+    return roads;
+}
+
 function initTownPlace(){
-    let obstacles = () => {return createObstacles([
+    let obstacles = () => {return createObstacles(townRoads().concat([
         createWall(createPos(0, 0), createDimensions(getCenter(TOWN_WIDTH), 1)),
         createWall(createPos(getCenter(TOWN_WIDTH) + 2, 0), createDimensions(TOWN_WIDTH - getCenter(TOWN_WIDTH) - 2, 1)),
-    ].concat(...TOWN_BUILDINGS.map(buildingWalls)))};
+    ]).concat(...TOWN_BUILDINGS.map(buildingWalls)))};
     const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
         obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
     town.spawn = TOWN_SPAWN;
