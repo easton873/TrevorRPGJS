@@ -114,9 +114,13 @@ export function drawObstacle(obstacle, player){
     let image = BACKGROUND_DIR;
     image += obstacle.animation ? obstacle.image + "_" + obstacle.animation : obstacle.image;
     image += ".png";
+    const picture = obstacle.picture; // part of a bigger picture: each square is its own tile of it
     for (let i = 0; i < yLength; ++i){
         for (let k = 0; k < xLength; ++k){
-            ctx.drawImage(createImage(image), x + (k * size), y + (i * size), size, size);
+            const tile = picture ?
+                BACKGROUND_DIR + picture.name + "_" + (obstacle.pos.x + k - picture.x) + "_" + (obstacle.pos.y + i - picture.y) + ".png" :
+                image;
+            ctx.drawImage(createImage(tile), x + (k * size), y + (i * size), size, size);
         }
     }
 }

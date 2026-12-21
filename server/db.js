@@ -108,7 +108,7 @@ function buildingWalls(building){
             return null;
         }
         if (building.picture){
-            return building.picture + "_" + i + "_" + j; // one tile of the picture (bank_0_0.png ...)
+            return building.picture; // every tile of it is the same wall: the picture is told which tile each square is
         }
         const red = building.cross && ((i == middle && Math.abs(j - middle) <= 1) || (j == middle && Math.abs(i - middle) <= 1));
         return red ? "red" : "white";
@@ -121,7 +121,12 @@ function buildingWalls(building){
                 continue;
             }
             if (image){
-                walls.push(createWall(createPos(building.x + runStart, building.y + j), createDimensions(i - runStart, 1), image));
+                const wall = createWall(createPos(building.x + runStart, building.y + j), createDimensions(i - runStart, 1), image);
+                if (building.picture){
+                    // the picture is cut into a tile per square (bank_0_0.png ...), counted from the building's corner
+                    wall.picture = {name: building.picture, x: building.x, y: building.y};
+                }
+                walls.push(wall);
             }
             runStart = i;
         }
@@ -131,7 +136,7 @@ function buildingWalls(building){
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
-    {name: "bank", x: 6, y: 28, size: 4, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
+    {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 3, size: 5, side: LEFT, cross: true},
 ].map(function(building){
     const spot = buildingDoorSpot(building);

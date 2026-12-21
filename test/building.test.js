@@ -21,24 +21,27 @@ describe('the bank', () => {
         hero = () => town.players.hero || bank.players.hero;
     });
 
-    it('is a 4x4 block in the town that you cannot walk through, with a doorway in its bottom row', () => {
+    it('is a 6x6 block in the town that you cannot walk through, with a doorway in its bottom row', () => {
         const door = doorToBank();
         assert.ok(door, 'the town has a door to the bank (the hand-built map has everything unlocked)');
         const solid = (x, y) => { const o = w.rooms[0].obstacles.lookup[x] && w.rooms[0].obstacles.lookup[x][y]; return !!(o && o.unpassable); };
-        const x0 = door.pos.x - 1, y0 = door.pos.y - 3;
-        for (let y = y0; y < y0 + 3; y++) for (let x = x0; x < x0 + 4; x++) assert.ok(solid(x, y), `(${x},${y}) is wall`);
-        assert.ok(solid(x0, y0 + 3) && solid(x0 + 3, y0 + 3), 'the corners of the bottom row are wall');
+        const x0 = door.pos.x - 2, y0 = door.pos.y - 5;
+        for (let y = y0; y < y0 + 5; y++) for (let x = x0; x < x0 + 6; x++) assert.ok(solid(x, y), `(${x},${y}) is wall`);
+        for (const x of [x0, x0 + 1, x0 + 4, x0 + 5]) assert.ok(solid(x, y0 + 5), `(${x},${y0 + 5}) in the bottom row is wall`);
         assert.ok(!solid(door.pos.x, door.pos.y) && !solid(door.pos.x + 1, door.pos.y), 'the doorway is open');
     });
 
-    it('is drawn as the bank picture, one tile per square (the doorway is left out)', () => {
+    it('is drawn as the bank picture, one tile of it per square (the doorway is left out)', () => {
         const door = doorToBank();
-        const images = town.obstacles.content.filter((o) => /^bank_/.test(o.image)).map((o) => o.image).sort();
-        assert.strictEqual(images.length, 14);
-        assert.ok(!images.includes('bank_1_3') && !images.includes('bank_2_3'));
-        assert.ok(images.includes('bank_0_0') && images.includes('bank_3_3'));
-        const o = town.obstacles.content.find((o) => o.image === 'bank_0_0');
-        assert.deepStrictEqual({ x: o.pos.x, y: o.pos.y }, { x: door.pos.x - 1, y: door.pos.y - 3 });
+        const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'bank');
+        const squares = new Set();
+        pieces.forEach((o) => {
+            assert.deepStrictEqual({ x: o.picture.x, y: o.picture.y }, { x: door.pos.x - 2, y: door.pos.y - 5 }, 'tiles count from the corner');
+            for (let x = o.pos.x; x < o.pos.x + o.dimensions.x; x++) for (let y = o.pos.y; y < o.pos.y + o.dimensions.y; y++) squares.add(x + ',' + y);
+        });
+        assert.strictEqual(squares.size, 34, 'all but the two doorway squares');
+        assert.ok(!squares.has(door.pos.x + ',' + door.pos.y) && !squares.has((door.pos.x + 1) + ',' + door.pos.y));
+        assert.ok(pieces.length <= 8, 'merged into a few pieces, not one per square');
     });
 
     it('is 10 wide and 20 deep, with the banker at the far end', () => {

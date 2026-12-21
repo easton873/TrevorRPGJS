@@ -13,6 +13,7 @@ function makePaintableObstacles(obstacles){
             pos: {x: obstacle.pos.x, y: obstacle.pos.y}, // (no direction: it is only for things that move)
             dimensions: obstacle.dimensions,
             image: obstacle.image,
+            picture: obstacle.picture,
             animation: obstacle.animation,
             dead: obstacle.dead,
         }
