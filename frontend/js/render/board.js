@@ -1,6 +1,20 @@
 import { BACKGROUND_DIR } from '../config.js';
-import { ctx, size } from '../state.js';
+import { VIEW_SIZE } from '../config.js';
+import { canvas, ctx, size, cameraX, cameraY, setCamera } from '../state.js';
 import { createImage } from './images.js';
+
+// Moves the view so the player is in the middle (a square is centered on its middle), and blanks the canvas.
+// Everything drawn after this is in room coordinates, so nothing else needs to know about the camera.
+// What shows past the walls of the room.
+const OUTSIDE_COLOR = "#000000";
+
+export function startFrame(player){
+    if (player) setCamera(player.pos.x + 0.5 - VIEW_SIZE / 2, player.pos.y + 0.5 - VIEW_SIZE / 2);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.fillStyle = OUTSIDE_COLOR;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.translate(Math.round(-cameraX * size), Math.round(-cameraY * size));
+}
 
 export function drawBoard(gameState){
     let gridsize = gameState.gridsize;

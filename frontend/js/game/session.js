@@ -1,7 +1,8 @@
 // Server -> client game flow: joining, room changes, and the per-frame paint.
 
+import { VIEW_SIZE } from '../config.js';
 import { playMusic } from '../audio/music.js';
-import { drawBoard } from '../render/board.js';
+import { drawBoard, startFrame } from '../render/board.js';
 import {
     drawAlly, drawEnemy, drawFriend, drawObstacle, paintMyPlayer, paintPlayer
 } from '../render/entities.js';
@@ -50,7 +51,8 @@ export function init(game, id) {
 
     setBgColor(gameState.color);
     ctx.fillStyle = bgColor;
-    setSize(canvas.width / gameState.gridsize);
+    setSize(canvas.width / VIEW_SIZE);
+    startFrame(null);
     drawBoard(gameState);
     document.addEventListener('keydown', keydown);
     setGameActive(true);
@@ -61,8 +63,7 @@ export function init(game, id) {
 export function handleChangeRoom(game) {
     const gameState = game.states[game.clientRooms[clientId]];
     playMusic(gameState);
-    setSize(canvas.width / gameState.gridsize);
-    drawBoard(gameState);
+    setSize(canvas.width / VIEW_SIZE);
 }
 
 let latestState = null;
@@ -101,8 +102,9 @@ function paintGame(state) {
     const hint = state.hint || null;
     if (hint && hint !== lastHint) showToast(hint, 9000);
     lastHint = hint;
-    drawBoard(state);
     const currPlayer = state.players[clientId];
+    startFrame(currPlayer);
+    drawBoard(state);
     drawPlayerDisplay(currPlayer);
     renderMoves(currPlayer);
     renderEffects(currPlayer);
