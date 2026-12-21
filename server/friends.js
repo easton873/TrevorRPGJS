@@ -1,5 +1,6 @@
 const {UP, LEFT, DOWN, RIGHT, SAFE_PLACE} = require('./constants.js');
 const {getDistance, getCenter} = require("./utils");
+const { roomWidth, roomHeight } = require('./algorithm/move.js');
 const {createAll} = require('./moves.js');
 const { entitySingleCollision } = require('./entity.js');
 const { orientRoom } = require('./rotate.js');
@@ -10,6 +11,8 @@ module.exports = {
     createSideDoor,
     createEntranceDoor,
     createExitDoor,
+    createBuildingDoor,
+    createBuildingExit,
     addDoor,
     connectRooms,
     findEntrance,
@@ -108,17 +111,20 @@ function createHirer(x, y){
 
 // A door sits in the middle of one side of a room and is two squares wide. `direction` is the side
 // of the room it is on (UP is the top wall...), so it also says which way you walk out through it.
-function createSideDoor(states, gridsize, side, destination, requiredKills){
-    const center = getCenter(gridsize);
+// `size` is the room (or just its gridsize, for a square one).
+function createSideDoor(states, size, side, destination, requiredKills){
+    const room = typeof size === "number" ? {gridsize: size} : size;
+    const width = roomWidth(room);
+    const height = roomHeight(room);
     switch(side){
         case UP:
-            return createDoor(states, center, 0, UP, destination, requiredKills);
+            return createDoor(states, getCenter(width), 0, UP, destination, requiredKills);
         case DOWN:
-            return createDoor(states, center, gridsize - 1, DOWN, destination, requiredKills);
+            return createDoor(states, getCenter(width), height - 1, DOWN, destination, requiredKills);
         case LEFT:
-            return createDoor(states, 0, center, LEFT, destination, requiredKills);
+            return createDoor(states, 0, getCenter(height), LEFT, destination, requiredKills);
         case RIGHT:
-            return createDoor(states, gridsize - 1, center, RIGHT, destination, requiredKills);
+            return createDoor(states, width - 1, getCenter(height), RIGHT, destination, requiredKills);
     }
     throw new Error("Not a side of a room: " + side);
 }
@@ -141,13 +147,39 @@ function createExitDoor(gridsize){
     return door;
 }
 
+// A door in the wall of a building, on the outside, on `side` of it: it leads inside, and when you come back out you
+// land on the square in front of it (`landing`), not on the door.
+function createBuildingDoor(x, y, side, destination){
+    const door = createDoor([], x, y, side, null, 0);
+    door.destination = destination;
+    door.landing = stepOut(door.pos, side);
+    door.building = true;
+    return door;
+}
+
+// The way out of a building's inside, on the side of the room you came in by (`side`): back to `destination`.
+// It is part of the room, so it survives the map being laid out again.
+function createBuildingExit(room, side, destination){
+    const door = createSideDoor([], room, side, null, 0);
+    door.destination = destination;
+    door.exit = true;
+    door.landing = stepOut(door.pos, oppositeSide(side)); // inside the room, away from the wall the door is in
+    return door;
+}
+
+// The square one step from `pos` in the direction `side`.
+function stepOut(pos, side){
+    const step = {[UP]: [0, -1], [DOWN]: [0, 1], [LEFT]: [-1, 0], [RIGHT]: [1, 0]}[side];
+    return {x: pos.x + step[0], y: pos.y + step[1]};
+}
+
 function findEntrance(room){
     return room.friends.find((friend) => friend.entrance) || null;
 }
 
 // Doors are added on the fly, to whichever side of the room (as it is now, rotated or not) you like.
 function addDoor(states, room, side, destination, requiredKills){
-    const door = createSideDoor(states, room.gridsize, side, destination, requiredKills);
+    const door = createSideDoor(states, room, side, destination, requiredKills);
     room.friends.push(door);
     return door;
 }

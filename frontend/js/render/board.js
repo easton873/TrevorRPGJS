@@ -17,11 +17,13 @@ export function startFrame(player){
 }
 
 export function drawBoard(gameState){
-    let gridsize = gameState.gridsize;
+    // rooms are square (a gridsize) unless they have a width and a height of their own
+    const width = gameState.width || gameState.gridsize;
+    const height = gameState.height || gameState.gridsize;
     let imageFile = gameState.backgroundImage ? gameState.backgroundImage + ".png" : "stone.png";
     const image = createImage(BACKGROUND_DIR + imageFile);
-    for (let i = 0; i < gridsize; ++i){
-        for (let k = 0; k < gridsize; ++k){
+    for (let i = 0; i < height; ++i){
+        for (let k = 0; k < width; ++k){
             const x = k * size;
             const y = i * size;
             ctx.drawImage(image, x, y, size, size);

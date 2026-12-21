@@ -1,6 +1,6 @@
 // imports for the future
 const { moveStraight, moveArea, moveAreaFromCenter, chainMove, instantMove, burnOut, moveAura, moveThickAura, moveFrontWall, noMove,
-findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, moveStreamWave, posEqual, seekerSeekTarget} = require('./algorithm/move.js');
+findClosest, inFront, moveRandom, seekTarget, createPos, moveDirectionalWave, moveStreamWave, posEqual, seekerSeekTarget, roomWidth, roomHeight} = require('./algorithm/move.js');
 const { findTargetInLine, findChainTargets } = require('./algorithm/projectile.js');
 const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
@@ -310,8 +310,8 @@ function createAuraProj(state, makeAura, pos, targetTeam, projRange){
     proj.range = projRange;
     proj.numUses = 1;
     proj.bloom = function(at){
-        const edge = state.gridsize - 1; // a proj that left the room blooms at the edge instead
-        const aura = makeAura(createPos(Math.min(Math.max(at.x, 0), edge), Math.min(Math.max(at.y, 0), edge), at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
+        // a proj that left the room blooms at the edge instead
+        const aura = makeAura(createPos(Math.min(Math.max(at.x, 0), roomWidth(state) - 1), Math.min(Math.max(at.y, 0), roomHeight(state) - 1), at.direction), targetTeam, moveAura, checkAuraCollision, auraOnCollision);
         aura.type = "damageaura";
         aura.passesThroughWalls = true; // it may bloom on the wall it hit; only the room's edge ends it
         state.projectiles.push(aura);

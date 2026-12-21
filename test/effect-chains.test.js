@@ -491,7 +491,7 @@ describe('after dying and in town', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'p');
-        client.handle('joinGame', '#ff0000', 'Pat', 0);
+        client.joinTown('#ff0000', 'Pat', 0);
     });
 
     it('a player who dies frozen and slowed respawns at normal speed with no effects', () => {

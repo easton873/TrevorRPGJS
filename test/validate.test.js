@@ -10,7 +10,7 @@ describe('validation of client messages', () => {
     const frameOf = (client) => JSON.parse(client.last('gameState').args[0]).states[0];
     const join = (id, name = 'Tester', color = '#ff0000', cls = 0) => {
         const c = w.connect(engine, id);
-        c.handle('joinGame', color, name, cls);
+        c.joinTown(color, name, cls);
         return c;
     };
     // The player object the engine really holds (paint output is slimmed down).

@@ -13,12 +13,12 @@ describe('dying and respawning', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'hero');
-        client.handle('joinGame', '#ff0000', 'Hero', 0);
+        client.joinTown('#ff0000', 'Hero', 0);
         me = () => Object.values(w.rooms).map((room) => room.players.hero).find(Boolean);
     });
 
     function walkThroughTheDoor() {
-        w.rooms[w.SAFE_ROOM].players.hero.pos = { x: 14, y: 1, direction: 1 }; // under the door at the top of the town
+        w.rooms[w.SAFE_ROOM].players.hero.pos = { x: 24, y: 1, direction: 1 }; // under the door at the top of the town
         engine.tick();                  // the town notices the player is at the door
         client.handle('keydown', KEY_TRAVEL);
     }
@@ -53,7 +53,7 @@ describe('dying and respawning', () => {
 
     it('the game keeps running for everyone else after a death', () => {
         const friend = w.connect(engine, 'friend');
-        friend.handle('joinGame', '#0000ff', 'Buddy', 0);
+        friend.joinTown('#0000ff', 'Buddy', 0);
         walkThroughTheDoor();
         const hero = w.rooms[w.BATTLE_ROOM].players.hero;
         hero.hp = 0;

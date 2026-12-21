@@ -16,7 +16,7 @@ describe('party', () => {
         w.rooms.forEach(w.resetRoom);
         engine = w.createEngine();
         client = w.connect(engine, 'cl');
-        client.handle('joinGame', '#00ff00', 'Tester', 0);
+        client.joinTown('#00ff00', 'Tester', 0);
         town = w.rooms[w.SAFE_ROOM];
         p = town.players.cl;
         p.pos.x = 10;
@@ -114,7 +114,7 @@ describe('party', () => {
         atHirer(100);
         ask('hire', 'dog');
         ask('hire', 'dog');
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         p.pos.x = 7;
@@ -132,7 +132,7 @@ describe('party', () => {
     it('survives the room it left resetting, since it left with you', () => {
         atHirer(100);
         ask('hire', 'dog');
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         client.handle('keydown', 84);
@@ -142,10 +142,10 @@ describe('party', () => {
         assert.ok(w.rooms[door.destination].allies.includes(p.party[0]));
     });
 
-    const nurse = () => town.friends.find((f) => f.type === 'nurse');
+    const nurse = () => w.rooms[18].friends.find((f) => f.type === 'nurse'); // in the hospital
     const atNurse = (gold) => { p.npc = nurse(); p.gold = gold; };
     const goOut = () => {
-        const door = town.friends.find((f) => f.type === 'door');
+        const door = town.friends.find((f) => f.type === 'door' && !f.building);
         p.door = door;
         door.unlocked = true;
         client.handle('keydown', 84);

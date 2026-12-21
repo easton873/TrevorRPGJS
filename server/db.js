@@ -1,14 +1,15 @@
 const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
-const { createDimensions, obstacleHash, len } = require("./utils");
+const { createDimensions, obstacleHash, len, getCenter } = require("./utils");
 const { generateMap, disconnectRooms, seededRandom } = require('./generate.js');
 const { progress } = require('./progress.js');
 const {createEntranceDoor, createExitDoor, connectRooms,
-createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer} = require('./friends.js');
+createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer,
+createBuildingDoor, createBuildingExit} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
-const { createObstacles, createLava, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
+const { createObstacles, createLava, createRoad, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
 
 function emptyList(){
     return [];
@@ -52,33 +53,154 @@ function createBattlePlace(gridsize, enemiesFunc, alliesFunc, friends, obstacles
     return place;
 }
 
+// A room that is not square.
+function sized(place, width, height){
+    place.width = width;
+    place.height = height;
+    place.gridsize = Math.max(width, height);
+    return place;
+}
+
 // Everyone who lives in the safe place. The trainer, upgrader and nurse are always there; the rest move in as
-// bosses are beaten (see applyTownPhase).
-const TOWN_SIZE = 30;
-const trainerNpc = createTrainer(Math.floor(TOWN_SIZE * .2), Math.floor(TOWN_SIZE / 2));
-const teacherNpc = createTeacher(Math.floor(TOWN_SIZE * .8), Math.floor(TOWN_SIZE * .4));
-const nurseNpc = createNurse(Math.floor(TOWN_SIZE * .6), Math.floor(TOWN_SIZE * .9));
-const upgraderNpc = createUpgrader(Math.floor(TOWN_SIZE * .3), Math.floor(TOWN_SIZE * .2));
-const bankerNpc = createBanker(Math.floor(TOWN_SIZE * .15), Math.floor(TOWN_SIZE * .85));
-const hirerNpc = createHirer(Math.floor(TOWN_SIZE * .5), Math.floor(TOWN_SIZE * .7));
-const TOWN_NPCS = [trainerNpc, teacherNpc, nurseNpc, upgraderNpc, bankerNpc, hirerNpc];
+// bosses are beaten (see applyTownPhase). The banker lives in the bank, a building: it is there from the start,
+// but its door only opens once the banker has moved in.
+const TOWN_WIDTH = 50;
+const TOWN_HEIGHT = 40;
+// Where you land in the town when you walk out of the tutorial, and when you come back to life.
+const TOWN_SPAWN = {x: Math.floor(TOWN_WIDTH / 2), y: TOWN_HEIGHT - 3};
+const trainerNpc = createTrainer(10, 20);
+const teacherNpc = createTeacher(38, 16);
+const nurseNpc = createNurse(8, 4);
+const upgraderNpc = createUpgrader(14, 8);
+const bankerNpc = createBanker(4, 2);
+const hirerNpc = createHirer(20, 26);
+const TOWN_NPCS = [trainerNpc, teacherNpc, upgraderNpc, hirerNpc];
 const TOWN_UNLOCKED_BY = new Map([
-    [teacherNpc, 'firstBossBeaten'], [bankerNpc, 'firstBossBeaten'],
+    [teacherNpc, 'firstBossBeaten'],
     [hirerNpc, 'secondBossBeaten'],
 ]);
 
+// A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
+// side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
+// `cross` paints a red cross in the middle (the hospital); `picture` stretches one picture (res/bg/<name>.png) over the whole building instead.
+function buildingDoorSpot(building){
+    const middle = getCenter(building.size);
+    switch(building.side){
+        case DOWN: return {x: building.x + middle, y: building.y + building.size - 1};
+        case UP: return {x: building.x + middle, y: building.y};
+        case LEFT: return {x: building.x, y: building.y + middle};
+        case RIGHT: return {x: building.x + building.size - 1, y: building.y + middle};
+    }
+}
+
+// The building's tiles, a row at a time, with runs of the same colour joined into one wall (frames are sent often).
+function buildingWalls(building){
+    const spot = buildingDoorSpot(building);
+    const sideways = building.side == UP || building.side == DOWN;
+    const middle = Math.floor(building.size / 2);
+    const walls = [];
+    const tileImage = function(i, j){
+        const x = building.x + i;
+        const y = building.y + j;
+        const inDoorway = sideways ? (y == spot.y && (x == spot.x || x == spot.x + 1)) :
+                                     (x == spot.x && (y == spot.y || y == spot.y + 1));
+        if (inDoorway){
+            return null;
+        }
+        if (building.picture){
+            return building.picture; // every tile of it is the same wall: the picture is told which tile each square is
+        }
+        const red = building.cross && ((i == middle && Math.abs(j - middle) <= 1) || (j == middle && Math.abs(i - middle) <= 1));
+        return red ? "red" : "white";
+    };
+    for (let j = 0; j < building.size; ++j){
+        let runStart = 0;
+        for (let i = 1; i <= building.size; ++i){
+            const image = tileImage(runStart, j);
+            if (i < building.size && tileImage(i, j) == image){
+                continue;
+            }
+            if (image){
+                const wall = createWall(createPos(building.x + runStart, building.y + j), createDimensions(i - runStart, 1), image);
+                if (building.picture){
+                    // one picture (bank.png) stretched over the whole building: where its corner is and how many squares across
+                    wall.picture = {name: building.picture, x: building.x, y: building.y, size: building.size};
+                }
+                walls.push(wall);
+            }
+            runStart = i;
+        }
+    }
+    return walls;
+}
+
+// Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
+const TOWN_BUILDINGS = [
+    {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
+    {name: "hospital", x: 29, y: 3, size: 5, side: LEFT, cross: true},
+].map(function(building){
+    const spot = buildingDoorSpot(building);
+    return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
+});
+
+// The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
+// front of each building's door.
+function townRoads(){
+    const left = getCenter(TOWN_WIDTH);
+    const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 2))];
+    TOWN_BUILDINGS.forEach(function(building){
+        const landing = building.door.landing;
+        const from = Math.min(landing.x, left);
+        const to = Math.max(landing.x, left + 1);
+        roads.push(createRoad(createPos(from, landing.y), createDimensions(to - from + 1, 2)));
+    });
+    return roads;
+}
+
 function initTownPlace(){
-    let obstacles = () => {return createObstacles([
-        createWall(createPos(0, 0), createDimensions(14, 1)),
-        createWall(createPos(16, 0), createDimensions(14, 1)),
-    ])};
-    return createPlace(TOWN_SIZE, emptyList, emptyList, TOWN_NPCS.slice(),
-    obstacles, "grass", SAFE_PLACE, "passiveSong.mp3");
+    let obstacles = () => {return createObstacles(townRoads().concat([
+        createWall(createPos(0, 0), createDimensions(getCenter(TOWN_WIDTH), 1)),
+        createWall(createPos(getCenter(TOWN_WIDTH) + 2, 0), createDimensions(TOWN_WIDTH - getCenter(TOWN_WIDTH) - 2, 1)),
+    ]).concat(...TOWN_BUILDINGS.map(buildingWalls)))};
+    const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
+        obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
+    town.spawn = TOWN_SPAWN;
+    return town;
+}
+
+// The town's NPCs and building doors: all of them, or just whoever the bosses have unlocked so far.
+function townFriends(onlyUnlocked){
+    const open = (key) => !onlyUnlocked || !key || progress[key];
+    return TOWN_NPCS.filter((npc) => open(TOWN_UNLOCKED_BY.get(npc)))
+        .concat(TOWN_BUILDINGS.filter((building) => open(building.unlockedBy)).map((building) => building.door));
 }
 
 // Puts in the town whoever has been unlocked so far. Only call it with the town's doors off (it keeps the NPCs).
 function applyTownPhase(){
-    townPlace.friends = TOWN_NPCS.filter((npc) => !TOWN_UNLOCKED_BY.has(npc) || progress[TOWN_UNLOCKED_BY.get(npc)]);
+    townPlace.friends = townFriends(true);
+}
+
+// The inside of the bank: 10 wide, 20 deep, the banker at the far end and the way out at the bottom.
+function initBankPlace(){
+    const bank = sized(createPlace(20, emptyList, emptyList, [bankerNpc], emptyObstacles, "stone_floor2", SAFE_PLACE,
+        "passiveSong.mp3"), 10, 20);
+    bank.friends.push(createBuildingExit(bank, DOWN, 0));
+    return bank;
+}
+
+// The inside of the hospital: 10 by 10 on a tiled floor, you come in by the door on the left and the nurse is on the right.
+function initHospitalPlace(){
+    const hospital = sized(createPlace(10, emptyList, emptyList, [nurseNpc], emptyObstacles, "hospital_floor", SAFE_PLACE,
+        "passiveSong.mp3"), 10, 10);
+    hospital.friends.push(createBuildingExit(hospital, LEFT, 0));
+    return hospital;
+}
+
+// Hooks the buildings up to their insides: the door in the town leads to the building.
+function connectBuildings(states){
+    TOWN_BUILDINGS.forEach(function(building){
+        building.door.destination = states.indexOf(building.room);
+    });
 }
 
 function initStarterPlace(){
@@ -247,10 +369,17 @@ function initSummonerRoom(){
     return room;
 }
 
-// The tutorial (20x20): a dummy and a line walker. The door out needs both dead.
-function initTutorialRoom(){
+// The tutorial (20x20): a dummy and a line walker. The door out needs both dead and leads to the town. Everyone
+// gets their own (the engine makes one when a player joins and throws it away when they leave), so nothing in
+// here is shared and it is not one of the `states`.
+function createTutorialRoom(){
     const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
-    const room = withEntrance(createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3"));
+    const room = createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3");
+    room.spawn = {x: 10, y: 17, direction: UP};
+    const exit = createExitDoor(room.gridsize);
+    exit.requiredKills = 2;
+    exit.arrival = Object.assign({}, TOWN_SPAWN);
+    room.friends.push(exit);
     return room;
 }
 
@@ -342,8 +471,11 @@ const icePlace = initIceRoom();
 const demonPlace = initEnergyDemonRoom();
 const shockwaverPlace = initShockwaverRoom();
 const lavaPlace = initLavaRoom();
-const tutorialPlace = initTutorialRoom();
 const summonerPlace = initSummonerRoom();
+const bankPlace = initBankPlace();
+const hospitalPlace = initHospitalPlace();
+TOWN_BUILDINGS[0].room = bankPlace;
+TOWN_BUILDINGS[1].room = hospitalPlace;
 
 function initStates(){
     const states =  [
@@ -363,9 +495,11 @@ function initStates(){
         kamikazePlace,
         orbPlace,
         lightningPlace,
-        tutorialPlace,
-        summonerPlace
+        summonerPlace,
+        bankPlace,
+        hospitalPlace
     ];
+    connectBuildings(states);
     if (USE_GENERATED_MAP){
         layoutMap(states);
         // Whenever everyone is back in the safe place (see resetRoomsOnSafeArrival) the map is laid out again,
@@ -385,7 +519,7 @@ function initStates(){
 const USE_GENERATED_MAP = !(typeof process !== 'undefined' && process.env && process.env.HAND_BUILT_MAP);
 
 // Lays the map out from how far the game has got. Before the first boss is beaten it is the same short run
-// every time (tutorial, starter, basic spawner, summoner); after it, the difficulty 2 rooms are dealt out at
+// every time (starter, basic spawner, summoner); after it, the difficulty 2 rooms are dealt out at
 // random with the current boss at the end, over and over until there is more.
 function layoutMap(states){
     disconnectRooms(states);
@@ -400,8 +534,7 @@ function layoutMap(states){
 
 // Each door needs as many kills as there are enemies to stop you running past (the spawner needs 10).
 function buildFirstRun(states){
-    connectRooms(states, townPlace, UP, tutorialPlace);
-    connectRooms(states, tutorialPlace, UP, starterPlace, 2);
+    connectRooms(states, townPlace, UP, starterPlace);
     connectRooms(states, starterPlace, UP, basicSpawnPlace, 3);
     connectRooms(states, basicSpawnPlace, UP, summonerPlace, 10);
 }
@@ -414,7 +547,7 @@ function buildGeneratedMap(states){
 }
 
 // How hard each room is for generateMap: 0 is the easiest. The first run uses the first rooms by hand;
-// the generated map uses the rooms of one difficulty. Not listed: the tutorial and the bosses.
+// the generated map uses the rooms of one difficulty. Not listed: the bosses.
 // noExits: its walls or lava would block a door, so nothing is hung off it (no room needs it at the moment).
 function generatedRooms(wanted){
     const difficulty = new Map([[starterPlace, 0], [basicSpawnPlace, 1]]);
@@ -464,4 +597,6 @@ const states = initStates();
 
 module.exports = {
     states,
+    createTutorialRoom,
+    TOWN_SPAWN,
 }

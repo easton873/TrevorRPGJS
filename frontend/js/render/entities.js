@@ -114,8 +114,17 @@ export function drawObstacle(obstacle, player){
     let image = BACKGROUND_DIR;
     image += obstacle.animation ? obstacle.image + "_" + obstacle.animation : obstacle.image;
     image += ".png";
+    const picture = obstacle.picture; // part of a bigger picture stretched over a building: each square shows its slice
+    const whole = picture ? createImage(BACKGROUND_DIR + picture.name + ".png") : null;
     for (let i = 0; i < yLength; ++i){
         for (let k = 0; k < xLength; ++k){
+            if (whole){
+                if (!whole.naturalWidth) continue; // not loaded yet
+                const slice = whole.naturalWidth / picture.size;
+                ctx.drawImage(whole, (obstacle.pos.x + k - picture.x) * slice, (obstacle.pos.y + i - picture.y) * slice,
+                    slice, slice, x + (k * size), y + (i * size), size, size);
+                continue;
+            }
             ctx.drawImage(createImage(image), x + (k * size), y + (i * size), size, size);
         }
     }

@@ -46,7 +46,7 @@ describe('game frames stay small', () => {
     function joinThree() {
         const clients = [0, 1, 3].map((cls, i) => {
             const c = w.connect(engine, 'c' + i);
-            c.handle('joinGame', '#ff0000', 'P' + i, cls);
+            c.joinTown('#ff0000', 'P' + i, cls);
             return c;
         });
         for (let i = 0; i < 10; i++) engine.tick();
@@ -74,7 +74,7 @@ describe('game frames stay small', () => {
     it('gives NPC screens the full moves, but an NPC without its catalog', () => {
         const [c] = joinThree();
         const player = w.rooms[0].players.c0;
-        player.pos = { x: 23, y: 12, direction: 2 }; // next to the teacher
+        player.pos = { x: 37, y: 16, direction: 2 }; // next to the teacher
         engine.tick();
         c.handle('keydown', 72); // 'h'
         const sent = c.last('npcTransaction').args[0];
