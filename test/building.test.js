@@ -106,22 +106,19 @@ describe('the hospital', () => {
         client.joinTown('#ff0000', 'Hero', 0);
     });
 
-    it('is an 8x8 white block near the way to the rooms, with its door on the left in the middle and a thick red cross', () => {
+    it('is an 8x8 building drawn from the hospital picture, near the way to the rooms, with its door on the left', () => {
         const d = door();
         assert.strictEqual(d.pos.direction, 4, 'the door faces left');
-        const tile = (x, y) => town.obstacles.content.find((o) => x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
-        const x0 = d.pos.x, y0 = d.pos.y - 3; // the door is on rows 3 and 4 of 0-7: the middle
-        const arm = (n) => n === 3 || n === 4;
-        const reach = (n) => n >= 1 && n <= 6;
-        for (let j = 0; j < 8; j++) for (let i = 0; i < 8; i++) {
-            const o = tile(x0 + i, y0 + j);
-            if (i === 0 && arm(j)) assert.ok(!o, `(${i},${j}) is the doorway`);
-            else {
-                const cross = (arm(i) && reach(j)) || (arm(j) && reach(i));
-                assert.ok(o && o.unpassable, `(${i},${j}) is wall`);
-                assert.strictEqual(o.image, cross ? 'red' : 'white', `(${i},${j})`);
-            }
-        }
+        assert.deepStrictEqual({ x: d.pos.x, y: d.pos.y }, { x: 29, y: 6 }, 'the door has not moved');
+        const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'hospital');
+        const squares = new Set();
+        pieces.forEach((o) => {
+            assert.deepStrictEqual({ x: o.picture.x, y: o.picture.y, size: o.picture.size }, { x: 29, y: 5, size: 8 }, 'the picture starts at the corner');
+            assert.ok(o.unpassable);
+            for (let x = o.pos.x; x < o.pos.x + o.dimensions.x; x++) for (let y = o.pos.y; y < o.pos.y + o.dimensions.y; y++) squares.add(x + ',' + y);
+        });
+        assert.strictEqual(squares.size, 64 - 2, 'every square of it but the two in the doorway');
+        assert.ok(!squares.has('29,6') && !squares.has('29,7'));
         const topDoor = town.friends.find((f) => f.type === 'door' && f.pos.y === 0);
         assert.ok(Math.abs(d.pos.x - topDoor.pos.x) <= 6, 'close to the door to the rooms');
     });

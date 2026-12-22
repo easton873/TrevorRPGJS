@@ -83,25 +83,16 @@ const TOWN_UNLOCKED_BY = new Map([
 
 // A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
 // side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
-// `cross` paints a red cross in the middle (the hospital); `picture` stretches one picture (res/bg/<name>.png) over the whole building instead.
+// `picture` stretches one picture (res/bg/<name>.png) over the whole building instead of plain white. The doorway is in
+// the middle of its side unless `doorAt` says which square along the side it starts at.
 function buildingDoorSpot(building){
-    const middle = getCenter(building.size);
+    const middle = building.doorAt === undefined ? getCenter(building.size) : building.doorAt;
     switch(building.side){
         case DOWN: return {x: building.x + middle, y: building.y + building.size - 1};
         case UP: return {x: building.x + middle, y: building.y};
         case LEFT: return {x: building.x, y: building.y + middle};
         case RIGHT: return {x: building.x + building.size - 1, y: building.y + middle};
     }
-}
-
-// Whether square (i, j) of a building `size` across is part of its red cross: arms one square in from the edge, as thick
-// as the middle of the building is (two squares when it is an even size, one when it is odd).
-function inCross(size, i, j){
-    const low = Math.floor((size - 1) / 2);
-    const high = Math.floor(size / 2);
-    const across = (n) => n >= low && n <= high;
-    const along = (n) => n >= 1 && n <= size - 2;
-    return (across(i) && along(j)) || (across(j) && along(i));
 }
 
 // The building's tiles, a row at a time, with runs of the same colour joined into one wall, and rows stacked up (frames are sent often).
@@ -120,7 +111,7 @@ function buildingWalls(building){
         if (building.picture){
             return building.picture; // every tile of it is the same wall: the picture is told which tile each square is
         }
-        return building.cross && inCross(building.size, i, j) ? "red" : "white";
+        return "white";
     };
     for (let j = 0; j < building.size; ++j){
         let runStart = 0;
@@ -162,7 +153,7 @@ function stackRuns(walls){
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
     {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
-    {name: "hospital", x: 29, y: 3, size: 8, side: LEFT, cross: true},
+    {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
     {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
