@@ -52,14 +52,16 @@ describe('the first run', () => {
         assert.strictEqual(reachable().size, 6);
     });
 
-    it('has a 20x20 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
+    it('has a 12x12 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
         const room = createTutorialRoom();
-        assert.strictEqual(room.gridsize, 20);
+        assert.strictEqual(room.gridsize, 12);
         assert.strictEqual(room.enemies.length, 2);
+        assert.ok(room.enemies.every((e) => e.pos.x < 12 && e.pos.y < 12), 'inside the room');
         assert.deepStrictEqual(room.enemies.map((e) => e.color).sort(), ['#FFFF00', '#FFFFFF']);
         const exit = doors(room).find((d) => d.exit);
         assert.strictEqual(exit.requiredKills, 2);
-        assert.strictEqual(exit.destination, 0, 'it leads to the town');
+        assert.strictEqual(exit.instance, 'intro', 'it leads to the intro, which leads to the town');
+        assert.deepStrictEqual({ x: exit.pos.x, y: exit.pos.y }, { x: 5, y: 0 }, 'in the middle of the top wall');
     });
 
     it('lets you walk back into the safe place from the boss room', () => {

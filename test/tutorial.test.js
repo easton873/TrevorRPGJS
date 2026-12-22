@@ -29,8 +29,8 @@ describe('the private tutorial', () => {
         assert.ok(instance('b').enemies.every((enemy) => enemy.hp > 0), "Bob's enemies are untouched");
     });
 
-    it('starts the player at the bottom of the room, and nobody is in the town yet', () => {
-        assert.deepStrictEqual({ x: instance('a').players.a.pos.x, y: instance('a').players.a.pos.y }, { x: 10, y: 17 });
+    it('starts the player at the bottom of the room, dead center, and nobody is in the town yet', () => {
+        assert.deepStrictEqual({ x: instance('a').players.a.pos.x, y: instance('a').players.a.pos.y }, { x: 5, y: 10 });
         assert.strictEqual(Object.keys(w.rooms[0].players).length, 0);
     });
 
@@ -70,7 +70,7 @@ describe('the private tutorial', () => {
         a.handle('death', 0);
         assert.ok(instance('a').players.a, 'still in the tutorial');
         assert.ok(player.hp > 0);
-        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 10, y: 17 });
+        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 5, y: 10 });
     });
 
     it('is thrown away when the player leaves the game', () => {
