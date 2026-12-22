@@ -502,7 +502,7 @@ function createTutorialRoom(){
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
 // at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It says hello, you answer, it says "Get wrecked", fires a bolt at you and is gone.
+// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen flashes white as it hits and the hexagon is gone.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -528,10 +528,15 @@ function createIntroRoom(){
                 {follow: 'evil', duration: 2.25},
             ]},
             {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {camera: 'trigger', duration: 0.5}, // over to you for your line...
             {say: 'trigger', text: "We'll have to add real dialogue here soon"},
+            {camera: 'evil', duration: 0.5},    // ...and back to the hexagon
             {say: 'evil', text: "Get wrecked"},
-            {shoot: 'evil', at: 'trigger', duration: 2},
-            {remove: 'evil'},
+            {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
+            {parallel: [
+                {flash: 'white', duration: 0.5},        // the bolt hits: the screen goes white, and it is gone under the flash
+                {remove: 'evil'},
+            ]},
         ],
     });
     return room;

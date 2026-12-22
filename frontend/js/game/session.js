@@ -9,7 +9,7 @@ import {
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
-import { drawBubble } from '../render/scene.js';
+import { drawBubble, drawFlash } from '../render/scene.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
     canvas, clientId, gameActive,
@@ -141,5 +141,6 @@ function paintScene(scene) {
     continueBtn.hidden = !(scene && scene.canContinue);
     if (!scene) return;
     scene.bubbles.forEach(drawBubble);
+    if (scene.flash) drawFlash(scene.flash);
     setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }
