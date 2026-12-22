@@ -206,9 +206,12 @@ function initTownPlace(){
 // top is the castle door: it leads to the tutorial. As you come up the road and the wall and the door come into
 // view, a villager who is standing by the road tells you about the castle.
 const VILLAGE_SPAWN = Object.assign({}, TOWN_SPAWN, {direction: UP});
-const CASTLE_STORY = "This castle used to stand as a symbol of security for our people, but those days are long over. " +
-    "Before any of us can even remember, a dark wizard took control of the castle. He has ruled with his dark forces ever since. " +
-    "None of us have dared to enter the castle. It is up to you now.";
+// Said in two goes, so each fits in a speech bubble on a phone.
+const CASTLE_STORY = [
+    "This castle used to stand as a symbol of security for our people, but those days are long over. " +
+        "Before any of us can even remember, a dark wizard took control of the castle.",
+    "He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.",
+];
 function createStartingVillage(){
     const doors = TOWN_BUILDINGS.map(function(building){
         const spot = buildingDoorSpot(building);
@@ -229,7 +232,7 @@ function createStartingVillage(){
     addScene(village, {
         id: 'castle-story',
         trigger: {x: road, y: 0, w: 2, h: 10}, // on the road, once the wall and the door are in view
-        steps: [{say: 'villager', text: CASTLE_STORY}],
+        steps: CASTLE_STORY.map((text) => ({say: 'villager', text: text})),
     });
     return village;
 }

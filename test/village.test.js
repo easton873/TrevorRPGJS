@@ -6,9 +6,11 @@ const w = require('./helpers/world.js');
 const { FRAME_RATE } = require('../server/constants.js');
 
 const sec = (seconds) => seconds * FRAME_RATE;
-const STORY = 'This castle used to stand as a symbol of security for our people, but those days are long over. ' +
-    'Before any of us can even remember, a dark wizard took control of the castle. He has ruled with his dark forces ever since. ' +
-    'None of us have dared to enter the castle. It is up to you now.';
+const STORY = [
+    'This castle used to stand as a symbol of security for our people, but those days are long over. ' +
+        'Before any of us can even remember, a dark wizard took control of the castle.',
+    'He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.',
+];
 
 describe('the starting village', () => {
     let engine, a, b;
@@ -51,7 +53,7 @@ describe('the starting village', () => {
         });
     });
 
-    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it until you continue', () => {
+    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it, in two parts, until you continue', () => {
         const door = castleDoor('a');
         const x = door.pos.x;
         move('a', x, 20);
@@ -61,12 +63,17 @@ describe('the starting village', () => {
         engine.tick();
         assert.ok(village('a').scene, 'the scene has started');
         const painted = () => JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'].scene;
-        assert.strictEqual(painted().bubbles[0].text, STORY);
+        assert.strictEqual(painted().bubbles[0].text, STORY[0]);
         assert.strictEqual(painted().canContinue, false, 'the button comes after a second');
         for (let i = 0; i < sec(1); ++i) engine.tick();
         assert.strictEqual(painted().canContinue, true);
         for (let i = 0; i < sec(30); ++i) engine.tick();
-        assert.strictEqual(painted().bubbles[0].text, STORY, 'it holds for as long as it takes to read');
+        assert.strictEqual(painted().bubbles[0].text, STORY[0], 'it holds for as long as it takes to read');
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(painted().bubbles[0].text, STORY[1], 'the second half comes up');
+        assert.strictEqual(painted().canContinue, false, 'with its own button a second later');
+        for (let i = 0; i < sec(1); ++i) engine.tick();
         a.handle('keydown', 13);
         engine.tick();
         assert.strictEqual(village('a').scene, null, 'and carries on when the player does');
