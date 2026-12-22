@@ -142,31 +142,21 @@
 }
 .touch-btn:active { background: rgba(217, 164, 65, .45); }
 
-/* The d-pad is one solid cross: square buttons that sit edge to edge, their borders overlapping, round only on the
-   outside, with a filled square in the middle, so there is no space anywhere between them. */
+/* The d-pad: up and down meet in the middle, and left and right sit against their sides at the same height. All edge to edge,
+   their borders overlapping, rounded only on the outside, so there is no space between them. */
 .touch-btn--dpad { border-radius: 0; }
 .touch-btn--up    { border-top-left-radius: 16px; border-top-right-radius: 16px; }
 .touch-btn--left  { border-top-left-radius: 16px; border-bottom-left-radius: 16px; }
 .touch-btn--right { border-top-right-radius: 16px; border-bottom-right-radius: 16px; }
 .touch-btn--down  { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
-.is-mobile .touch-controls::before {
-  content: "";
-  position: fixed;
-  left: calc(var(--dpad-left) + var(--pitch));
-  bottom: calc(var(--dpad-bottom) + var(--pitch));
-  width: var(--btn);
-  height: var(--btn);
-  box-sizing: border-box;
-  background: rgba(27, 21, 16, .72);
-  border: var(--btn-border) solid var(--border-gold);
-}
 .is-mobile {
   --pitch: calc(var(--btn) - var(--btn-border)); /* one button along, less the border they share */
 }
-.touch-btn--up    { left: calc(var(--dpad-left) + var(--pitch));     bottom: calc(var(--dpad-bottom) + var(--pitch) * 2); }
-.touch-btn--left  { left: var(--dpad-left);                          bottom: calc(var(--dpad-bottom) + var(--pitch)); }
-.touch-btn--right { left: calc(var(--dpad-left) + var(--pitch) * 2); bottom: calc(var(--dpad-bottom) + var(--pitch)); }
+.touch-btn--up    { left: calc(var(--dpad-left) + var(--pitch));     bottom: calc(var(--dpad-bottom) + var(--pitch)); }
 .touch-btn--down  { left: calc(var(--dpad-left) + var(--pitch));     bottom: var(--dpad-bottom); }
+/* left and right are centered on the line where up and down meet */
+.touch-btn--left  { left: var(--dpad-left);                          bottom: calc(var(--dpad-bottom) + var(--btn) / 2 - var(--btn-border) / 2); }
+.touch-btn--right { left: calc(var(--dpad-left) + var(--pitch) * 2); bottom: calc(var(--dpad-bottom) + var(--btn) / 2 - var(--btn-border) / 2); }
 
 .touch-btn--shoot  { right: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
 .touch-btn--toggle { right: calc(4vw + var(--btn) + 12px); bottom: 6vh; border-color: #e0802a; color: #e0802a; }
