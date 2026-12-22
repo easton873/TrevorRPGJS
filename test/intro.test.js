@@ -30,15 +30,15 @@ describe('the intro room', () => {
         b.handle('joinGame', '#0000ff', 'Bob', 0);
     });
 
-    it('is where the tutorial door leads: 12 wide, 10 tall, with the dark floor, and the tutorial is thrown away', () => {
+    it('is where the tutorial door leads: 9 wide, 20 long, with the dark floor, and the tutorial is thrown away', () => {
         enterIntro(a);
         const room = intro('a');
         assert.ok(room, 'Alice is in an intro room');
         assert.strictEqual(tutorial('a'), undefined);
         assert.strictEqual(engine.game.clientRooms.a, 'intro:a');
         const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['intro:a'];
-        assert.strictEqual(painted.width, 12);
-        assert.strictEqual(painted.height, 10);
+        assert.strictEqual(painted.width, 9);
+        assert.strictEqual(painted.height, 20);
         assert.strictEqual(painted.backgroundImage, 'stone_floor2');
     });
 
@@ -65,54 +65,83 @@ describe('the intro room', () => {
         assert.ok(evil('a').pos.y < 1, 'in the doorway');
     });
 
-    it('plays out: walks 4 blocks down, says hello for 4 seconds, you answer for 3, it goes back and disappears', () => {
+    it('plays out: the camera pans to the door, the hexagon walks down with the camera on it, and the talking, the shot and the vanishing', () => {
         enterIntro(a);
         const door = intro('a').friends.find((friend) => friend.type === 'door');
+        const player = intro('a').players.a;
         const guy = () => evil('a');
-        const speakers = () => bubbles('a');
-        engine.tick();
-        // 3 seconds to walk down 4 blocks
-        for (let i = 1; i < sec(3) - 1; ++i) engine.tick();
-        assert.ok(guy().pos.y > door.pos.y && guy().pos.y < door.pos.y + 4, 'still on its way');
-        assert.deepStrictEqual(speakers(), []);
-        engine.tick();
-        assert.strictEqual(guy().pos.y, door.pos.y + 4);
+        const room = () => w.gamePaint(engine.game, 'a').states['intro:a'];
+        const frame = () => JSON.parse(JSON.stringify(room().scene || { bubbles: [] }));
+        const tickUntil = (done, limit = 400) => {
+            let n = 0;
+            while (!done() && n < limit) { engine.tick(); ++n; }
+            assert.ok(done(), 'it happened');
+            return n;
+        };
+        const continueWhenShown = () => { tickUntil(() => frame().canContinue); a.handle('keydown', 13); engine.tick(); };
+        assert.strictEqual(player.pos.x, door.pos.x, 'you and the door are dead center');
 
-        // the evil one speaks, for 4 seconds
-        let shown = 0;
-        for (let i = 0; i < sec(4); ++i) {
+        // it begins with the camera on you, and pans up the room to the door a square at a time
+        engine.tick();
+        assert.deepStrictEqual([frame().camera.x, frame().camera.y], [player.pos.x, player.pos.y - 0]);
+        let last = frame().camera.y;
+        const panning = tickUntil(() => {
+            const y = frame().camera.y;
+            assert.ok(Number.isInteger(y) && Math.abs(y - last) <= 1, 'a square at a time');
+            last = y;
+            return y == door.pos.y;
+        });
+        assert.ok(panning >= sec(3) - 3 && panning <= sec(3), 'a pan of about 3 seconds: ' + panning);
+        assert.ok(guy().pos.y < 1, 'the hexagon is at the door');
+
+        // it walks down the middle and the camera stays on it, until the two of you are in one shot
+        let frames = 0;
+        tickUntil(() => {
+            ++frames;
+            assert.deepStrictEqual([frame().camera.x, frame().camera.y], [guy().pos.x, guy().pos.y], 'the camera is on it');
+            return guy().pos.y == 9;
+        });
+        assert.ok(frames >= sec(4.5) - 3, 'it took about 4.5 seconds: ' + frames);
+        const view = frame().camera.y + 0.5 - 10; // top edge of what the camera shows
+        assert.ok(view <= guy().pos.y && player.pos.y + 1 <= view + 20, 'both of you are in view');
+        assert.deepStrictEqual(frame().bubbles, []);
+
+        // the talk: it, you, then it again, each until a player continues
+        engine.tick();
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["Hello I'm evil. Well well well."]);
+        assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
+        continueWhenShown();
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["We'll have to add real dialogue here soon"]);
+        assert.strictEqual(frame().bubbles[0].y, player.pos.y);
+        continueWhenShown();
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ['Get wrecked']);
+        assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
+        tickUntil(() => frame().canContinue);
+        a.handle('keydown', 13);
+
+        // it fires a bolt at you, which flies down to you a square at a time
+        engine.tick();
+        assert.ok(guy(), 'still there while it shoots');
+        let bolt = room().projectiles.find((p) => p.type === 'evilbolt');
+        assert.ok(bolt, 'a bolt is in the air');
+        assert.strictEqual(bolt.pos.x, player.pos.x);
+        let seen = bolt.pos.y;
+        let flew = 1;
+        while (room().projectiles.some((p) => p.type === 'evilbolt')) {
+            bolt = room().projectiles.find((p) => p.type === 'evilbolt');
+            assert.ok(Number.isInteger(bolt.pos.y) && bolt.pos.y - seen <= 1 && bolt.pos.y >= seen, 'a square at a time');
+            seen = bolt.pos.y;
             engine.tick();
-            const now = speakers();
-            if (now.length) {
-                ++shown;
-                assert.strictEqual(now[0].text, "Hello I'm evil. Well well well.");
-                assert.strictEqual(now[0].y, guy().pos.y);
-            }
+            ++flew;
+            assert.ok(flew < 100);
         }
-        assert.strictEqual(shown, sec(4));
+        assert.ok(seen >= player.pos.y - 1, 'it got to you: ' + seen);
 
-        // then the player's character, for 3
-        shown = 0;
-        for (let i = 0; i < sec(3); ++i) {
-            engine.tick();
-            const now = speakers();
-            if (now.length) {
-                ++shown;
-                assert.strictEqual(now[0].text, "We'll have to add real dialogue here soon");
-                assert.strictEqual(now[0].y, intro('a').players.a.pos.y);
-            }
-        }
-        assert.strictEqual(shown, sec(3));
-
-        // and it walks back to the door and is gone
-        for (let i = 0; i < sec(3) - 1; ++i) engine.tick();
-        assert.ok(guy(), 'still walking');
-        engine.tick();
-        assert.ok(intro('a').scene, 'the last frame of the scene');
-        engine.tick();
+        // when it hits, the hexagon is gone and the scene is over
+        tickUntil(() => intro('a').scene === null);
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
-        assert.strictEqual(intro('a').scene, null, 'the scene is over');
+        assert.strictEqual(intro('a').projectiles.length, 0, 'and so is the bolt');
     });
 
     it('can be skipped, and then the door leads to the shared town', () => {

@@ -296,3 +296,20 @@
   cursor: pointer;
 }
 .skip-scene-btn:hover { background: rgba(11, 8, 7, .95); }
+.continue-scene-btn {
+  position: absolute;
+  left: 50%;
+  bottom: 56px;
+  padding: 8px 28px;
+  transform: translateX(-50%);
+  line-height: 1.2;
+  font-family: var(--font-display);
+  font-size: 1.1rem;
+  color: var(--gold-bright);
+  background: rgba(11, 8, 7, .92);
+  border: 1px solid var(--border-gold);
+  border-radius: 999px;
+  cursor: pointer;
+}
+.continue-scene-btn:hover { background: rgba(11, 8, 7, 1); }
+.is-mobile .continue-scene-btn { bottom: 12px; }

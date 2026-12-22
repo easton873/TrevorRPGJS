@@ -2,7 +2,7 @@
 
 import { ctx, size } from '../state.js';
 
-const FONT_PX_PER_SQUARE = 0.42;  // text height compared with one square, so bubbles scale with the zoom
+const FONT_PX_PER_SQUARE = 0.5;   // text height compared with one square, so bubbles scale with the zoom
 const MAX_WIDTH_SQUARES = 7;      // wider text wraps onto another line
 const PAD_RATIO = 0.6;            // of the text height
 
@@ -32,16 +32,16 @@ function roundedRect(x, y, w, h, r) {
     ctx.closePath();
 }
 
-// Like the toasts (components.css): dark brown, a gold edge and gold lettering, with the lettering a little brighter and the brown a little more solid so it reads over any floor.
+// Like the toasts (components.css): dark brown with a gold edge, but with plain white lettering so long lines are easy to read.
 const BUBBLE_FILL = 'rgba(11, 8, 7, 0.97)';
 const BUBBLE_BORDER = '#a9792f';
-const BUBBLE_TEXT = '#ffe58f';
-const BUBBLE_FONT = "'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif";
+const BUBBLE_TEXT = '#ffffff';
+const BUBBLE_FONT = 'sans-serif'; // plain and easy to read (the display font is hard to read in long lines)
 const GAP_RATIO = 0.15; // of a square, between the bubble and the head
 
 /** A speech bubble above the square at (x, y) (room coordinates): a rounded rectangle, centered over them. */
 export function drawBubble({ x, y, text }) {
-    const fontPx = Math.max(10, Math.round(size * FONT_PX_PER_SQUARE));
+    const fontPx = Math.max(12, Math.round(size * FONT_PX_PER_SQUARE));
     ctx.font = fontPx + 'px ' + BUBBLE_FONT;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';

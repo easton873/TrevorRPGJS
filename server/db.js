@@ -206,9 +206,12 @@ function initTownPlace(){
 // top is the castle door: it leads to the tutorial. As you come up the road and the wall and the door come into
 // view, a villager who is standing by the road tells you about the castle.
 const VILLAGE_SPAWN = Object.assign({}, TOWN_SPAWN, {direction: UP});
-const CASTLE_STORY = "This castle used to stand as a symbol of security for our people, but those days are long over. " +
-    "Before any of us can even remember, a dark wizard took control of the castle. He has ruled with his dark forces ever since. " +
-    "None of us have dared to enter the castle. It is up to you now.";
+// Said in two goes, so each fits in a speech bubble on a phone.
+const CASTLE_STORY = [
+    "This castle used to stand as a symbol of security for our people, but those days are long over. " +
+        "Before any of us can even remember, a dark wizard took control of the castle.",
+    "He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.",
+];
 function createStartingVillage(){
     const doors = TOWN_BUILDINGS.map(function(building){
         const spot = buildingDoorSpot(building);
@@ -229,7 +232,7 @@ function createStartingVillage(){
     addScene(village, {
         id: 'castle-story',
         trigger: {x: road, y: 0, w: 2, h: 10}, // on the road, once the wall and the door are in view
-        steps: [{say: 'villager', text: CASTLE_STORY, duration: 20}],
+        steps: CASTLE_STORY.map((text) => ({say: 'villager', text: text})),
     });
     return village;
 }
@@ -448,8 +451,8 @@ function initSummonerRoom(){
         trigger: {x: 0, y: 12, w: gridsize, h: 3},
         steps: [
             {camera: 'summoner', duration: 1.5},
-            {say: 'summoner', text: 'So, another one wants to get past me...', duration: 3},
-            {say: 'summoner', text: 'Let me introduce you to my friends!', duration: 2.5},
+            {say: 'summoner', text: 'So, another one wants to get past me...'},
+            {say: 'summoner', text: 'Let me introduce you to my friends!'},
             {camera: 'trigger', duration: 1},
         ],
     });
@@ -472,12 +475,14 @@ function createTutorialRoom(){
     return room;
 }
 
-// The intro (12 wide, 10 tall): the room between the tutorial and the town, which is only a cut scene. Like the
+// The intro (9 wide, 20 long): the room between the tutorial and the town, which is only a cut scene. Like the
 // tutorial it is the player's own: the engine makes it when they walk out of the tutorial and throws it away when they
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
-// though nothing moves while the scene plays. A black hexagon steps out of that door, says hello, and goes back.
-const INTRO_WIDTH = 12;
-const INTRO_HEIGHT = 10;
+// though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
+// at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
+// until you can see both of you at once. It says hello, you answer, it says "Get wrecked", fires a bolt at you and is gone.
+const INTRO_WIDTH = 9;
+const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
 function createIntroRoom(){
     const room = sized(createPlace(INTRO_WIDTH, () => [], emptyList, [], emptyObstacles, "stone_floor2", SAFE_PLACE, "intenseSong.mp3"),
@@ -488,16 +493,22 @@ function createIntroRoom(){
     room.friends.push(exit);
     // it comes out of the door, straight across the room from where you arrive
     const x = exit.pos.x;
+    const stop = {x: x, y: 9}; // half way down: the whole room is in the camera's view from here
     room.enemiesFunc = () => [actor('evil', createEvilHexagon(x, exit.pos.y))];
     room.enemies = room.enemiesFunc();
     addScene(room, {
         id: 'intro',
         trigger: 'enter',
         steps: [
-            {move: 'evil', to: {x: x, y: exit.pos.y + 4}, duration: 3},
-            {say: 'evil', text: "Hello I'm evil. Well well well.", duration: 4},
-            {say: 'trigger', text: "We'll have to add real dialogue here soon", duration: 3},
-            {move: 'evil', to: {x: x, y: exit.pos.y}, duration: 3},
+            {camera: {x: x, y: exit.pos.y}, duration: 3},
+            {parallel: [
+                {move: 'evil', to: stop, duration: 4.5},
+                {follow: 'evil', duration: 4.5},
+            ]},
+            {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {say: 'trigger', text: "We'll have to add real dialogue here soon"},
+            {say: 'evil', text: "Get wrecked"},
+            {shoot: 'evil', at: 'trigger', duration: 2},
             {remove: 'evil'},
         ],
     });

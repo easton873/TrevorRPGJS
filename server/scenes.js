@@ -11,7 +11,7 @@
 //       trigger: {x: 4, y: 8, w: 12, h: 3},            // walk into this area; or 'enter' to start as soon as someone is in the room
 //       steps: [
 //           {camera: 'summoner', duration: 1.5},        // pan the camera over to whoever is called 'summoner'
-//           {say: 'summoner', text: 'Fresh meat!', duration: 2.5},   // a bubble over them for 2.5 seconds
+//           {say: 'summoner', text: 'Fresh meat!'},     // a bubble over them, until a player presses Continue
 //           {parallel: [                                // these all happen at the same time
 //               {move: 'summoner', to: {x: 9, y: 8}, duration: 2},
 //               {camera: 'trigger', duration: 2},
@@ -20,13 +20,21 @@
 //       ],
 //   });
 //
-// Every step says how long it takes in seconds (`duration`, or `wait`), so you decide how long each text block stays up.
+// Moves, camera moves and waits say how long they take in seconds (`duration`, or `wait`). Dialogue has no timer: a bubble
+// stays up until any player presses Continue (Enter, or the button at the bottom of the screen), and the button only
+// shows up a second after the bubble does, so players who press it together don't skip the next line by accident.
 //
 // Steps
 //   {wait: seconds}
-//   {camera: target, duration}      the camera glides to target
-//   {move: who, to: {x, y}, duration}   who walks (glides) there and turns to face the way they went
-//   {say: who, text, duration}      a speech bubble over who
+//   {camera: target, duration}      the camera moves to target a square at a time, like a character (see move)
+//   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
+//                                   up or down), the squares spread evenly over the duration, facing the way they are going
+//   {follow: name, duration}        the camera stays on whoever it is (a square at a time as they walk, so it goes well with a
+//                                   move in a parallel)
+//   {shoot: who, at: target, duration, type}   who fires a bolt that flies to target (a name or a square), a square at a
+//                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
+//                                   white square with a dark one inside; see render/projectiles.js)
+//   {say: who, text}                a speech bubble over who, until a player presses Continue
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
 //
@@ -42,8 +50,12 @@
 const { FRAME_RATE, UP, DOWN, LEFT, RIGHT } = require('./constants.js');
 const { getHeroImage } = require('./animation.js');
 
-// Escape. Any player in a room that is playing a scene can send it.
+// Escape skips the whole scene; Enter carries on past the line that is being said. Any player in a room that is
+// playing a scene can send either.
 const SKIP_KEY = 27;
+const CONTINUE_KEY = 13;
+// How long a line is up before its Continue button shows (and a press counts).
+const CONTINUE_DELAY_SECONDS = 1;
 
 module.exports = {
     actor,
@@ -53,7 +65,9 @@ module.exports = {
     resetScenes,
     describeScene,
     rotateScenes,
+    continueScene,
     SKIP_KEY,
+    CONTINUE_KEY,
 };
 
 // ---- Setting scenes up ----
@@ -98,6 +112,15 @@ function checkStep(step){
         checkTarget(step.camera, 'camera');
         checkDuration(step.duration, 'camera');
     }
+    else if ('follow' in step){
+        checkName(step.follow, 'follow');
+        checkDuration(step.duration, 'follow');
+    }
+    else if ('shoot' in step){
+        checkName(step.shoot, 'shoot');
+        checkTarget(step.at, 'shoot');
+        checkDuration(step.duration, 'shoot');
+    }
     else if ('move' in step){
         checkName(step.move, 'move');
         if (!isPoint(step.to)){
@@ -110,7 +133,9 @@ function checkStep(step){
         if (typeof step.text !== 'string' || step.text === ''){
             throw new Error("scene step 'say' needs some text");
         }
-        checkDuration(step.duration, 'say');
+        if ('duration' in step){
+            throw new Error("scene step 'say' has no duration: it stays up until a player presses Continue");
+        }
     }
     else if ('remove' in step){
         checkName(step.remove, 'remove');
@@ -178,6 +203,9 @@ function turnStep(step, size){
     if (isPoint(step.camera)){
         step.camera = turnPoint(step.camera, size);
     }
+    if (isPoint(step.at)){
+        step.at = turnPoint(step.at, size);
+    }
     if (step.parallel){
         step.parallel.forEach((branch) => (Array.isArray(branch) ? branch : [branch]).forEach((s) => turnStep(s, size)));
     }
@@ -213,7 +241,8 @@ function layOut(steps, start, parts){
             at = latest;
             return;
         }
-        const length = 'remove' in step ? 1 : framesFor('wait' in step ? step.wait : step.duration); // taking someone away is instant
+        // taking someone away is instant, and a line of dialogue is only on its own until its Continue button shows
+        const length = 'remove' in step ? 1 : 'say' in step ? framesFor(CONTINUE_DELAY_SECONDS) : framesFor('wait' in step ? step.wait : step.duration);
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
     });
@@ -274,20 +303,25 @@ function start(room, scene, player){
     };
 }
 
-function face(guy, from, to){
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    if (dx == 0 && dy == 0){
-        return;
-    }
-    guy.pos.direction = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP);
+function turn(guy, direction){
+    guy.pos.direction = direction;
     if (guy.animation && guy.hotbar){ // a player: turn the picture too, since nobody is running their animation now
-        guy.image = getHeroImage(guy.pos.direction, guy.animation);
+        guy.image = getHeroImage(direction, guy.animation);
     }
 }
 
-function ease(progress){
-    return progress * progress * (3 - 2 * progress);
+// Where someone is when they have taken `taken` of the squares from `from` to `to`, and which way they face. They
+// walk the way they would in the game: across first, then up or down, one square at a time.
+function walkedTo(from, to, taken){
+    const across = Math.abs(to.x - from.x);
+    const down = Math.abs(to.y - from.y);
+    const sideways = to.x > from.x ? RIGHT : LEFT;
+    const vertical = to.y > from.y ? DOWN : UP;
+    const x = from.x + Math.sign(to.x - from.x) * Math.min(taken, across);
+    const y = from.y + Math.sign(to.y - from.y) * Math.min(Math.max(taken - across, 0), down);
+    // facing the square they are about to step to, or the last one they stepped to when they have arrived
+    const heading = Math.min(taken, across + down - 1) < across ? sideways : vertical;
+    return {x: x, y: y, direction: across + down == 0 ? null : heading};
 }
 
 // Does a part's work for this frame; `progress` is how far through it is, 0 to 1.
@@ -300,16 +334,46 @@ function doPart(room, part, progress){
             whoIs(room, step.move).forEach((guy) => part.from.set(guy, {x: guy.pos.x, y: guy.pos.y}));
         }
         part.from.forEach(function(from, guy){
-            if (progress >= 1){
-                guy.pos.x = step.to.x;
-                guy.pos.y = step.to.y;
+            const squares = Math.abs(step.to.x - from.x) + Math.abs(step.to.y - from.y);
+            const here = walkedTo(from, step.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            guy.pos.x = here.x;
+            guy.pos.y = here.y;
+            if (here.direction){
+                turn(guy, here.direction);
             }
-            else {
-                guy.pos.x = from.x + (step.to.x - from.x) * progress;
-                guy.pos.y = from.y + (step.to.y - from.y) * progress;
-            }
-            face(guy, from, step.to);
         });
+    }
+    else if ('follow' in step){
+        const place = placeOf(room, step.follow);
+        if (place){
+            scene.camera.x = Math.round(place.x);
+            scene.camera.y = Math.round(place.y);
+        }
+    }
+    else if ('shoot' in step){
+        if (!part.ready){
+            part.ready = true;
+            const shooter = whoIs(room, step.shoot).find((guy) => guy.pos);
+            const target = placeOf(room, step.at);
+            if (shooter && target){
+                part.from = {x: Math.round(shooter.pos.x), y: Math.round(shooter.pos.y)};
+                part.to = {x: Math.round(target.x), y: Math.round(target.y)};
+                part.bolt = {pos: {x: part.from.x, y: part.from.y, direction: null}, type: step.type || 'evilbolt'};
+            }
+        }
+        if (part.bolt){
+            const squares = Math.abs(part.to.x - part.from.x) + Math.abs(part.to.y - part.from.y);
+            const here = walkedTo(part.from, part.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            part.bolt.pos.x = here.x;
+            part.bolt.pos.y = here.y;
+            const at = room.projectiles.indexOf(part.bolt);
+            if (progress >= 1){
+                if (at >= 0) room.projectiles.splice(at, 1); // it has hit
+            }
+            else if (at < 0){
+                room.projectiles.push(part.bolt);
+            }
+        }
     }
     else if ('remove' in step){
         if (progress >= 1){
@@ -322,12 +386,15 @@ function doPart(room, part, progress){
         }
     }
     else if ('camera' in step){
-        part.from = part.from || {x: scene.camera.x, y: scene.camera.y};
+        part.from = part.from || {x: Math.round(scene.camera.x), y: Math.round(scene.camera.y)};
         const target = placeOf(room, step.camera);
         if (target){
-            const along = ease(progress);
-            scene.camera.x = part.from.x + (target.x - part.from.x) * along;
-            scene.camera.y = part.from.y + (target.y - part.from.y) * along;
+            // the camera moves a square at a time too, the same way a character does
+            const to = {x: Math.round(target.x), y: Math.round(target.y)};
+            const squares = Math.abs(to.x - part.from.x) + Math.abs(to.y - part.from.y);
+            const here = walkedTo(part.from, to, progress >= 1 ? squares : Math.floor(progress * squares));
+            scene.camera.x = here.x;
+            scene.camera.y = here.y;
         }
     }
 }
@@ -336,9 +403,17 @@ function finish(room){
     room.scene = null;
 }
 
+// The lines being said whose Continue button is showing: time stands still until a player presses it.
+function lineWaiting(scene){
+    return scene.parts.filter((part) => 'say' in part.step && !part.continued && scene.time >= part.end);
+}
+
 // One frame. Returns true while the scene is on.
 function advance(room){
     const scene = room.scene;
+    if (lineWaiting(scene).length > 0){
+        return true;
+    }
     scene.time += 1;
     scene.parts.forEach(function(part){
         if (part.done || scene.time <= part.start){
@@ -348,11 +423,20 @@ function advance(room){
         doPart(room, part, progress);
         part.done = progress >= 1;
     });
-    if (scene.time >= scene.total){
+    if (scene.time >= scene.total && lineWaiting(scene).length == 0){
         finish(room);
         return false;
     }
     return true;
+}
+
+// A player pressed Continue: the lines waiting for it are done and the scene carries on. (A press before the button
+// has shown does nothing.)
+function continueScene(room){
+    if (!room.scene){
+        return;
+    }
+    lineWaiting(room.scene).forEach((part) => { part.continued = true; });
 }
 
 // Called every frame for a room with players in it. Returns true if a scene is playing (or has just begun),
@@ -403,7 +487,7 @@ function describeScene(room){
     }
     const bubbles = [];
     scene.parts.forEach(function(part){
-        if (!('say' in part.step) || scene.time <= part.start || scene.time > part.end){
+        if (!('say' in part.step) || scene.time <= part.start || scene.time > part.end || part.continued){
             return;
         }
         whoIs(room, part.step.say).forEach(function(guy){
@@ -412,5 +496,5 @@ function describeScene(room){
             }
         });
     });
-    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, skipKey: SKIP_KEY};
+    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
 }

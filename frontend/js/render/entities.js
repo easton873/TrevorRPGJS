@@ -187,11 +187,9 @@ export function drawDirection(pos, size){
 
 //draw enemies
 
-// A flat-topped hexagon that fills the square. (A thin pale edge keeps a black one visible on a dark floor.)
+// A flat-topped hexagon that fills the square, with no outline.
 function drawHexagon(color, x, y){
     ctx.fillStyle = color;
-    ctx.strokeStyle = "#6b6b6b";
-    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.moveTo(x, y + size / 2);
     ctx.lineTo(x + size * .25, y);
@@ -201,7 +199,6 @@ function drawHexagon(color, x, y){
     ctx.lineTo(x + size * .25, y + size);
     ctx.closePath();
     ctx.fill();
-    ctx.stroke();
 }
 
 export function drawEnemy(enemy){
