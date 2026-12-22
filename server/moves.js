@@ -510,10 +510,11 @@ function createFreeze(range, duration){
 }
 
 function createShockwave(damage, range){
-    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 300, damage, range,
+    // dear (600), and slow to level: each level takes twice the experience of the default curve
+    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 600, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+    createMaxUpgrade("cost", DOWN, 1)], {xp: {multiplier: 2}}), CLASSIC_CLASS);
 }
 
 function createEnergyStream(damage, range){
