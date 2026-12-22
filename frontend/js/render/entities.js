@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, ENEMY_IMAGE_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
 import { ctx, size, bgColor } from '../state.js';
 import { RED_COLOR, BLUE_COLOR, LIME_COLOR, WHITE_COLOR } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
@@ -217,6 +217,13 @@ export function drawEnemy(enemy){
         ctx.fillStyle = enemy.color;
         const x = position.x * size;
         const y = position.y * size;
+        if (enemy.picture){
+            const picture = createImage(ENEMY_IMAGE_DIR + enemy.picture + ".png");
+            if (picture.complete && picture.naturalWidth > 0){
+                ctx.drawImage(picture, x, y, size, size);
+                return;
+            }
+        }
         if (enemy.shape == "hexagon"){
             drawHexagon(enemy.color, x, y);
             return;

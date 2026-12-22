@@ -14,6 +14,7 @@ export const MUSIC_DIR = RES_DIR + "music/";
 export const HERO_IMAGE_DIR = RES_DIR + "hero/";
 export const PROJ_IMAGE_DIR = RES_DIR + "proj/";
 export const NPC_IMAGE_DIR = RES_DIR + "npc/";
+export const ENEMY_IMAGE_DIR = RES_DIR + "enemy/";
 export const BACKGROUND_DIR = RES_DIR + "bg/";
 export const ALLY_DIR = RES_DIR + "ally/";
 

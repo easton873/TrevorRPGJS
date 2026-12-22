@@ -518,8 +518,8 @@ function createTutorialRoom(){
 // tutorial it is the player's own: the engine makes it when they walk out of the tutorial and throws it away when they
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
-// at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the hexagon is gone.
+// at the far end. The dark wizard (drawn with its picture, res/enemy/dark_wizard.png; a black hexagon until that loads) steps out of it and walks down the middle of the room, with the camera following,
+// until you can see both of you at once, with room above you for your bubble. It speaks, the camera pans to you (half a second) while you answer and back (half a second) for its last line, then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the wizard is gone. Then the title card, until a player continues.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -544,16 +544,18 @@ function createIntroRoom(){
                 {move: 'evil', to: stop, duration: 2.25},
                 {follow: 'evil', duration: 2.25},
             ]},
-            {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {say: 'evil', text: "Ahh a hero to liberate the castle."},
+            {say: 'evil', text: "I've been waiting for you for a long time"},
             {camera: 'trigger', duration: 0.5}, // over to you for your line...
-            {say: 'trigger', text: "We'll have to add real dialogue here soon"},
-            {camera: 'evil', duration: 0.5},    // ...and back to the hexagon
-            {say: 'evil', text: "Get wrecked"},
+            {say: 'trigger', text: "The castle must be freed from your reign"},
+            {camera: 'evil', duration: 0.5},    // ...and back to the wizard
+            {say: 'evil', text: "I know you will free me, it is your destiny"},
             {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
             {parallel: [
-                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the hexagon is gone under it
+                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the wizard is gone under it
                 {remove: 'evil'},
             ]},
+            {title: "Multiplayer Trevor"}, // until a player continues, and then the scene is over
         ],
     });
     return room;

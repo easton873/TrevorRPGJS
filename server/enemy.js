@@ -113,11 +113,13 @@ function createDummy(x, y){
     );
 }
 
-// A black hexagon that does nothing but take part in cut scenes (it has no moveFunc, and the room it lives in
-// is a safe place, so it is never run as an enemy).
+// The dark wizard: it does nothing but take part in cut scenes (it has no moveFunc, and the room it lives in
+// is a safe place, so it is never run as an enemy). It is drawn with its picture (res/enemy/dark_wizard.png), or as a
+// black hexagon until that has loaded.
 function createEvilHexagon(x, y){
     const evil = createEnemy(createPos(x, y, DOWN), 1, 0, "#000000", 10, null, 0);
     evil.shape = "hexagon";
+    evil.picture = "dark_wizard";
     return evil;
 }
 

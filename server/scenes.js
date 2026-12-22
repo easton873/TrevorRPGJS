@@ -37,6 +37,7 @@
 //                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
 //                                   white square with a dark one inside; see render/projectiles.js)
 //   {say: who, text}                a speech bubble over who, until a player presses Continue
+//   {title: text}                   the whole screen goes dark with `text` big in the middle, until a player presses Continue
 //   {flash: 'white', hold, duration}   the whole screen goes solid white for `hold` seconds (none if left out), then fades back
 //                                   to the room over `duration` seconds (a hit, a blast)
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
@@ -151,6 +152,11 @@ function checkStep(step){
         }
         if ('duration' in step){
             throw new Error("scene step 'say' has no duration: it stays up until a player presses Continue");
+        }
+    }
+    else if ('title' in step){
+        if (typeof step.title !== 'string' || step.title === ''){
+            throw new Error("scene step 'title' needs some text");
         }
     }
     else if ('remove' in step){
@@ -282,7 +288,7 @@ function layOut(steps, start, parts){
         }
         // taking someone away is instant, and a line of dialogue is only on its own until its Continue button shows
         // (a flash is a frame longer than it looks: the frame a scene ends on is not painted)
-        const length = 'remove' in step ? 1 : 'say' in step ? framesFor(CONTINUE_DELAY_SECONDS) :
+        const length = 'remove' in step ? 1 : 'say' in step || 'title' in step ? framesFor(CONTINUE_DELAY_SECONDS) :
             'flash' in step ? framesFor((step.hold || 0) + step.duration) + 1 : framesFor('wait' in step ? step.wait : step.duration);
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
@@ -466,7 +472,7 @@ function finish(room){
 
 // The lines being said whose Continue button is showing: time stands still until a player presses it.
 function lineWaiting(scene){
-    return scene.parts.filter((part) => 'say' in part.step && !part.continued && scene.time >= part.end);
+    return scene.parts.filter((part) => ('say' in part.step || 'title' in part.step) && !part.continued && scene.time >= part.end);
 }
 
 // One frame. Returns true while the scene is on.
@@ -557,7 +563,12 @@ function describeScene(room){
             }
         });
     });
+    // a title card that is up: until a player continues
+    const card = scene.parts.find((part) => 'title' in part.step && scene.time > part.start && scene.time <= part.end && !part.continued);
     const described = {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
+    if (card){
+        described.title = card.step.title;
+    }
     // a flash that is going on: full white when it starts, fading out to nothing by its end
     const flashing = scene.parts.find((part) => 'flash' in part.step && scene.time > part.start && scene.time <= part.end);
     if (flashing){
