@@ -213,11 +213,11 @@ function initTownPlace(){
 // top is the castle door: it leads to the tutorial. As you come up the road and the wall and the door come into
 // view, a villager who is standing by the road tells you about the castle.
 const VILLAGE_SPAWN = Object.assign({}, TOWN_SPAWN, {direction: UP});
-// Said in two goes, so each fits in a speech bubble on a phone.
+// Said a line at a time, so each fits in a speech bubble on a phone.
 const CASTLE_STORY = [
-    "This castle used to stand as a symbol of security for our people, but those days are long over. " +
-        "Before any of us can even remember, a dark wizard took control of the castle.",
-    "He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.",
+    "This used to be a thriving town, now it's desolate.",
+    "It all started when a dark wizard took over this castle, and began a reign of darkness.",
+    "Few have dared to enter...",
 ];
 function createStartingVillage(){
     const doors = TOWN_BUILDINGS.map(function(building){
@@ -518,8 +518,8 @@ function createTutorialRoom(){
 // tutorial it is the player's own: the engine makes it when they walk out of the tutorial and throws it away when they
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
-// at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the hexagon is gone.
+// at the far end. The dark wizard (drawn with its picture, res/enemy/dark_wizard.png; a black hexagon until that loads) steps out of it and walks down the middle of the room, with the camera following,
+// until you can see both of you at once, with room above you for your bubble. It speaks, the camera pans to you (half a second) while you answer and back (half a second) for its last line, then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the wizard is gone. Then the title card, until a player continues.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -544,16 +544,18 @@ function createIntroRoom(){
                 {move: 'evil', to: stop, duration: 2.25},
                 {follow: 'evil', duration: 2.25},
             ]},
-            {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {say: 'evil', text: "Ahh a hero to liberate the castle."},
+            {say: 'evil', text: "I've been waiting for you for a long time"},
             {camera: 'trigger', duration: 0.5}, // over to you for your line...
-            {say: 'trigger', text: "We'll have to add real dialogue here soon"},
-            {camera: 'evil', duration: 0.5},    // ...and back to the hexagon
-            {say: 'evil', text: "Get wrecked"},
+            {say: 'trigger', text: "The castle must be freed from your reign"},
+            {camera: 'evil', duration: 0.5},    // ...and back to the wizard
+            {say: 'evil', text: "I know you will free me, it is your destiny"},
             {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
             {parallel: [
-                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the hexagon is gone under it
+                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the wizard is gone under it
                 {remove: 'evil'},
             ]},
+            {title: "Multiplayer Trevor"}, // until a player continues, and then the scene is over
         ],
     });
     return room;

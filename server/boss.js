@@ -94,7 +94,7 @@ function overlapsSegment(segment, pos){
 //  - anyone standing in one of its segments is hurt;
 //  - a segment lined up with the closest player, along either axis, shoots at them from the side they are on
 //    (up, down, left or right);
-//  - otherwise it slides sideways toward the player. Sideways is across the way it faces: boss.pos.direction
+//  - otherwise it slides sideways toward the player. Sideways is across the way it faces: boss.facing
 //    is the way it fires at the start (down) and rotates with the room.
 function bossMove(state, boss){
     bossContactDamage(state, boss);
@@ -128,7 +128,7 @@ function bossMove(state, boss){
             return;
         }
     }
-    const axis = (boss.pos.direction == UP || boss.pos.direction == DOWN) ? "x" : "y";
+    const axis = (boss.facing == UP || boss.facing == DOWN) ? "x" : "y";
     if (target.pos[axis] > boss.pos[axis]){
         boss.pos[axis] += 1;
     }

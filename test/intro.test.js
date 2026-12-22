@@ -60,6 +60,7 @@ describe('the intro room', () => {
         engine.tick();
         assert.ok(intro('a').scene, 'it has started');
         assert.strictEqual(evil('a').shape, 'hexagon');
+        assert.strictEqual(evil('a').picture, 'dark_wizard');
         assert.strictEqual(evil('a').color, '#000000');
         assert.ok(Math.abs(evil('a').pos.x - door.pos.x) < 1e-9);
         assert.ok(evil('a').pos.y < 1, 'in the doorway');
@@ -112,8 +113,10 @@ describe('the intro room', () => {
 
         // the talk: it, you, then it again, each until a player continues
         engine.tick();
-        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["Hello I'm evil. Well well well."]);
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["Ahh a hero to liberate the castle."]);
         assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
+        continueWhenShown();
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["I've been waiting for you for a long time"]);
         // then the camera pans over to you for half a second, and you answer
         const cameraAt = (who) => frame().camera.x === who.pos.x && frame().camera.y === who.pos.y;
         continueWhenShown();
@@ -121,7 +124,7 @@ describe('the intro room', () => {
         const toYou = tickUntil(() => frame().bubbles.length > 0);
         assert.ok(toYou >= sec(0.5) - 3 && toYou <= sec(0.5) + 3, 'the pan took half a second: ' + toYou);
         assert.ok(cameraAt(player), 'the camera is on you');
-        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["We'll have to add real dialogue here soon"]);
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["The castle must be freed from your reign"]);
         assert.strictEqual(frame().bubbles[0].y, player.pos.y);
 
         // and back to the hexagon, in another half second, for its last line
@@ -130,7 +133,7 @@ describe('the intro room', () => {
         const back = tickUntil(() => frame().bubbles.length > 0);
         assert.ok(back >= sec(0.5) - 3 && back <= sec(0.5) + 3, 'the pan back took half a second: ' + back);
         assert.ok(cameraAt(guy()), 'the camera is on the hexagon');
-        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ['Get wrecked']);
+        assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["I know you will free me, it is your destiny"]);
         assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
         tickUntil(() => frame().canContinue);
         a.handle('keydown', 13);
@@ -160,11 +163,12 @@ describe('the intro room', () => {
         tickUntil(() => frame().flash !== undefined);
         assert.strictEqual(guy(), undefined, 'the hexagon went under the flash');
         const levels = [frame().flash];
-        while (intro('a').scene) {
+        while (frame().title === undefined) {
             engine.tick();
             if (frame().flash !== undefined) levels.push(frame().flash);
             assert.ok(levels.length < 100);
         }
+        while (levels.length > 1 && levels[levels.length - 1] === 0 && levels[levels.length - 2] === 0) levels.pop(); // (the frame the flash is over is now painted, with the title)
         const solid = levels.filter((level) => level === 1).length;
         assert.strictEqual(solid, sec(0.5), 'solid white for half a second');
         assert.ok(levels.slice(0, solid).every((level) => level === 1), 'and that comes first');
@@ -175,6 +179,15 @@ describe('the intro room', () => {
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
         assert.strictEqual(intro('a').projectiles.length, 0, 'and so is the bolt');
+
+        // then the title card, until a player continues, and that is the end of the scene
+        assert.strictEqual(frame().title, 'Multiplayer Trevor');
+        assert.ok(intro('a').scene, 'the scene is still on');
+        tickUntil(() => frame().canContinue);
+        assert.strictEqual(frame().title, 'Multiplayer Trevor', 'it holds');
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(intro('a').scene, null, 'continuing ends the scene');
     });
 
     it('can be skipped, and then the door leads to the shared town', () => {

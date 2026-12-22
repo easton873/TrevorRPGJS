@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, PROJ_IMAGE_DIR, PROJ_SPRITE_ALIASES, NPC_IMAGE_DIR, ENEMY_IMAGE_DIR } from '../config.js';
 
 const images = {};
 
@@ -50,6 +50,7 @@ export function getDirectionInFileName(position, fileName){
 }
 
 export function loadAllImages(gameState){
+    loadImage(ENEMY_IMAGE_DIR, "dark_wizard"); // the intro's, which is a room we haven't been in yet
     for (let i = 0; i < gameState.friends.length; ++i){
         let type = gameState.friends[i].type;
         if (type == "villager"){

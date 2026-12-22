@@ -51,6 +51,9 @@ function turnEnemy(enemy, size){
             segment.offset = {x: 0 - offset.y, y: offset.x};
         });
     }
+    if (enemy.facing){
+        enemy.facing = rotateDirection(enemy.facing);
+    }
     turnPos(enemy.pos, size, extent); // the segments share this pos, so they come along
 }
 

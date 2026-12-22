@@ -7,9 +7,9 @@ const { FRAME_RATE } = require('../server/constants.js');
 
 const sec = (seconds) => seconds * FRAME_RATE;
 const STORY = [
-    'This castle used to stand as a symbol of security for our people, but those days are long over. ' +
-        'Before any of us can even remember, a dark wizard took control of the castle.',
-    'He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.',
+    "This used to be a thriving town, now it's desolate.",
+    "It all started when a dark wizard took over this castle, and began a reign of darkness.",
+    "Few have dared to enter...",
 ];
 
 describe('the starting village', () => {
@@ -53,7 +53,7 @@ describe('the starting village', () => {
         });
     });
 
-    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it, in two parts, until you continue', () => {
+    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it, one line at a time, until you continue', () => {
         const door = castleDoor('a');
         const x = door.pos.x;
         move('a', x, 20);
@@ -71,8 +71,12 @@ describe('the starting village', () => {
         assert.strictEqual(painted().bubbles[0].text, STORY[0], 'it holds for as long as it takes to read');
         a.handle('keydown', 13);
         engine.tick();
-        assert.strictEqual(painted().bubbles[0].text, STORY[1], 'the second half comes up');
+        assert.strictEqual(painted().bubbles[0].text, STORY[1], 'the second line comes up');
         assert.strictEqual(painted().canContinue, false, 'with its own button a second later');
+        for (let i = 0; i < sec(1); ++i) engine.tick();
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(painted().bubbles[0].text, STORY[2], 'then the third');
         for (let i = 0; i < sec(1); ++i) engine.tick();
         a.handle('keydown', 13);
         engine.tick();
