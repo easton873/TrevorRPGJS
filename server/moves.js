@@ -570,7 +570,7 @@ function createSeeker(damage, range){
 
 // A seeker that flies through walls (it still stops at the edge of the room).
 function createGhostSeeker(damage, range){
-    return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 1, 800, damage, range,
+    return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 2, 800, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), NECRO_CLASS);
