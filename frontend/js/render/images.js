@@ -52,6 +52,10 @@ export function getDirectionInFileName(position, fileName){
 export function loadAllImages(gameState){
     for (let i = 0; i < gameState.friends.length; ++i){
         let type = gameState.friends[i].type;
+        if (type == "villager"){
+            loadImage(NPC_IMAGE_DIR, type); // the villager has the one picture
+            continue;
+        }
         loadImage(NPC_IMAGE_DIR, type + "_0");
         loadImage(NPC_IMAGE_DIR, type + "_1");
     }
