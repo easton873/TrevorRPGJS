@@ -432,7 +432,7 @@ function gate(obstacle){
 // the far wall, back to the safe place) until the boss is dead.
 function initBossTest(){
     let gridsize = 30;
-    let enemies = () => {return [actor('boss', createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100))];};
+    let enemies = () => {return [actor('boss', createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 500))];};
     let obstacles = () => {return createObstacles([
         gate(createHole(createPos(0, 15), createDimensions(gridsize, 2)))
 ])}
