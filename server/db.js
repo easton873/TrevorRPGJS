@@ -94,11 +94,20 @@ function buildingDoorSpot(building){
     }
 }
 
+// Whether square (i, j) of a building `size` across is part of its red cross: arms one square in from the edge, as thick
+// as the middle of the building is (two squares when it is an even size, one when it is odd).
+function inCross(size, i, j){
+    const low = Math.floor((size - 1) / 2);
+    const high = Math.floor(size / 2);
+    const across = (n) => n >= low && n <= high;
+    const along = (n) => n >= 1 && n <= size - 2;
+    return (across(i) && along(j)) || (across(j) && along(i));
+}
+
 // The building's tiles, a row at a time, with runs of the same colour joined into one wall, and rows stacked up (frames are sent often).
 function buildingWalls(building){
     const spot = buildingDoorSpot(building);
     const sideways = building.side == UP || building.side == DOWN;
-    const middle = Math.floor(building.size / 2);
     const walls = [];
     const tileImage = function(i, j){
         const x = building.x + i;
@@ -111,8 +120,7 @@ function buildingWalls(building){
         if (building.picture){
             return building.picture; // every tile of it is the same wall: the picture is told which tile each square is
         }
-        const red = building.cross && ((i == middle && Math.abs(j - middle) <= 1) || (j == middle && Math.abs(i - middle) <= 1));
-        return red ? "red" : "white";
+        return building.cross && inCross(building.size, i, j) ? "red" : "white";
     };
     for (let j = 0; j < building.size; ++j){
         let runStart = 0;
@@ -154,7 +162,7 @@ function stackRuns(walls){
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
     {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
-    {name: "hospital", x: 29, y: 3, size: 5, side: LEFT, cross: true},
+    {name: "hospital", x: 29, y: 3, size: 8, side: LEFT, cross: true},
     {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
