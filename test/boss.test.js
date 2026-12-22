@@ -105,7 +105,7 @@ describe('the boss intro scene', () => {
                 Object.keys(room.players).forEach((id) => delete room.players[id]);
                 room.projectiles.length = 0;
                 const boss = room.enemies.find((e) => e.boss);
-                const facing = boss.pos.direction;
+                const facing = boss.facing;
                 const lateral = facing === 1 || facing === 3 ? 'x' : 'y';
                 const other = lateral === 'x' ? 'y' : 'x';
                 // the player stands in line with the boss on the way across, away from where it starts
@@ -136,4 +136,30 @@ describe('the boss intro scene', () => {
             }
         });
     }
+});
+
+describe('the boss after its intro scene', () => {
+    const { resetScenes, continueScene, describeScene } = require('../server/scenes.js');
+    const { gameLoop } = require('../server/game.js');
+    it('still slides across the way it faces (the scene turning it to walk must not change that)', () => {
+        const room = w.rooms[4];
+        resetScenes(room);
+        Object.keys(room.players).forEach((id) => delete room.players[id]);
+        const boss = room.enemies.find((e) => e.boss);
+        const { player } = w.addPlayer(room, { x: 15, y: 25 });
+        for (let i = 0; i < 2000 && (i === 0 || room.scene); i++){
+            gameLoop(w.rooms);
+            const d = room.scene && describeScene(room);
+            if (d && d.canContinue) continueScene(room);
+        }
+        assert.notStrictEqual(boss.pos.direction, boss.facing, 'the scene did turn it to face the way it walked');
+        player.pos = { x: 5, y: 28, direction: 1 }; // not in line with the boss any more
+        const y = boss.pos.y;
+        const x = boss.pos.x;
+        for (let i = 0; i < 10; i++) gameLoop(w.rooms);
+        assert.strictEqual(boss.pos.y, y);
+        assert.notStrictEqual(boss.pos.x, x);
+        resetScenes(room);
+        Object.keys(room.players).forEach((id) => delete room.players[id]);
+    });
 });

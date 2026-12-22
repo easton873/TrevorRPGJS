@@ -60,6 +60,7 @@ function createBoss(pos, hp, color, speed, gold){
     boss.moves = {"magicbolt" : createMagicBolt(2, 20),
                 "fireball": createFireball(5, 20)};
     boss.currentMove = "magicbolt";
+    boss.facing = DOWN; // the way it fires at the start; rotate.js turns it with the room. (Not pos.direction: cut scenes turn that as it walks.)
     boss.boss = true;
     return boss;
 }
