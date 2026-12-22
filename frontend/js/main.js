@@ -9,7 +9,7 @@ import { initInventory } from './ui/inventory.js';
 import { initInvite } from './ui/invite.js';
 import { initMobileControls } from './ui/mobile-controls.js';
 import { handleNpcTransaction, initNpcScreens } from './ui/npc/index.js';
-import { initRoomPicker, openRoomPicker } from './ui/room-picker.js';
+import { initRoomPicker, openRoomPicker, openTierPicker } from './ui/room-picker.js';
 import { showScreen } from './ui/screens.js';
 import { isMobile } from './util/device.js';
 
@@ -37,5 +37,6 @@ socket.on('gameState', handleGameState);
 socket.on('gameOver', handleGameOver);
 socket.on('npcTransaction', handleNpcTransaction);
 socket.on('roomPicker', openRoomPicker);
+socket.on('tierPicker', openTierPicker);
 
 showScreen('title');

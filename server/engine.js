@@ -16,10 +16,13 @@ const { npcAction } = require('./npc.js');
 const { findArrivalDoor, findEntrance } = require('./friends.js');
 const { skipScene, continueScene, SKIP_KEY, CONTINUE_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
+const { progress } = require('./progress.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
 module.exports = { createEngine };
+
+const TIERS = [1, 2]; // what the debug spell "set tier" can set
 
 function createEngine() {
     // clientRooms: clientId -> the id of the room they are in (see rooms.js)
@@ -79,6 +82,10 @@ function createEngine() {
                     if (currentPlayer.pickRoom){ // the debug spell "teleport room": show them where they can go
                         currentPlayer.pickRoom = false;
                         send('roomPicker', roomChoices(roomName));
+                    }
+                    if (currentPlayer.pickTier){ // the debug spell "set tier"
+                        currentPlayer.pickTier = false;
+                        send('tierPicker', {tiers: TIERS, current: currentTier()});
                     }
                 }
                 else if (keyCode >= 48 && keyCode <= 57){ // number keys
@@ -179,6 +186,19 @@ function createEngine() {
             send('changeRoom', gamePaint(game, clientId));
         }
 
+        // The player picked a tier from that list. The map is laid out from the progress (the first boss beaten means tier 2),
+        // so set that and lay the map out again if everyone is in the safe place; otherwise it happens when they all get back.
+        function handleSetTier(tier){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined || !TIERS.includes(tier)) return;
+            const currState = roomOf(game, roomName);
+            const player = currState.players[clientId];
+            if (!player || currState.scene || !Object.prototype.hasOwnProperty.call(player.moves, "set tier")) return;
+            progress.firstBossBeaten = tier >= 2;
+            progress.secondBossBeaten = false;
+            resetRoomsOnSafeArrival(game.states, currState);
+        }
+
         // The player rearranged which spells are on their hot keys (inventory menu).
         function handleHotbar(hotbar){
             const roomName = game.clientRooms[clientId];
@@ -249,6 +269,7 @@ function createEngine() {
             ['npc', handleNpc],
             ['hotbar', handleHotbar],
             ['teleportRoom', handleTeleportRoom],
+            ['setTier', handleSetTier],
             ['death', playerDeath],
             ['static', handleStatic],
         ]);

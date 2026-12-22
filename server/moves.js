@@ -26,6 +26,7 @@ module.exports = {
     createWalledIn,
     createTeleport,
     createTeleportRoom,
+    createSetTier,
     teleportPlayer,
     createFireball,
     createSummonSkeleton,
@@ -52,6 +53,7 @@ const MOAT_TYPE = "moat";
 const WALL_WAVE_TYPE = "wallwave";
 const TELEPORT_TYPE = "teleport";
 const TELEPORT_ROOM_TYPE = "teleport room";
+const SET_TIER_TYPE = "set tier";
 
 const TELEPORT_DISTANCE = 5;
 // How far each teleport turns from the way the player is facing: the directions run clockwise
@@ -107,6 +109,9 @@ function doMove(state, player, targets){
             break;
         case TELEPORT_ROOM_TYPE:
             player.pickRoom = true; // the engine sees this and opens the room picker on that player's screen
+            break;
+        case SET_TIER_TYPE:
+            player.pickTier = true; // the engine sees this and opens the tier picker on that player's screen
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -544,6 +549,11 @@ function createTeleport(way, distance){
 // room it asks the engine to show the player a list of the rooms they can jump to (see engine.js).
 function createTeleportRoom(){
     return createMove("teleport room", TELEPORT_ROOM_TYPE, 0, 0); // not tagged with a class, so it is misc
+}
+
+// A debug spell like teleport room: free, and it asks the engine to show the player the tiers the game can be set to.
+function createSetTier(){
+    return createMove("set tier", SET_TIER_TYPE, 0, 0); // not tagged with a class, so it is misc
 }
 
 // A bolt that hurts an enemy and gives you back as much health as it took from them (what it really

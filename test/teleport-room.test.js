@@ -46,3 +46,27 @@ describe('teleport room', () => {
         assert.ok(!engine.game.states[listed[0]].players.b);
     });
 });
+
+describe('set tier', () => {
+    const { progress, resetProgress } = require('../server/progress.js');
+    it('is on slot 3 of the debug character, and sets the tier the map is laid out for', () => {
+        w.rooms.forEach(w.resetRoom);
+        resetProgress();
+        const engine = w.createEngine();
+        const client = w.connect(engine, 'a');
+        client.joinTown('#ff0000', 'test', 0);
+        const p = engine.game.states[0].players.a;
+        assert.strictEqual(p.hotbar[2], 'set tier');
+        client.handle('keydown', 51);
+        p.counter = 99;
+        client.handle('keydown', 32);
+        assert.deepStrictEqual(client.last('tierPicker').args[0], { tiers: [1, 2], current: 1 });
+        client.handle('setTier', 2);
+        assert.strictEqual(progress.firstBossBeaten, true);
+        client.handle('setTier', 7);
+        assert.strictEqual(progress.firstBossBeaten, true, 'a tier that is not offered does nothing');
+        client.handle('setTier', 1);
+        assert.strictEqual(progress.firstBossBeaten, false);
+        resetProgress();
+    });
+});
