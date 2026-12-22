@@ -32,10 +32,10 @@ function roundedRect(x, y, w, h, r) {
     ctx.closePath();
 }
 
-// The same look as the toasts (components.css): dark brown, a gold edge and gold lettering.
-const BUBBLE_FILL = 'rgba(11, 8, 7, 0.92)';
+// Like the toasts (components.css): dark brown, a gold edge and gold lettering, with the lettering a little brighter and the brown a little more solid so it reads over any floor.
+const BUBBLE_FILL = 'rgba(11, 8, 7, 0.97)';
 const BUBBLE_BORDER = '#a9792f';
-const BUBBLE_TEXT = '#f3cc72';
+const BUBBLE_TEXT = '#ffe58f';
 const BUBBLE_FONT = "'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif";
 const GAP_RATIO = 0.15; // of a square, between the bubble and the head
 
