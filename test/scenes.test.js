@@ -89,6 +89,7 @@ describe('cut scenes', () => {
         assert.ok(foe.pos.y > 10 && foe.pos.y < 14, 'half way: ' + foe.pos.y);
         const camera = w.paintedRoom(w.BATTLE_ROOM).scene.camera;
         assert.ok(camera.x > 9 && camera.x < 15, 'the camera left the player and is on its way: ' + camera.x);
+        assert.ok(Number.isInteger(camera.x) && Number.isInteger(camera.y), 'on a square, like a character');
         w.tick(sec(1));
         assert.strictEqual(room().scene, null);
         assert.deepStrictEqual({ x: foe.pos.x, y: foe.pos.y }, { x: 15, y: 14 });

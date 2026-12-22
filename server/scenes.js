@@ -24,7 +24,7 @@
 //
 // Steps
 //   {wait: seconds}
-//   {camera: target, duration}      the camera glides to target
+//   {camera: target, duration}      the camera moves to target a square at a time, like a character (see move)
 //   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
 //                                   up or down), the squares spread evenly over the duration, facing the way they are going
 //   {say: who, text, duration}      a speech bubble over who
@@ -296,10 +296,6 @@ function walkedTo(from, to, taken){
     return {x: x, y: y, direction: across + down == 0 ? null : heading};
 }
 
-function ease(progress){
-    return progress * progress * (3 - 2 * progress);
-}
-
 // Does a part's work for this frame; `progress` is how far through it is, 0 to 1.
 function doPart(room, part, progress){
     const scene = room.scene;
@@ -330,12 +326,15 @@ function doPart(room, part, progress){
         }
     }
     else if ('camera' in step){
-        part.from = part.from || {x: scene.camera.x, y: scene.camera.y};
+        part.from = part.from || {x: Math.round(scene.camera.x), y: Math.round(scene.camera.y)};
         const target = placeOf(room, step.camera);
         if (target){
-            const along = ease(progress);
-            scene.camera.x = part.from.x + (target.x - part.from.x) * along;
-            scene.camera.y = part.from.y + (target.y - part.from.y) * along;
+            // the camera moves a square at a time too, the same way a character does
+            const to = {x: Math.round(target.x), y: Math.round(target.y)};
+            const squares = Math.abs(to.x - part.from.x) + Math.abs(to.y - part.from.y);
+            const here = walkedTo(part.from, to, progress >= 1 ? squares : Math.floor(progress * squares));
+            scene.camera.x = here.x;
+            scene.camera.y = here.y;
         }
     }
 }
