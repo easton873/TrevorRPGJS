@@ -186,11 +186,11 @@ describe('the house', () => {
         client.joinTown('#ff0000', 'Hero', 0);
     });
 
-    it('is a 5x5 picture building with its door on the right, near where the trainer used to stand, with a road to it', () => {
+    it('is a 6x6 picture building with its door on the right, near where the trainer used to stand, with a road to it', () => {
         const d = door();
         assert.strictEqual(d.pos.direction, 2, 'the door faces right');
         const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'house');
-        assert.ok(pieces.length > 0 && pieces.every((o) => o.picture.size === 5 && o.picture.x === d.pos.x - 4 && o.picture.y === d.pos.y - 2));
+        assert.ok(pieces.length > 0 && pieces.every((o) => o.picture.size === 6 && o.picture.x === d.pos.x - 5 && o.picture.y === d.pos.y - 2));
         assert.ok(Math.abs(d.pos.x - 10) <= 8 && Math.abs(d.pos.y - 20) <= 3, 'close to (10, 20)');
         const road = (x, y) => town.obstacles.content.some((o) => o.image === 'cobblestone' && x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
         assert.ok(road(d.landing.x, d.landing.y));
