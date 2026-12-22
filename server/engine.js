@@ -186,7 +186,7 @@ function createEngine() {
             send('changeRoom', gamePaint(game, clientId));
         }
 
-        // The player picked a tier from that list. The map is laid out from the progress (the first boss beaten means tier 2),
+        // The player picked a tier from that list (from the village, tutorial or intro, that also skips the rest of them). The map is laid out from the progress (the first boss beaten means tier 2),
         // so set that and lay the map out again if everyone is in the safe place; otherwise it happens when they all get back.
         function handleSetTier(tier){
             const roomName = game.clientRooms[clientId];
@@ -196,6 +196,20 @@ function createEngine() {
             if (!player || currState.scene || !Object.prototype.hasOwnProperty.call(player.moves, "set tier")) return;
             progress.firstBossBeaten = tier >= 2;
             progress.secondBossBeaten = false;
+            if (isInstanceId(roomName)){
+                // still in the village, tutorial or intro: skip the rest of them and go straight to the town
+                const town = game.states[0];
+                town.players[clientId] = player;
+                game.clientRooms[clientId] = 0;
+                Object.assign(player.pos, town.spawn);
+                movePartyToRoom(player, currState, town);
+                delete currState.players[clientId];
+                removeInstance(game, roomName); // nobody can come back to it
+                player.door = null;
+                resetRoomsOnSafeArrival(game.states, town);
+                send('changeRoom', gamePaint(game, clientId));
+                return;
+            }
             resetRoomsOnSafeArrival(game.states, currState);
         }
 

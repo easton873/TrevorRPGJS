@@ -70,3 +70,22 @@ describe('set tier', () => {
         resetProgress();
     });
 });
+
+describe('set tier in the tutorial', () => {
+    it('skips the village, tutorial and intro and puts you in the town', () => {
+        w.rooms.forEach(w.resetRoom);
+        const engine = w.createEngine();
+        const client = w.connect(engine, 'a');
+        client.handle('joinGame', '#ff0000', 'test', 0);
+        assert.ok(engine.game.instances['village:a'], 'starts in the village');
+        const p = engine.game.instances['village:a'].players.a;
+        client.handle('keydown', 51);
+        p.counter = 99;
+        client.handle('keydown', 32);
+        client.handle('setTier', 2);
+        assert.strictEqual(engine.game.clientRooms.a, 0);
+        assert.ok(engine.game.states[0].players.a);
+        assert.ok(!engine.game.instances['village:a'], 'the village is gone');
+        require('../server/progress.js').resetProgress();
+    });
+});
