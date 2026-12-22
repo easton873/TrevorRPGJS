@@ -98,13 +98,21 @@ function connect(engine, id) {
         connection,
         messages,
         handle,
-        /** Join, then walk out of the private tutorial into the town, where most tests want to begin. */
+        /** Join, then walk out of the private tutorial and the intro after it into the town, where most tests want to begin. */
         joinTown: (...args) => {
             handle('joinGame', ...args);
             const tutorial = engine.game.instances['tutorial:' + id];
             tutorial.killCount = 2;
             const exit = tutorial.friends.find((friend) => friend.type === 'door');
             tutorial.players[id].pos = { x: exit.pos.x, y: exit.pos.y, direction: UP };
+            engine.tick();
+            handle('keydown', 84);
+            // ...which leads to the intro (a cut scene, of their own): skip it, and walk out of that too
+            const intro = engine.game.instances['intro:' + id];
+            engine.tick();
+            handle('keydown', 27);
+            const introExit = intro.friends.find((friend) => friend.type === 'door');
+            intro.players[id].pos = { x: introExit.pos.x, y: introExit.pos.y, direction: UP };
             engine.tick();
             handle('keydown', 84);
         },

@@ -6,7 +6,7 @@ const { progress } = require('./progress.js');
 const {createEntranceDoor, createExitDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer,
 createBuildingDoor, createBuildingExit} = require('./friends.js');
-const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
+const { createDummy, createEvilHexagon, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { actor, addScene } = require('./scenes.js');
@@ -426,8 +426,41 @@ function createTutorialRoom(){
     room.spawn = {x: 10, y: 17, direction: UP};
     const exit = createExitDoor(room.gridsize);
     exit.requiredKills = 2;
+    exit.instance = 'intro';   // it leads to an intro room made for this player (see createIntroRoom), not to a shared room
+    exit.arrival = Object.assign({}, INTRO_SPAWN);
+    room.friends.push(exit);
+    return room;
+}
+
+// The intro (12 wide, 10 tall): the room between the tutorial and the town, which is only a cut scene. Like the
+// tutorial it is the player's own: the engine makes it when they walk out of the tutorial and throws it away when they
+// walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
+// though nothing moves while the scene plays. A black hexagon steps out of that door, says hello, and goes back.
+const INTRO_WIDTH = 12;
+const INTRO_HEIGHT = 10;
+const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
+function createIntroRoom(){
+    const room = sized(createPlace(INTRO_WIDTH, () => [], emptyList, [], emptyObstacles, "stone_floor2", SAFE_PLACE, "intenseSong.mp3"),
+        INTRO_WIDTH, INTRO_HEIGHT);
+    room.spawn = Object.assign({}, INTRO_SPAWN);
+    const exit = createBuildingExit(room, UP, 0);
     exit.arrival = Object.assign({}, TOWN_SPAWN);
     room.friends.push(exit);
+    // it comes out of the door, straight across the room from where you arrive
+    const x = exit.pos.x;
+    room.enemiesFunc = () => [actor('evil', createEvilHexagon(x, exit.pos.y))];
+    room.enemies = room.enemiesFunc();
+    addScene(room, {
+        id: 'intro',
+        trigger: 'enter',
+        steps: [
+            {move: 'evil', to: {x: x, y: exit.pos.y + 4}, duration: 3},
+            {say: 'evil', text: "Hello I'm evil. Well well well.", duration: 4},
+            {say: 'trigger', text: "We'll have to add real dialogue here soon", duration: 3},
+            {move: 'evil', to: {x: x, y: exit.pos.y}, duration: 3},
+            {remove: 'evil'},
+        ],
+    });
     return room;
 }
 
@@ -646,8 +679,12 @@ function setupDoors(states){
 
 const states = initStates();
 
+// The rooms made for one player when they walk through a door with `instance: <name>` (see engine.js).
+const INSTANCE_ROOMS = {intro: createIntroRoom};
+
 module.exports = {
     states,
     createTutorialRoom,
+    INSTANCE_ROOMS,
     TOWN_SPAWN,
 }

@@ -53,6 +53,7 @@ function makePaintableGuys(enemies){
             duration: enemy.duration,
             totalDuration: enemy.totalDuration,
             segments: enemy.segments,
+            shape: enemy.shape,
         }
         if (enemy.pos){
             paintableEnemy.pos = enemy.pos;

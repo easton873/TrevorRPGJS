@@ -27,6 +27,7 @@
 //   {camera: target, duration}      the camera glides to target
 //   {move: who, to: {x, y}, duration}   who walks (glides) there and turns to face the way they went
 //   {say: who, text, duration}      a speech bubble over who
+//   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
 //
 // Names (`who`, and camera targets)
@@ -110,6 +111,9 @@ function checkStep(step){
             throw new Error("scene step 'say' needs some text");
         }
         checkDuration(step.duration, 'say');
+    }
+    else if ('remove' in step){
+        checkName(step.remove, 'remove');
     }
     else if ('parallel' in step){
         if (!Array.isArray(step.parallel) || step.parallel.length == 0){
@@ -209,7 +213,7 @@ function layOut(steps, start, parts){
             at = latest;
             return;
         }
-        const length = framesFor('wait' in step ? step.wait : step.duration);
+        const length = 'remove' in step ? 1 : framesFor('wait' in step ? step.wait : step.duration); // taking someone away is instant
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
     });
@@ -306,6 +310,16 @@ function doPart(room, part, progress){
             }
             face(guy, from, step.to);
         });
+    }
+    else if ('remove' in step){
+        if (progress >= 1){
+            whoIs(room, step.remove).filter((guy) => !Object.values(room.players).includes(guy)).forEach(function(guy){
+                [room.enemies, room.allies, room.friends].forEach(function(list){
+                    const at = list.indexOf(guy);
+                    if (at >= 0) list.splice(at, 1);
+                });
+            });
+        }
     }
     else if ('camera' in step){
         part.from = part.from || {x: scene.camera.x, y: scene.camera.y};

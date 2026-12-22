@@ -8,7 +8,7 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createTutorialRoom} = require('./db.js');
+const {states, createTutorialRoom, INSTANCE_ROOMS} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
@@ -84,6 +84,13 @@ function createEngine() {
                 else if (keyCode == 84){ // 't'
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
                         let newRoomIndex = currentPlayer.door.destination;
+                        if (currentPlayer.door.instance){
+                            // a door into a room of their own: made now, and thrown away when they leave it
+                            newRoomIndex = currentPlayer.door.instance + ":" + clientId;
+                            if (!roomOf(game, newRoomIndex)){
+                                addInstance(game, newRoomIndex, INSTANCE_ROOMS[currentPlayer.door.instance]());
+                            }
+                        }
                         let newRoom = roomOf(game, newRoomIndex);
                         if (!newRoom) return; // a door that doesn't lead anywhere yet
                         newRoom.players[clientId] = currentPlayer;
