@@ -1,7 +1,7 @@
 const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, HOTBAR_SIZE, FRAME_RATE, BAD, CLASSIC_CLASS, HEAL_CLASS, SUMMON_CLASS, EFFECT_CLASS, NECRO_CLASS, DEFENSE_CLASS, GOOD, START_PARTY_CAP} = require('./constants.js');
 const { getDirStr } = require("./utils");
 const { getSpeed } = require("./chain");
-const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall} = require('./moves.js');
+const {doMove, createAll, createMagicBolt, createSlow, createHealthBoostBolt, createManaBoostBolt, createHeal, createAfterImage, createFireball, createSummonSkeleton, createShadowball, createPlaceWall, createRemoveWall, createTeleportRoom, createSetTier} = require('./moves.js');
 const { move, left, up, right, down, createStateBounds, readyToMove, roomWidth, roomHeight } = require('./algorithm/move.js');
 const { entitySingleCollision, makeEntity, doDamage, doNoDamage, doPlayerDamage } = require('./entity.js');
 const { doPlayerAnmiation, getHeroImage, createPlayerIdleAnimation, createPlayerCastingAnimation } = require('./animation.js');
@@ -118,8 +118,12 @@ function makeDebugPlayer(player){
             player.moves[name] = all[name];
         }
     }
+    // a debug-only spell, not in the catalog: pick a room to jump to. It goes on hot key 1, with armageddon on 2 and set tier on 3.
+    player.moves["teleport room"] = createTeleportRoom();
+    player.moves["set tier"] = createSetTier();
     player.hotbar = [];
-    const names = Object.keys(player.moves);
+    const first = ["teleport room", "armageddon", "set tier"];
+    const names = first.concat(Object.keys(player.moves).filter((name) => !first.includes(name)));
     for (let i = 0; i < HOTBAR_SIZE; ++i){
         player.hotbar.push(names[i] || null);
     }

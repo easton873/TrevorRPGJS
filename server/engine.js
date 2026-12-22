@@ -8,18 +8,21 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createStartingVillage, INSTANCE_ROOMS} = require('./db.js');
+const {states, createStartingVillage, INSTANCE_ROOMS, roomInfo, currentTier} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
-const { findArrivalDoor } = require('./friends.js');
+const { findArrivalDoor, findEntrance } = require('./friends.js');
 const { skipScene, continueScene, SKIP_KEY, CONTINUE_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
+const { progress } = require('./progress.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
 
 module.exports = { createEngine };
+
+const TIERS = [1, 2]; // what the debug spell "set tier" can set
 
 function createEngine() {
     // clientRooms: clientId -> the id of the room they are in (see rooms.js)
@@ -76,6 +79,14 @@ function createEngine() {
                 }
                 if (keyCode == 32){ // spacebar
                     shootProjectile(currState, clientId);
+                    if (currentPlayer.pickRoom){ // the debug spell "teleport room": show them where they can go
+                        currentPlayer.pickRoom = false;
+                        send('roomPicker', roomChoices(roomName));
+                    }
+                    if (currentPlayer.pickTier){ // the debug spell "set tier"
+                        currentPlayer.pickTier = false;
+                        send('tierPicker', {tiers: TIERS, current: currentTier()});
+                    }
                 }
                 else if (keyCode >= 48 && keyCode <= 57){ // number keys
                     send('changeMove', changeMove(currState, clientId, keyCode - 48));
@@ -135,6 +146,71 @@ function createEngine() {
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));
             }
+        }
+
+        // The rooms the debug spell "teleport room" offers: the battle rooms of the tier you are in (in the safe place,
+        // the tier the game is on). Nothing from inside a room of your own (the village, tutorial and intro).
+        function roomChoices(roomName){
+            if (isInstanceId(roomName)) return [];
+            const here = roomInfo(game.states[roomName], roomName);
+            const tier = here ? here.tier : currentTier();
+            const choices = [];
+            game.states.forEach((room, id) => {
+                const info = roomInfo(room, id);
+                if (info && info.tier === tier) choices.push({id: id, name: info.name});
+            });
+            return choices;
+        }
+
+        // The player picked a room from that list: put them at its entrance.
+        function handleTeleportRoom(destination){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined || !Number.isInteger(destination)) return;
+            const currState = roomOf(game, roomName);
+            const player = currState.players[clientId];
+            if (!player || currState.scene || !Object.prototype.hasOwnProperty.call(player.moves, "teleport room")) return;
+            if (!roomChoices(roomName).some((choice) => choice.id === destination)) return;
+            const newRoom = game.states[destination];
+            const entrance = findEntrance(newRoom);
+            const landing = entrance ? (entrance.landing || entrance.pos) : {x: Math.floor(newRoom.gridsize / 2), y: Math.floor(newRoom.gridsize / 2)};
+            if (newRoom !== currState){
+                newRoom.players[clientId] = player;
+                game.clientRooms[clientId] = destination;
+                movePartyToRoom(player, currState, newRoom);
+                delete currState.players[clientId];
+                resetRoomsOnSafeArrival(game.states, newRoom);
+            }
+            player.pos.x = landing.x;
+            player.pos.y = landing.y;
+            player.door = null;
+            send('changeRoom', gamePaint(game, clientId));
+        }
+
+        // The player picked a tier from that list (from the village, tutorial or intro, that also skips the rest of them). The map is laid out from the progress (the first boss beaten means tier 2),
+        // so set that and lay the map out again if everyone is in the safe place; otherwise it happens when they all get back.
+        function handleSetTier(tier){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined || !TIERS.includes(tier)) return;
+            const currState = roomOf(game, roomName);
+            const player = currState.players[clientId];
+            if (!player || currState.scene || !Object.prototype.hasOwnProperty.call(player.moves, "set tier")) return;
+            progress.firstBossBeaten = tier >= 2;
+            progress.secondBossBeaten = false;
+            if (isInstanceId(roomName)){
+                // still in the village, tutorial or intro: skip the rest of them and go straight to the town
+                const town = game.states[0];
+                town.players[clientId] = player;
+                game.clientRooms[clientId] = 0;
+                Object.assign(player.pos, town.spawn);
+                movePartyToRoom(player, currState, town);
+                delete currState.players[clientId];
+                removeInstance(game, roomName); // nobody can come back to it
+                player.door = null;
+                resetRoomsOnSafeArrival(game.states, town);
+                send('changeRoom', gamePaint(game, clientId));
+                return;
+            }
+            resetRoomsOnSafeArrival(game.states, currState);
         }
 
         // The player rearranged which spells are on their hot keys (inventory menu).
@@ -206,6 +282,8 @@ function createEngine() {
             ['keydown', handleKeyDown],
             ['npc', handleNpc],
             ['hotbar', handleHotbar],
+            ['teleportRoom', handleTeleportRoom],
+            ['setTier', handleSetTier],
             ['death', playerDeath],
             ['static', handleStatic],
         ]);

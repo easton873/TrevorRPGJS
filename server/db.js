@@ -432,13 +432,30 @@ function gate(obstacle){
 // the far wall, back to the safe place) until the boss is dead.
 function initBossTest(){
     let gridsize = 30;
-    let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
+    let enemies = () => {return [actor('boss', createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 500))];};
     let obstacles = () => {return createObstacles([
         gate(createHole(createPos(0, 15), createDimensions(gridsize, 2)))
 ])}
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
     room.friends.push(bossExitDoor(gridsize));
     room.onTick = bossRoomTick('secondBossBeaten');
+    // A cut scene (see scenes.js): as you come in the camera goes to the boss, who slides over until its middle is level
+    // with you, fires a bolt past you and says its piece. (The scene turns with the room, so it works from any side.)
+    addScene(room, {
+        id: 'boss-intro',
+        trigger: 'enter',
+        steps: [
+            {camera: 'boss', duration: 1.5},
+            {parallel: [
+                {move: 'boss', align: {with: 'trigger', axis: 'x'}, duration: 2},
+                {follow: 'boss', duration: 2},
+            ]},
+            {shoot: 'boss', at: {near: 'trigger', dx: 1, dy: 0}, duration: 1, type: 'magicbolt'},
+            {say: 'boss', text: 'You cannot stop me'},
+            {camera: 'trigger', duration: 1.5},
+            {say: 'trigger', text: 'Haha, right'},
+        ],
+    });
     return room;
 }
 
@@ -614,23 +631,29 @@ function initLavaRoom(){
     return withEntrance(createBattlePlace(gridsize, LAVA_ROOM_ENEMIES, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
+// A battle room's name, as the debug room picker shows it. Give every new battle room one where it is made.
+function named(room, name){
+    room.name = name;
+    return room;
+}
+
 const townPlace = initTownPlace();
-const starterPlace = initStarterPlace();
-const fireballHole = initFireballHole();
-const crowdedPlace = initCrowdedPlace();
-const seekerPlace = initSeekerRoom();
-const bossPlace = initBossTest();
-const endlessPlace = initEndlessPlace();
-const basicSpawnPlace = initBasicSpawnPlace();
-const kamikazePlace = initKamikazeRoom();
-const orbPlace = initOrbRoom();
-const lightningPlace = initLightningRoom();
-const trapperPlace = initTrapperPlace();
-const icePlace = initIceRoom();
-const demonPlace = initEnergyDemonRoom();
-const shockwaverPlace = initShockwaverRoom();
-const lavaPlace = initLavaRoom();
-const summonerPlace = initSummonerRoom();
+const starterPlace = named(initStarterPlace(), "Starter room");
+const fireballHole = named(initFireballHole(), "Fireball hole");
+const crowdedPlace = named(initCrowdedPlace(), "Crowded room");
+const seekerPlace = named(initSeekerRoom(), "Seeker room");
+const bossPlace = named(initBossTest(), "Tier 2 boss");
+const endlessPlace = named(initEndlessPlace(), "Endless room");
+const basicSpawnPlace = named(initBasicSpawnPlace(), "Basic spawner");
+const kamikazePlace = named(initKamikazeRoom(), "Kamikaze room");
+const orbPlace = named(initOrbRoom(), "Orb room");
+const lightningPlace = named(initLightningRoom(), "Lightning room");
+const trapperPlace = named(initTrapperPlace(), "Trapper room");
+const icePlace = named(initIceRoom(), "Ice room");
+const demonPlace = named(initEnergyDemonRoom(), "Energy demon room");
+const shockwaverPlace = named(initShockwaverRoom(), "Shockwaver room");
+const lavaPlace = named(initLavaRoom(), "Lava room");
+const summonerPlace = named(initSummonerRoom(), "Summoner boss");
 const bankPlace = initBankPlace();
 const hospitalPlace = initHospitalPlace();
 TOWN_BUILDINGS[0].room = bankPlace;
@@ -761,6 +784,25 @@ function setupDoors(states){
 
 const states = initStates();
 
+// What the debug room picker (see engine.js) needs to know about a battle room: its name, which is given where the
+// room is made (named(...) below; a room that forgot gets a placeholder), and its tier, which comes from the lists
+// the map is built from, so a room needs nothing extra there: the rooms generatedRooms deals out and the boss at the
+// end of them are tier 2, and the rest (the starter, the basic spawner and the summoner of the first run) are tier 1.
+// Safe places are not battle rooms and get nothing.
+function roomInfo(room, index){
+    if (room.type != BATTLE_PLACE){
+        return null;
+    }
+    const [pool, boss] = generatedRooms(2);
+    const tier = room === boss.room || pool.some((entry) => entry.room === room) ? 2 : 1;
+    return {name: room.name || "Room " + index, tier: tier};
+}
+
+// The tier the game is on while you are in the safe place: the first run until the first boss is beaten.
+function currentTier(){
+    return progress.firstBossBeaten ? 2 : 1;
+}
+
 // The rooms made for one player when they walk through a door with `instance: <name>` (see engine.js).
 const INSTANCE_ROOMS = {tutorial: createTutorialRoom, intro: createIntroRoom};
 
@@ -770,4 +812,6 @@ module.exports = {
     createStartingVillage,
     INSTANCE_ROOMS,
     TOWN_SPAWN,
+    roomInfo,
+    currentTier,
 }

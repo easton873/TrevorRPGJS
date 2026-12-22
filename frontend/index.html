@@ -211,6 +211,20 @@
       </div>
     </section>
 
+    <!-- Debug room picker: opened by the "teleport room" spell that the character named "test" has (js/ui/room-picker.js) -->
+    <section id="roomPickerScreen" class="screen" data-screen="roomPicker" hidden>
+      <div class="panel npc">
+        <div class="npc__body">
+          <h2 id="roomPickerTitle" class="panel__title">Teleport to a room</h2>
+          <p id="roomPickerHint" class="inventory__hint" hidden></p>
+          <ul id="roomPickerList" class="shop-list"></ul>
+          <footer class="npc__footer npc__footer--end">
+            <button id="roomPickerCancelBtn" class="btn btn--primary" type="button">Cancel</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
     <!-- Upgrader -->
     <section id="upgraderScreen" class="screen" data-screen="upgrader" hidden>
       <div class="panel npc npc--wide">

@@ -19,8 +19,8 @@ const BAD = -1;
 const MAGIC_BOLT_COST = 1;
 const FIRE_BALL_COST = 5;
 const CHAOS_BOLT_COST = 1;
-const SHOCK_WAVE_COST = 4;
-const SEEKER_COST = 3;
+const SHOCK_WAVE_COST = 8;
+const SEEKER_COST = 6;
 const LIGHTNING_COST = 7;
 const ARMAGEDDON_COST = 20;
 

@@ -116,7 +116,10 @@ let openCount = 0; // lets a slow response notice the screen was closed meanwhil
 export async function openTeacher() {
     const thisOpen = ++openCount;
     showView('menu');
-    classFilter.value = ALL;
+    // the shop starts on the player's own class (rearranging has its own filter, which starts on all spells)
+    const player = getPlayer();
+    classFilter.value = String(player && player.playerClass);
+    if (classFilter.value !== String(player && player.playerClass)) classFilter.value = ALL;
     openNpcScreen('teacher', refresh);
     refresh(); // shows gold straight away
     let moves;

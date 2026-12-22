@@ -25,6 +25,8 @@ module.exports = {
     createGhostBolt,
     createWalledIn,
     createTeleport,
+    createTeleportRoom,
+    createSetTier,
     teleportPlayer,
     createFireball,
     createSummonSkeleton,
@@ -50,6 +52,8 @@ const PLACE_WALL_TYPE = "placewall";
 const MOAT_TYPE = "moat";
 const WALL_WAVE_TYPE = "wallwave";
 const TELEPORT_TYPE = "teleport";
+const TELEPORT_ROOM_TYPE = "teleport room";
+const SET_TIER_TYPE = "set tier";
 
 const TELEPORT_DISTANCE = 5;
 // How far each teleport turns from the way the player is facing: the directions run clockwise
@@ -102,6 +106,12 @@ function doMove(state, player, targets){
         case TELEPORT_TYPE:
             teleportPlayer(state, player, TELEPORT_TURNS[move.way], move.distance);
             xpBusiness(move); // it hits nothing, so casting it is what levels it up
+            break;
+        case TELEPORT_ROOM_TYPE:
+            player.pickRoom = true; // the engine sees this and opens the room picker on that player's screen
+            break;
+        case SET_TIER_TYPE:
+            player.pickTier = true; // the engine sees this and opens the tier picker on that player's screen
             break;
         case PLACE_WALL_TYPE: {
             const spot = inFront(player.pos, player.pos.direction);
@@ -519,7 +529,7 @@ function createShockwave(damage, range){
 
 function createEnergyStream(damage, range){
     // not tagged with a class, so it is misc
-    return createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
+    return createOffensiveMove("energystream", 4, 130, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]);
@@ -533,6 +543,17 @@ function createTeleport(way, distance){
     move.upgrades = [createUpgrade("distance", UP),
     createMaxUpgrade("cost", DOWN, 1)];
     return move; // not tagged with a class, so it is misc
+}
+
+// A debug spell (only the test character gets it, see makeDebugPlayer): free, and instead of doing anything in the
+// room it asks the engine to show the player a list of the rooms they can jump to (see engine.js).
+function createTeleportRoom(){
+    return createMove("teleport room", TELEPORT_ROOM_TYPE, 0, 0); // not tagged with a class, so it is misc
+}
+
+// A debug spell like teleport room: free, and it asks the engine to show the player the tiers the game can be set to.
+function createSetTier(){
+    return createMove("set tier", SET_TIER_TYPE, 0, 0); // not tagged with a class, so it is misc
 }
 
 // A bolt that hurts an enemy and gives you back as much health as it took from them (what it really
@@ -562,7 +583,7 @@ function createSummonTurret(damage, range, speed, hp, duration){
 }
 
 function createSeeker(damage, range){
-    return tagClasses(createOffensiveMove("seeker", SEEKER_COST, 200, damage, range,
+    return tagClasses(createOffensiveMove("seeker", SEEKER_COST, 400, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
@@ -570,7 +591,7 @@ function createSeeker(damage, range){
 
 // A seeker that flies through walls (it still stops at the edge of the room).
 function createGhostSeeker(damage, range){
-    return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 1, 400, damage, range,
+    return tagClasses(createOffensiveMove("ghostseeker", SEEKER_COST + 2, 800, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), NECRO_CLASS);
@@ -759,9 +780,10 @@ function createSummonHealer(damage, range, speed, hp, duration){
 }
 
 function createArmageddon(damage){
-    return tagClasses(createOffensiveMove("armageddon", 35, 4000, damage, null,
+    // not tagged with a class, so it is misc
+    return createOffensiveMove("armageddon", 35, 50000, damage, null,
     [createUpgrade("damage", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS)
+    createMaxUpgrade("cost", DOWN, 1)])
 }
 
 // What a player of this class pays for a spell: half (rounded up) if the spell carries their

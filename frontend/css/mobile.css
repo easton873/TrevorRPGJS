@@ -151,14 +151,17 @@
 .touch-btn--right { border-top-right-radius: 16px; border-bottom-right-radius: 16px; }
 .touch-btn--down  { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
 .is-mobile {
-  --pitch: calc(var(--btn) - var(--btn-border)); /* one button along, less the border they share */
-  --dpad-gap: calc(var(--btn) / 2 - var(--btn-border)); /* between up and down: half of what a button between them took */
-  --dpad-side-bottom: calc(var(--dpad-bottom) + var(--btn) / 2 + var(--dpad-gap) / 2); /* left and right: level with the middle of that gap */
+  --dpad-btn: calc(var(--btn) * .85); /* a smidge smaller than the other buttons, so the pad sits tighter */
+  --pitch: calc(var(--dpad-btn) - var(--btn-border)); /* one button along, less the border they share */
+  --dpad-gap: calc(var(--dpad-btn) / 2 - var(--btn-border)); /* between up and down: half of what a button between them took */
+  --dpad-side-bottom: calc(var(--dpad-bottom) + var(--dpad-btn) / 2 + var(--dpad-gap) / 2); /* left and right: level with the middle of that gap */
 }
-.touch-btn--up    { left: calc(var(--dpad-left) + var(--pitch));     bottom: calc(var(--dpad-bottom) + var(--btn) + var(--dpad-gap)); }
+.touch-btn--up    { left: calc(var(--dpad-left) + var(--pitch));     bottom: calc(var(--dpad-bottom) + var(--dpad-btn) + var(--dpad-gap)); }
 .touch-btn--down  { left: calc(var(--dpad-left) + var(--pitch));     bottom: var(--dpad-bottom); }
 .touch-btn--left  { left: var(--dpad-left);                          bottom: var(--dpad-side-bottom); }
 .touch-btn--right { left: calc(var(--dpad-left) + var(--pitch) * 2); bottom: var(--dpad-side-bottom); }
+
+.touch-btn--dpad { width: var(--dpad-btn); height: var(--dpad-btn); font-size: calc(var(--dpad-btn) * .4); }
 
 .touch-btn--shoot  { right: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
 .touch-btn--toggle { right: calc(4vw + var(--btn) + 12px); bottom: 6vh; border-color: #e0802a; color: #e0802a; }

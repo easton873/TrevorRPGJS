@@ -73,8 +73,10 @@ describe('validation of client messages', () => {
             assert.strictEqual(p.mana, 5000);
             assert.strictEqual(p.totalMana, 5000);
             assert.strictEqual(p.manaRecharge * 10, 100, '100 mana a second at 10 frames a second');
-            assert.deepStrictEqual(Object.keys(p.moves).sort(), Object.keys(w.createAll()).sort());
+            assert.deepStrictEqual(Object.keys(p.moves).sort(), Object.keys(w.createAll()).concat('teleport room', 'set tier').sort());
             assert.strictEqual(p.hotbar.filter(Boolean).length, 10);
+            assert.deepStrictEqual(p.hotbar.slice(0, 3), ['teleport room', 'armageddon', 'set tier']);
+            assert.strictEqual(p.moves['teleport room'].cost, 0);
             assert.ok(p.hotbar.every((n) => n === null || n in p.moves));
         });
 

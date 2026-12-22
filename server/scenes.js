@@ -27,6 +27,8 @@
 // Steps
 //   {wait: seconds}
 //   {camera: target, duration}      the camera moves to target a square at a time, like a character (see move)
+//   {move: who, align: {with: name, axis: 'x'|'y'}, duration}   the same, but to wherever is level with `name` along that
+//                                   axis ('x': the same column), found when the step begins; it stays put on the other axis
 //   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
 //                                   up or down), the squares spread evenly over the duration, facing the way they are going
 //   {follow: name, duration}        the camera stays on whoever it is (a square at a time as they walk, so it goes well with a
@@ -43,7 +45,8 @@
 // Names (`who`, and camera targets)
 //   'trigger'  the player whose walking in started the scene     'players'  every player in the room (for `who`)
 //   anything else is an actor: give an enemy, ally or friend a name with actor('summoner', createSummoner(...))
-//   (a camera target can also be a plain {x, y} square)
+//   (a camera target, or the `at` of a shoot, can also be a plain {x, y} square, or {near: name, dx, dy}: the square
+//   dx across and dy down from whoever `name` is when the step begins -- a square beside the player, say)
 //
 // A scene plays once, and starts again only when the room is reset (resetScenes: that happens when the map is
 // rebuilt, after everyone has gone back to the safe place). Any player can skip it (Escape): the rest of the
@@ -96,9 +99,14 @@ function checkName(name, what){
     }
 }
 
+function isNear(target){
+    return !!target && typeof target.near === 'string' && target.near !== '' &&
+        Number.isFinite(target.dx) && Number.isFinite(target.dy);
+}
+
 function checkTarget(target, what){
-    if (!(typeof target === 'string' && target !== '') && !isPoint(target)){
-        throw new Error("scene step '" + what + "' needs a name or an {x, y} to look at");
+    if (!(typeof target === 'string' && target !== '') && !isPoint(target) && !isNear(target)){
+        throw new Error("scene step '" + what + "' needs a name, an {x, y} or a {near, dx, dy} to look at");
     }
 }
 
@@ -125,7 +133,13 @@ function checkStep(step){
     }
     else if ('move' in step){
         checkName(step.move, 'move');
-        if (!isPoint(step.to)){
+        const align = step.align;
+        if (align){
+            if (typeof align.with !== 'string' || align.with === '' || (align.axis !== 'x' && align.axis !== 'y')){
+                throw new Error("scene step 'move' needs align: {with: name, axis: 'x' or 'y'}");
+            }
+        }
+        else if (!isPoint(step.to)){
             throw new Error("scene step 'move' needs a place to go: to: {x, y}");
         }
         checkDuration(step.duration, 'move');
@@ -207,15 +221,29 @@ function turnPoint(point, size){
     return {x: size - point.y - 1, y: point.x};
 }
 
+// A place in a step, turned: a square turns like a square, and a {near, dx, dy} turns its offset.
+function turnPlace(place, size){
+    if (isPoint(place)){
+        return turnPoint(place, size);
+    }
+    if (isNear(place)){
+        return {near: place.near, dx: 0 - place.dy, dy: place.dx};
+    }
+    return place;
+}
+
 function turnStep(step, size){
     if (isPoint(step.to)){
         step.to = turnPoint(step.to, size);
     }
-    if (isPoint(step.camera)){
-        step.camera = turnPoint(step.camera, size);
+    if (step.align){
+        step.align = {with: step.align.with, axis: step.align.axis === 'x' ? 'y' : 'x'};
     }
-    if (isPoint(step.at)){
-        step.at = turnPoint(step.at, size);
+    if (step.camera !== undefined){
+        step.camera = turnPlace(step.camera, size);
+    }
+    if (step.at !== undefined){
+        step.at = turnPlace(step.at, size);
     }
     if (step.parallel){
         step.parallel.forEach((branch) => (Array.isArray(branch) ? branch : [branch]).forEach((s) => turnStep(s, size)));
@@ -282,6 +310,10 @@ function whoIs(room, name){
 
 // A camera target is a name (the first one it stands for) or a square.
 function placeOf(room, target){
+    if (isNear(target)){
+        const place = placeOf(room, target.near);
+        return place ? {x: place.x + target.dx, y: place.y + target.dy} : null;
+    }
     if (typeof target !== 'string'){
         return {x: target.x, y: target.y};
     }
@@ -351,11 +383,20 @@ function doPart(room, part, progress){
     if ('move' in step){
         if (!part.from){
             part.from = new Map(); // where each of them was when it began
-            whoIs(room, step.move).forEach((guy) => part.from.set(guy, {x: guy.pos.x, y: guy.pos.y}));
+            part.goal = new Map(); // and where they are going
+            const level = step.align ? placeOf(room, step.align.with) : null;
+            whoIs(room, step.move).forEach(function(guy){
+                const from = {x: guy.pos.x, y: guy.pos.y};
+                part.from.set(guy, from);
+                // level with someone: their column or row, and where it already is on the other axis
+                part.goal.set(guy, !step.align ? step.to : !level ? from :
+                    {x: step.align.axis === 'x' ? Math.round(level.x) : from.x, y: step.align.axis === 'y' ? Math.round(level.y) : from.y});
+            });
         }
         part.from.forEach(function(from, guy){
-            const squares = Math.abs(step.to.x - from.x) + Math.abs(step.to.y - from.y);
-            const here = walkedTo(from, step.to, squaresTaken(progress, squares));
+            const to = part.goal.get(guy);
+            const squares = Math.abs(to.x - from.x) + Math.abs(to.y - from.y);
+            const here = walkedTo(from, to, squaresTaken(progress, squares));
             guy.pos.x = here.x;
             guy.pos.y = here.y;
             if (here.direction){
