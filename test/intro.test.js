@@ -81,17 +81,18 @@ describe('the intro room', () => {
         const continueWhenShown = () => { tickUntil(() => frame().canContinue); a.handle('keydown', 13); engine.tick(); };
         assert.strictEqual(player.pos.x, door.pos.x, 'you and the door are dead center');
 
-        // it begins with the camera on you, and pans up the room to the door a square at a time
+        // it begins with the camera on you, and pans up the room to the door in whole squares
         engine.tick();
-        assert.deepStrictEqual([frame().camera.x, frame().camera.y], [player.pos.x, player.pos.y - 0]);
+        assert.strictEqual(frame().camera.x, player.pos.x);
+        assert.ok(frame().camera.y <= player.pos.y && frame().camera.y >= player.pos.y - 2, 'it starts on you');
         let last = frame().camera.y;
         const panning = tickUntil(() => {
             const y = frame().camera.y;
-            assert.ok(Number.isInteger(y) && Math.abs(y - last) <= 1, 'a square at a time');
+            assert.ok(Number.isInteger(y) && last - y >= 0 && last - y <= 2, 'whole squares, up the room (a pan this quick is a square or two a frame)');
             last = y;
             return y == door.pos.y;
         });
-        assert.ok(panning >= sec(3) - 3 && panning <= sec(3), 'a pan of about 3 seconds: ' + panning);
+        assert.ok(panning >= sec(1.5) - 3 && panning <= sec(1.5), 'a pan of about 1.5 seconds: ' + panning);
         assert.ok(guy().pos.y < 1, 'the hexagon is at the door');
 
         // it walks down the middle and the camera stays on it, until the two of you are in one shot
@@ -99,11 +100,12 @@ describe('the intro room', () => {
         tickUntil(() => {
             ++frames;
             assert.deepStrictEqual([frame().camera.x, frame().camera.y], [guy().pos.x, guy().pos.y], 'the camera is on it');
-            return guy().pos.y == 9;
+            return guy().pos.y == 12;
         });
-        assert.ok(frames >= sec(4.5) - 3, 'it took about 4.5 seconds: ' + frames);
+        assert.ok(frames >= sec(2.25) - 3 && frames <= sec(2.25) + 3, 'it took about 2.25 seconds: ' + frames);
         const view = frame().camera.y + 0.5 - 10; // top edge of what the camera shows
         assert.ok(view <= guy().pos.y && player.pos.y + 1 <= view + 20, 'both of you are in view');
+        assert.ok(view + 20 - (player.pos.y + 1) >= 3, 'with room below you, and the camera well above you for your bubble: ' + view);
         assert.deepStrictEqual(frame().bubbles, []);
 
         // the talk: it, you, then it again, each until a player continues
