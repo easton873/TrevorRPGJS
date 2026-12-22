@@ -480,7 +480,7 @@ function createTutorialRoom(){
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
 // at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once. It says hello, you answer, it says "Get wrecked", fires a bolt at you and is gone.
+// until you can see both of you at once, with room above you for your bubble. It says hello, you answer, it says "Get wrecked", fires a bolt at you and is gone.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -493,17 +493,17 @@ function createIntroRoom(){
     room.friends.push(exit);
     // it comes out of the door, straight across the room from where you arrive
     const x = exit.pos.x;
-    const stop = {x: x, y: 9}; // half way down: the whole room is in the camera's view from here
+    const stop = {x: x, y: 12}; // far enough down that the camera, which follows it, has room above you for what you say
     room.enemiesFunc = () => [actor('evil', createEvilHexagon(x, exit.pos.y))];
     room.enemies = room.enemiesFunc();
     addScene(room, {
         id: 'intro',
         trigger: 'enter',
         steps: [
-            {camera: {x: x, y: exit.pos.y}, duration: 3},
+            {camera: {x: x, y: exit.pos.y}, duration: 1.8}, // 18 frames for the 18 squares up to the door: a square a frame
             {parallel: [
-                {move: 'evil', to: stop, duration: 4.5},
-                {follow: 'evil', duration: 4.5},
+                {move: 'evil', to: stop, duration: 2.25},
+                {follow: 'evil', duration: 2.25},
             ]},
             {say: 'evil', text: "Hello I'm evil. Well well well."},
             {say: 'trigger', text: "We'll have to add real dialogue here soon"},

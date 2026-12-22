@@ -310,6 +310,13 @@ function turn(guy, direction){
     }
 }
 
+// How many of `squares` have been walked by the time a step is `progress` (0 to 1) of the way through: they are spread
+// evenly, so with as many frames as squares it is exactly one a frame. (The little extra keeps a sum like 7 / 18 * 18,
+// which comes out a hair under 7, from taking that square a frame late.)
+function squaresTaken(progress, squares){
+    return progress >= 1 ? squares : Math.floor(progress * squares + 1e-9);
+}
+
 // Where someone is when they have taken `taken` of the squares from `from` to `to`, and which way they face. They
 // walk the way they would in the game: across first, then up or down, one square at a time.
 function walkedTo(from, to, taken){
@@ -335,7 +342,7 @@ function doPart(room, part, progress){
         }
         part.from.forEach(function(from, guy){
             const squares = Math.abs(step.to.x - from.x) + Math.abs(step.to.y - from.y);
-            const here = walkedTo(from, step.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            const here = walkedTo(from, step.to, squaresTaken(progress, squares));
             guy.pos.x = here.x;
             guy.pos.y = here.y;
             if (here.direction){
@@ -363,7 +370,7 @@ function doPart(room, part, progress){
         }
         if (part.bolt){
             const squares = Math.abs(part.to.x - part.from.x) + Math.abs(part.to.y - part.from.y);
-            const here = walkedTo(part.from, part.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            const here = walkedTo(part.from, part.to, squaresTaken(progress, squares));
             part.bolt.pos.x = here.x;
             part.bolt.pos.y = here.y;
             const at = room.projectiles.indexOf(part.bolt);
@@ -392,7 +399,7 @@ function doPart(room, part, progress){
             // the camera moves a square at a time too, the same way a character does
             const to = {x: Math.round(target.x), y: Math.round(target.y)};
             const squares = Math.abs(to.x - part.from.x) + Math.abs(to.y - part.from.y);
-            const here = walkedTo(part.from, to, progress >= 1 ? squares : Math.floor(progress * squares));
+            const here = walkedTo(part.from, to, squaresTaken(progress, squares));
             scene.camera.x = here.x;
             scene.camera.y = here.y;
         }
