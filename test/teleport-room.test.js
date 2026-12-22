@@ -89,3 +89,19 @@ describe('set tier in the tutorial', () => {
         require('../server/progress.js').resetProgress();
     });
 });
+
+describe('the room picker needs no list of its own', () => {
+    it('gives every battle room a name and a tier, tier 2 for the generated rooms and the boss, tier 1 for the first run', () => {
+        const { states, roomInfo } = w.db;
+        const battle = states.filter((room) => room.type === 1);
+        assert.ok(battle.length >= 16);
+        battle.forEach((room) => {
+            assert.ok(room.name, 'a battle room was never given a name with named(...) in db.js');
+            const info = roomInfo(room, 0);
+            assert.ok(info.tier === 1 || info.tier === 2);
+        });
+        assert.strictEqual(roomInfo(states[0], 0), null, 'the town is not a battle room');
+        const byName = (name) => roomInfo(states.find((room) => room.name === name), 0).tier;
+        assert.deepStrictEqual(['Starter room', 'Basic spawner', 'Summoner boss', 'Lava room', 'Tier 2 boss'].map(byName), [1, 1, 1, 2, 2]);
+    });
+});

@@ -8,7 +8,7 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createStartingVillage, INSTANCE_ROOMS, ROOM_INFO, currentTier} = require('./db.js');
+const {states, createStartingVillage, INSTANCE_ROOMS, roomInfo, currentTier} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
@@ -152,11 +152,11 @@ function createEngine() {
         // the tier the game is on). Nothing from inside a room of your own (the village, tutorial and intro).
         function roomChoices(roomName){
             if (isInstanceId(roomName)) return [];
-            const here = ROOM_INFO.get(game.states[roomName]);
+            const here = roomInfo(game.states[roomName], roomName);
             const tier = here ? here.tier : currentTier();
             const choices = [];
             game.states.forEach((room, id) => {
-                const info = ROOM_INFO.get(room);
+                const info = roomInfo(room, id);
                 if (info && info.tier === tier) choices.push({id: id, name: info.name});
             });
             return choices;

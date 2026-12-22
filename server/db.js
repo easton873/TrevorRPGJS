@@ -631,23 +631,29 @@ function initLavaRoom(){
     return withEntrance(createBattlePlace(gridsize, LAVA_ROOM_ENEMIES, emptyList, [], obstacles, "stone_floor", "intenseSong.mp3"));
 }
 
+// A battle room's name, as the debug room picker shows it. Give every new battle room one where it is made.
+function named(room, name){
+    room.name = name;
+    return room;
+}
+
 const townPlace = initTownPlace();
-const starterPlace = initStarterPlace();
-const fireballHole = initFireballHole();
-const crowdedPlace = initCrowdedPlace();
-const seekerPlace = initSeekerRoom();
-const bossPlace = initBossTest();
-const endlessPlace = initEndlessPlace();
-const basicSpawnPlace = initBasicSpawnPlace();
-const kamikazePlace = initKamikazeRoom();
-const orbPlace = initOrbRoom();
-const lightningPlace = initLightningRoom();
-const trapperPlace = initTrapperPlace();
-const icePlace = initIceRoom();
-const demonPlace = initEnergyDemonRoom();
-const shockwaverPlace = initShockwaverRoom();
-const lavaPlace = initLavaRoom();
-const summonerPlace = initSummonerRoom();
+const starterPlace = named(initStarterPlace(), "Starter room");
+const fireballHole = named(initFireballHole(), "Fireball hole");
+const crowdedPlace = named(initCrowdedPlace(), "Crowded room");
+const seekerPlace = named(initSeekerRoom(), "Seeker room");
+const bossPlace = named(initBossTest(), "Tier 2 boss");
+const endlessPlace = named(initEndlessPlace(), "Endless room");
+const basicSpawnPlace = named(initBasicSpawnPlace(), "Basic spawner");
+const kamikazePlace = named(initKamikazeRoom(), "Kamikaze room");
+const orbPlace = named(initOrbRoom(), "Orb room");
+const lightningPlace = named(initLightningRoom(), "Lightning room");
+const trapperPlace = named(initTrapperPlace(), "Trapper room");
+const icePlace = named(initIceRoom(), "Ice room");
+const demonPlace = named(initEnergyDemonRoom(), "Energy demon room");
+const shockwaverPlace = named(initShockwaverRoom(), "Shockwaver room");
+const lavaPlace = named(initLavaRoom(), "Lava room");
+const summonerPlace = named(initSummonerRoom(), "Summoner boss");
 const bankPlace = initBankPlace();
 const hospitalPlace = initHospitalPlace();
 TOWN_BUILDINGS[0].room = bankPlace;
@@ -778,26 +784,19 @@ function setupDoors(states){
 
 const states = initStates();
 
-// Every battle room's name and tier, for the debug room picker (see engine.js). Tier 1 is the first run (the starter,
-// the basic spawner and the summoner); tier 2 is the difficulty 2 rooms and the boss at the end of them.
-const ROOM_INFO = new Map([
-    [starterPlace, {name: "Starter room", tier: 1}],
-    [basicSpawnPlace, {name: "Basic spawner", tier: 1}],
-    [summonerPlace, {name: "Summoner boss", tier: 1}],
-    [fireballHole, {name: "Fireball hole", tier: 2}],
-    [crowdedPlace, {name: "Crowded room", tier: 2}],
-    [seekerPlace, {name: "Seeker room", tier: 2}],
-    [endlessPlace, {name: "Endless room", tier: 2}],
-    [kamikazePlace, {name: "Kamikaze room", tier: 2}],
-    [orbPlace, {name: "Orb room", tier: 2}],
-    [lightningPlace, {name: "Lightning room", tier: 2}],
-    [trapperPlace, {name: "Trapper room", tier: 2}],
-    [icePlace, {name: "Ice room", tier: 2}],
-    [demonPlace, {name: "Energy demon room", tier: 2}],
-    [shockwaverPlace, {name: "Shockwaver room", tier: 2}],
-    [lavaPlace, {name: "Lava room", tier: 2}],
-    [bossPlace, {name: "Tier 2 boss", tier: 2}],
-]);
+// What the debug room picker (see engine.js) needs to know about a battle room: its name, which is given where the
+// room is made (named(...) below; a room that forgot gets a placeholder), and its tier, which comes from the lists
+// the map is built from, so a room needs nothing extra there: the rooms generatedRooms deals out and the boss at the
+// end of them are tier 2, and the rest (the starter, the basic spawner and the summoner of the first run) are tier 1.
+// Safe places are not battle rooms and get nothing.
+function roomInfo(room, index){
+    if (room.type != BATTLE_PLACE){
+        return null;
+    }
+    const [pool, boss] = generatedRooms(2);
+    const tier = room === boss.room || pool.some((entry) => entry.room === room) ? 2 : 1;
+    return {name: room.name || "Room " + index, tier: tier};
+}
 
 // The tier the game is on while you are in the safe place: the first run until the first boss is beaten.
 function currentTier(){
@@ -813,6 +812,6 @@ module.exports = {
     createStartingVillage,
     INSTANCE_ROOMS,
     TOWN_SPAWN,
-    ROOM_INFO,
+    roomInfo,
     currentTier,
 }
