@@ -163,7 +163,7 @@ function stackRuns(walls){
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
-    {name: "bank", x: 6, y: 8, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
+    {name: "bank", x: 6, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
     {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
