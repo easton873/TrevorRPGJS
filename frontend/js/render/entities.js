@@ -330,13 +330,8 @@ export function drawNPC(npc){
     ctx.fillStyle = npc.color;
     const x = position.x * size;
     const y = position.y * size;
-    if (npc.type == "villager"){
-        // no picture yet: a plain white square
-        ctx.fillStyle = WHITE_COLOR;
-        ctx.fillRect(x, y, size, size);
-        return;
-    }
-    let filePath = NPC_IMAGE_DIR + npc.type + "_" + npc.animation + ".png";
+    // the villager has the one picture; the others have two, one for each step of their animation
+    let filePath = NPC_IMAGE_DIR + npc.type + (npc.type == "villager" ? "" : "_" + npc.animation) + ".png";
     let image = createImage(filePath);
     try {
         ctx.drawImage(image, x, y, size, size);
