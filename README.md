@@ -16,7 +16,7 @@ frontend/
     net/                socket connection
     audio/              music
     game/session.js     server events: init, room change, per-frame paint
-    render/             canvas drawing (board, entities, projectiles, images, colors)
+    render/             canvas drawing (board, entities, projectiles, images, colors, cut scene speech bubbles)
     ui/                 DOM screens: hud, character-creation, death, fullscreen,
                         mobile-controls, screens (show/hide), inventory (rearrange spells, shown by the
                         teacher), npc/ (trainer, teacher, upgrader, banker, nurse)
@@ -27,12 +27,33 @@ To restyle the UI, start with `css/tokens.css`.
 ## Cut scenes
 
 `server/scenes.js` (read its header for every step and option) lets a room tell a story. Add scenes to a room
-with `addScene(room, {id, trigger, steps})`: the trigger is `'enter'` or an area `{x, y, w, h}` to walk into, and
-the steps are `camera`, `move`, `say` (a speech bubble), `wait` and `parallel`, each with its own length in seconds.
-Name an enemy, ally or friend with `actor('name', thing)` so steps can talk about it. While a scene plays the whole
-room is frozen; anyone who walks in mid-scene just watches from there, and any player can skip it (Esc or the Skip
-button). A scene plays once, and again only when the map is rebuilt (the rooms are reset). The first boss room has
-a small example.
+with `addScene(room, {id, trigger, steps})`: the trigger is `'enter'` or an area `{x, y, w, h}` to walk into, and the
+steps run one after another:
+
+| Step | What it does |
+| --- | --- |
+| `{camera: target, duration}` | the camera moves to a name or `{x, y}`, a square at a time |
+| `{follow: name, duration}` | the camera stays on someone as they walk |
+| `{move: who, to: {x, y}, duration}` | who walks there one square at a time, like in game (across first, then up or down) |
+| `{say: who, text}` | a speech bubble that stays up until a player presses Continue |
+| `{shoot: who, at: target, duration}` | who fires a bolt that flies to the target and is gone when it gets there |
+| `{remove: who}` | who disappears from the room |
+| `{wait: seconds}` | nothing happens for a while |
+| `{parallel: [...]}` | the steps inside happen at the same time |
+
+Moves, camera moves, shots and waits take their length in seconds. Dialogue has no timer: a bubble waits for any
+player to press Continue (Enter, or the button at the bottom of the screen). The button shows a second after the
+bubble, and a press before then is ignored, so players pressing together don't skip a line by accident.
+
+Name an enemy, ally or friend with `actor('name', thing)` so steps can talk about it; `'trigger'` is the player who
+set the scene off and `'players'` is everyone in the room. While a scene plays the whole room is frozen. Anyone who
+walks in mid-scene just watches from where it has got to, and any player can skip the scene (Esc or the Skip button).
+A scene plays once, and again only when the map is rebuilt (the rooms are reset).
+
+The start of the game is a chain of cut scenes in rooms made for just one player (see `INSTANCE_ROOMS` in
+`server/db.js`; a door with `instance: '<name>'` leads to one): the starting village (a villager tells the story of
+the castle as you walk up the road), then the tutorial, then the intro (a black hexagon, a short talk and a shot),
+and then the shared town. The first boss room has a small example too.
 
 ## Architecture: the browser tab hosts the game
 
