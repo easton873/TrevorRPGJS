@@ -162,6 +162,13 @@ describe('the town road', () => {
         assert.ok(!(roadAt(top.pos.x, 5) || {}).unpassable, 'you can walk on it');
     });
 
+    it('has a branch to the teacher, who is out in the open', () => {
+        const teacher = town.friends.find((f) => f.type === 'teacher');
+        assert.ok(road(teacher.pos.x - 1, teacher.pos.y) && road(teacher.pos.x - 1, teacher.pos.y + 1), 'right up to the teacher');
+        assert.ok(road(w.rooms[0].friends.find((f) => f.type === 'door' && f.pos.y === 0).pos.x, teacher.pos.y), 'joined to the main road');
+        assert.ok(!(roadAt(teacher.pos.x, teacher.pos.y) || {}).unpassable);
+    });
+
     it('has a branch to the front of every building door, and never runs under a building', () => {
         town.friends.filter((f) => f.building).forEach((door) => {
             assert.ok(road(door.landing.x, door.landing.y), `the road reaches the front of the door at ${door.pos.x},${door.pos.y}`);
