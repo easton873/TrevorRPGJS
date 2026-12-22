@@ -100,6 +100,31 @@ describe('the summoner', () => {
         assert.deepStrictEqual(counts, [1, 2, 3, 4, 5]);
     });
 
+    it('leaves no way to get within reach of the exit door while the wall is up', () => {
+        const room = states[SUMMONER];
+        w.resetRoom(room);
+        const exit = doors(room).find((d) => d.exit);
+        const entrance = doors(room).find((d) => d.entrance);
+        const second = exit.pos.direction % 2 == 1 ? { x: exit.pos.x + 1, y: exit.pos.y } : { x: exit.pos.x, y: exit.pos.y + 1 };
+        const nearExit = (x, y) => Math.hypot(x - exit.pos.x, y - exit.pos.y) <= 1 || Math.hypot(x - second.x, y - second.y) <= 1;
+        const blocked = (x, y) => { const o = room.obstacles.lookup[x] && room.obstacles.lookup[x][y]; return !!(o && o.unpassable); };
+        // walk everywhere a player can walk from the entrance, a step at a time
+        const seen = new Set([entrance.pos.x + ',' + entrance.pos.y]);
+        const queue = [{ x: entrance.pos.x, y: entrance.pos.y }];
+        while (queue.length) {
+            const here = queue.pop();
+            [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+                const x = here.x + dx, y = here.y + dy;
+                if (x < 0 || y < 0 || x >= room.gridsize || y >= room.gridsize || blocked(x, y) || seen.has(x + ',' + y)) return;
+                seen.add(x + ',' + y);
+                queue.push({ x, y });
+            });
+        }
+        assert.ok(seen.size > 100, 'the player can walk around the room');
+        const reachable = [...seen].map((k) => k.split(',').map(Number)).filter(([x, y]) => nearExit(x, y));
+        assert.deepStrictEqual(reachable, [], 'no square next to the door can be reached');
+    });
+
     it('is walled off from the exit until it is dead, then the minions go too', () => {
         const room = states[SUMMONER];
         w.resetRoom(room);

@@ -391,11 +391,12 @@ function initBossTest(){
 }
 
 // The first boss, after the basic spawner room (20x20): a summoner (50 hp) who keeps calling chasers and shooting
-// chasers. A wall across the exit door on the far wall comes down when it dies.
+// chasers. A wall in front of the exit door on the far wall, two deep and wider than the door, so there is no way round
+// the sides and nobody can get within reach of the door, comes down when it dies.
 function initSummonerRoom(){
     const gridsize = 20;
     const enemies = () => [createSummoner(9, 4)];
-    const obstacles = () => createObstacles([gate(createWall(createPos(6, 1), createDimensions(8, 1)))]);
+    const obstacles = () => createObstacles([gate(createWall(createPos(6, 0), createDimensions(8, 2)))]);
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"));
     room.friends.push(createExitDoor(gridsize));
     room.onTick = bossRoomTick('firstBossBeaten');
