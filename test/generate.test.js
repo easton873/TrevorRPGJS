@@ -135,3 +135,54 @@ describe('laying the map out again', () => {
         assert.strictEqual(town.players.a.door, null);
     });
 });
+
+describe('room groups', () => {
+    const { roomGroup, AHEAD, RIGHT_HAND } = require('../server/generate.js');
+    const { findEntrance } = require('../server/friends.js');
+
+    function buildWithGroup(seed) {
+        const town = createRoom(30);
+        town.type = SAFE_PLACE;
+        town.friends = [];
+        const rooms = [0, 1, 2, 3, 4, 5].map(() => createRoom(20));
+        const [gate, hall, vault, loose1, loose2, boss] = rooms;
+        const group = roomGroup(2, [{room: gate}, {room: hall, kills: 3}, {room: vault, from: 0, side: RIGHT_HAND}], {open: [1]});
+        const pool = [{room: loose1, difficulty: 0}, group, {room: loose2, difficulty: 2}];
+        generateMap([town, ...rooms], town, pool, {room: boss, difficulty: 9}, seededRandom(seed));
+        return {states: [town, ...rooms], gate, hall, vault, loose1, loose2, boss};
+    }
+    const link = (states, from, to) => doors(from).find((d) => d.destination === states.indexOf(to));
+
+    it('connects the group the same way however it is hung', () => {
+        for (let seed = 0; seed < 60; ++seed) {
+            const {states, gate, hall, vault} = buildWithGroup(seed);
+            const entrance = findEntrance(gate).pos.direction;
+            const ahead = link(states, gate, hall).pos.direction;
+            const right = link(states, gate, vault).pos.direction;
+            assert.strictEqual(ahead, (entrance + 1) % 4 + 1, 'the hall is straight on, across from the entrance');
+            // to the right as you walk in: clockwise from straight on, in the order UP, RIGHT, DOWN, LEFT
+            assert.strictEqual(right, ahead % 4 + 1, 'the vault is to the right');
+            assert.notStrictEqual(right, ahead);
+            assert.notStrictEqual(right, entrance);
+            assert.strictEqual(link(states, gate, hall).requiredKills, 3);
+            // vault is a dead end: it only leads back
+            assert.strictEqual(doors(vault).filter((d) => !d.entrance).length, 0);
+        }
+    });
+
+    it('keeps every room reachable, with other rooms hanging only off open group rooms', () => {
+        for (let seed = 0; seed < 60; ++seed) {
+            const {states, gate, vault} = buildWithGroup(seed);
+            const seen = new Set([0]);
+            const queue = [0];
+            while (queue.length) doors(states[queue.pop()]).forEach((d) => { if (!seen.has(d.destination)) { seen.add(d.destination); queue.push(d.destination); } });
+            assert.strictEqual(seen.size, states.length);
+            assert.strictEqual(doors(vault).length, 1);
+        }
+    });
+
+    it('refuses a group with no rooms or a room hung off one after it', () => {
+        assert.throws(() => roomGroup(1, []));
+        assert.throws(() => roomGroup(1, [{room: createRoom(5)}, {room: createRoom(5), from: 3}]));
+    });
+});
