@@ -40,3 +40,12 @@ describe('shockwaver', () => {
         assert.strictEqual(createShockwaver(5, 15).moves.shockwave.damage, 2, 'the enemy keeps its own damage');
     });
 });
+
+describe('skeleton wave', () => {
+    it('levels up at half the usual speed', () => {
+        const { createAll, xpNeeded } = require('../server/moves.js');
+        const spell = createAll()['skeleton wave'];
+        assert.strictEqual(spell.nextLevel, 20);
+        assert.strictEqual(xpNeeded(spell.xpCurve, 2), 2 * xpNeeded(null, 2));
+    });
+});
