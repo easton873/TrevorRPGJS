@@ -4,7 +4,7 @@ import { ctx, size } from '../state.js';
 
 const FONT_PX_PER_SQUARE = 0.42;  // text height compared with one square, so bubbles scale with the zoom
 const MAX_WIDTH_SQUARES = 7;      // wider text wraps onto another line
-const PAD_RATIO = 0.35;           // of the text height
+const PAD_RATIO = 0.6;            // of the text height
 
 function wrap(text, maxWidth) {
     const lines = [];
@@ -32,10 +32,17 @@ function roundedRect(x, y, w, h, r) {
     ctx.closePath();
 }
 
-/** A speech bubble above the square at (x, y) (room coordinates), with a little tail pointing down at them. */
+// The same look as the toasts (components.css): dark brown, a gold edge and gold lettering.
+const BUBBLE_FILL = 'rgba(11, 8, 7, 0.92)';
+const BUBBLE_BORDER = '#a9792f';
+const BUBBLE_TEXT = '#f3cc72';
+const BUBBLE_FONT = "'Cinzel', 'Trajan Pro', Georgia, 'Times New Roman', serif";
+const GAP_RATIO = 0.15; // of a square, between the bubble and the head
+
+/** A speech bubble above the square at (x, y) (room coordinates): a rounded rectangle, centered over them. */
 export function drawBubble({ x, y, text }) {
     const fontPx = Math.max(10, Math.round(size * FONT_PX_PER_SQUARE));
-    ctx.font = fontPx + 'px sans-serif';
+    ctx.font = fontPx + 'px ' + BUBBLE_FONT;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'top';
     const lines = wrap(text, size * MAX_WIDTH_SQUARES);
@@ -44,28 +51,16 @@ export function drawBubble({ x, y, text }) {
     const textWidth = Math.max(...lines.map((line) => ctx.measureText(line).width));
     const w = textWidth + pad * 2;
     const h = lines.length * lineHeight + pad * 2;
-    const tail = size * 0.25;
-    const centerX = (x + 0.5) * size;
-    const left = centerX - w / 2;
-    const top = y * size - tail - h;
+    const left = (x + 0.5) * size - w / 2;
+    const top = y * size - size * GAP_RATIO - h;
 
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = BUBBLE_FILL;
+    ctx.strokeStyle = BUBBLE_BORDER;
     ctx.lineWidth = 2;
-    roundedRect(left, top, w, h, pad);
+    roundedRect(left, top, w, h, Math.min(pad * 1.5, h / 2));
     ctx.fill();
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(centerX - tail * 0.6, top + h);
-    ctx.lineTo(centerX, top + h + tail);
-    ctx.lineTo(centerX + tail * 0.6, top + h);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-    // cover the bubble's outline where the tail joins it
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(centerX - tail * 0.6 + 1, top + h - 1, tail * 1.2 - 2, 3);
 
-    ctx.fillStyle = '#000000';
+    ctx.fillStyle = BUBBLE_TEXT;
     lines.forEach((line, i) => ctx.fillText(line, left + pad, top + pad + i * lineHeight));
 }
