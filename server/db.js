@@ -459,19 +459,34 @@ function initSummonerRoom(){
     return room;
 }
 
-// The tutorial (20x20): a dummy and a line walker. The door out needs both dead and leads to the town. Everyone
-// gets their own (the engine makes one when a player joins and throws it away when they leave), so nothing in
-// here is shared and it is not one of the `states`.
-const TUTORIAL_SPAWN = {x: 10, y: 17, direction: UP};
+// The tutorial (12x12): eight dummies in two evenly spaced rows of four, and a line walker behind them at the back of the
+// room. The door out needs all nine dead and leads to the intro, then the town. Everyone gets their own (the engine
+// makes one when a player goes through the castle door and throws it away when they leave), so nothing in here is
+// shared and it is not one of the `states`. As you come in, the dummy nearest to you calls out: it is named 'dummy'
+// so the scene can have it speak.
+const TUTORIAL_SIZE = 12;
+const TUTORIAL_SPAWN = {x: getCenter(TUTORIAL_SIZE), y: TUTORIAL_SIZE - 2, direction: UP}; // dead center, one up from the bottom
+const TUTORIAL_DUMMY_COLUMNS = [1, 4, 7, 10]; // evenly spaced, and as far from one side as the other
+const TUTORIAL_DUMMY_ROWS = [4, 7];
 function createTutorialRoom(){
-    const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
-    const room = createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3");
+    const dummySpots = [];
+    TUTORIAL_DUMMY_ROWS.forEach((y) => TUTORIAL_DUMMY_COLUMNS.forEach((x) => dummySpots.push({x: x, y: y})));
+    const distance = (spot) => Math.hypot(spot.x - TUTORIAL_SPAWN.x, spot.y - TUTORIAL_SPAWN.y);
+    const nearest = dummySpots.reduce((best, spot) => distance(spot) < distance(best) ? spot : best);
+    const enemies = () => dummySpots.map((spot) => spot === nearest ? actor('dummy', createDummy(spot.x, spot.y)) : createDummy(spot.x, spot.y))
+        .concat([createLineWalker(7, 2, LEFT)]);
+    const room = createBattlePlace(TUTORIAL_SIZE, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3");
     room.spawn = Object.assign({}, TUTORIAL_SPAWN);
     const exit = createExitDoor(room.gridsize);
-    exit.requiredKills = 2;
+    exit.requiredKills = dummySpots.length + 1;
     exit.instance = 'intro';   // it leads to an intro room made for this player (see createIntroRoom), not to a shared room
     exit.arrival = Object.assign({}, INTRO_SPAWN);
     room.friends.push(exit);
+    addScene(room, {
+        id: 'tutorial-start',
+        trigger: 'enter',
+        steps: [{say: 'dummy', text: "Get the intruder! For the Dark Wizard!"}],
+    });
     return room;
 }
 

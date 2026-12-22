@@ -111,6 +111,6 @@ describe('the starting village', () => {
         assert.ok(engine.game.instances['tutorial:a'], 'in the tutorial');
         assert.strictEqual(village('a'), undefined);
         const player = engine.game.instances['tutorial:a'].players.a;
-        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 10, y: 17 });
+        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 5, y: 10 });
     });
 });
