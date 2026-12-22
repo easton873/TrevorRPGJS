@@ -81,8 +81,7 @@ function isFreeSquare(state, pos){
 }
 
 function summonerMove(state, boss){
-    const called = state.enemies.filter((enemy) => enemy.minion);
-    const minions = called.length;
+    const minions = state.enemies.filter((enemy) => enemy.minion).length;
     if (minions >= SUMMONER_MAX_MINIONS){
         return;
     }
@@ -99,13 +98,7 @@ function summonerMove(state, boss){
         return;
     }
     const pos = around[Math.floor(Math.random() * around.length)];
-    // Coin flip, except the last slot always goes to whichever kind is missing, so it is never six of a kind.
-    const shooters = called.filter((enemy) => enemy.moves && enemy.moves.magicbolt).length;
-    let makeShooter = Math.random() < .5;
-    if (minions == SUMMONER_MAX_MINIONS - 1 && (shooters == 0 || shooters == minions)){
-        makeShooter = shooters == 0;
-    }
-    const make = makeShooter ? createChasingShooter : createChaser;
+    const make = Math.random() < .5 ? createChaser : createChasingShooter;
     const minion = make(pos.x, pos.y);
     minion.minion = true;
     state.enemies.push(minion);

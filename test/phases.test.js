@@ -82,8 +82,10 @@ describe('the summoner', () => {
         }
         const minions = room.enemies.filter((e) => e.minion);
         assert.strictEqual(minions.length, 6);
-        assert.ok(minions.some((m) => m.moves && m.moves.magicbolt), 'some shoot');
-        assert.ok(minions.some((m) => m.range === 20 && !Object.keys(m.moves).length), 'some chase');
+        // Each one is a coin flip, so all six can be the same kind: only check that every one is a shooter or a chaser.
+        const shoots = (m) => m.moves && m.moves.magicbolt;
+        const chases = (m) => m.range === 20 && !Object.keys(m.moves).length;
+        assert.ok(minions.every((m) => shoots(m) || chases(m)), 'each shoots or chases');
     });
 
     it('calls one minion every 2 seconds (20 ticks)', () => {
