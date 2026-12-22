@@ -211,11 +211,11 @@ function initBankPlace(){
     return bank;
 }
 
-// The inside of the hospital: 10 by 10 on a tiled floor, you come in by the door on the left and the nurse is on the right.
+// The inside of the hospital: 10 by 10 on a tiled floor, you come in by the door on the left, up in the north end, and the nurse is on the right.
 function initHospitalPlace(){
     const hospital = sized(createPlace(10, emptyList, emptyList, [nurseNpc], emptyObstacles, "hospital_floor", SAFE_PLACE,
         "passiveSong.mp3"), 10, 10);
-    hospital.friends.push(createBuildingExit(hospital, LEFT, 0));
+    hospital.friends.push(createBuildingExit(hospital, LEFT, 0, 1)); // up in the north end, like the door outside
     return hospital;
 }
 

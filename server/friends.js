@@ -159,8 +159,13 @@ function createBuildingDoor(x, y, side, destination){
 
 // The way out of a building's inside, on the side of the room you came in by (`side`): back to `destination`.
 // It is part of the room, so it survives the map being laid out again.
-function createBuildingExit(room, side, destination){
+// `at` is the square along that wall where the door starts; the middle if it is left out.
+function createBuildingExit(room, side, destination, at){
     const door = createSideDoor([], room, side, null, 0);
+    if (at !== undefined){
+        if (side == UP || side == DOWN) door.pos.x = at;
+        else door.pos.y = at;
+    }
     door.destination = destination;
     door.exit = true;
     door.landing = stepOut(door.pos, oppositeSide(side)); // inside the room, away from the wall the door is in

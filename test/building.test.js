@@ -135,6 +135,7 @@ describe('the hospital', () => {
         const me = hospital.players.hero;
         assert.ok(me, 'inside');
         assert.ok(me.pos.x <= 1, 'on the left side');
+        assert.ok(me.pos.y <= 2, 'in the north end');
     });
 
     it('lands you in front of its door when you leave', () => {
