@@ -165,7 +165,7 @@ function stackRuns(walls){
 const TOWN_BUILDINGS = [
     {name: "bank", x: 13, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
-    {name: "house", x: 7, y: 18, size: 6, side: RIGHT, picture: "house"},
+    {name: "house", x: 12, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
@@ -502,7 +502,7 @@ function createTutorialRoom(){
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
 // at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen flashes white as it hits and the hexagon is gone.
+// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the hexagon is gone.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -534,7 +534,7 @@ function createIntroRoom(){
             {say: 'evil', text: "Get wrecked"},
             {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
             {parallel: [
-                {flash: 'white', duration: 0.5},        // the bolt hits: the screen goes white, and it is gone under the flash
+                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the hexagon is gone under it
                 {remove: 'evil'},
             ]},
         ],

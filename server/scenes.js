@@ -35,7 +35,8 @@
 //                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
 //                                   white square with a dark one inside; see render/projectiles.js)
 //   {say: who, text}                a speech bubble over who, until a player presses Continue
-//   {flash: 'white', duration}      the whole screen goes white and fades back to the room over the duration (a hit, a blast)
+//   {flash: 'white', hold, duration}   the whole screen goes solid white for `hold` seconds (none if left out), then fades back
+//                                   to the room over `duration` seconds (a hit, a blast)
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
 //
@@ -146,6 +147,9 @@ function checkStep(step){
             throw new Error("scene step 'flash' only knows 'white'");
         }
         checkDuration(step.duration, 'flash');
+        if ('hold' in step && !(Number.isFinite(step.hold) && step.hold >= 0)){
+            throw new Error("scene step 'flash' needs a hold in seconds, 0 or more");
+        }
     }
     else if ('parallel' in step){
         if (!Array.isArray(step.parallel) || step.parallel.length == 0){
@@ -249,7 +253,9 @@ function layOut(steps, start, parts){
             return;
         }
         // taking someone away is instant, and a line of dialogue is only on its own until its Continue button shows
-        const length = 'remove' in step ? 1 : 'say' in step ? framesFor(CONTINUE_DELAY_SECONDS) : framesFor('wait' in step ? step.wait : step.duration);
+        // (a flash is a frame longer than it looks: the frame a scene ends on is not painted)
+        const length = 'remove' in step ? 1 : 'say' in step ? framesFor(CONTINUE_DELAY_SECONDS) :
+            'flash' in step ? framesFor((step.hold || 0) + step.duration) + 1 : framesFor('wait' in step ? step.wait : step.duration);
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
     });
@@ -514,10 +520,11 @@ function describeScene(room){
     // a flash that is going on: full white when it starts, fading out to nothing by its end
     const flashing = scene.parts.find((part) => 'flash' in part.step && scene.time > part.start && scene.time <= part.end);
     if (flashing){
-        // (squared, so it drops away quickly and is nearly gone on the last frame it shows)
-        const length = flashing.end - flashing.start;
-        const fade = length > 1 ? (scene.time - flashing.start - 1) / (length - 1) : 0;
-        described.flash = Math.pow(Math.max(0, 1 - fade), 2);
+        // solid white for the hold, then a straight fade down to nothing by the last frame
+        const held = flashing.step.hold ? framesFor(flashing.step.hold) : 0;
+        const fading = flashing.end - flashing.start - 1 - held;
+        const into = scene.time - flashing.start - 1; // 0 on the first frame of the flash
+        described.flash = into < held ? 1 : Math.max(0, 1 - (into - held + 1) / fading);
     }
     return described;
 }

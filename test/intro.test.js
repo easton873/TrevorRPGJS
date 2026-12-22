@@ -156,24 +156,22 @@ describe('the intro room', () => {
         }
         assert.ok(seen >= player.pos.y - 1, 'it got to you: ' + seen);
 
-        // when it hits, the screen flashes white and fades over half a second, and the hexagon is gone under it
+        // when it hits, the screen goes solid white for half a second, then fades out over half a second, and the hexagon is gone under it
         tickUntil(() => frame().flash !== undefined);
-        assert.strictEqual(frame().flash, 1, 'solid white to begin with');
         assert.strictEqual(guy(), undefined, 'the hexagon went under the flash');
-        let flashes = 1;
-        let brightness = 1;
+        const levels = [frame().flash];
         while (intro('a').scene) {
             engine.tick();
-            const flash = frame().flash;
-            if (flash !== undefined) {
-                ++flashes;
-                assert.ok(flash <= brightness, 'it only fades');
-                brightness = flash;
-            }
-            assert.ok(flashes < 100);
+            if (frame().flash !== undefined) levels.push(frame().flash);
+            assert.ok(levels.length < 100);
         }
-        assert.ok(flashes >= sec(0.5) - 2 && flashes <= sec(0.5) + 2, 'it lasted half a second: ' + flashes);
-        assert.ok(brightness < 0.2, 'faded out: ' + brightness + ' after ' + flashes);
+        const solid = levels.filter((level) => level === 1).length;
+        assert.strictEqual(solid, sec(0.5), 'solid white for half a second');
+        assert.ok(levels.slice(0, solid).every((level) => level === 1), 'and that comes first');
+        const fade = levels.slice(solid);
+        assert.strictEqual(fade.length, sec(0.5), 'then it fades over half a second');
+        fade.forEach((level, i) => i > 0 && assert.ok(level < fade[i - 1], 'dimming all the way'));
+        assert.strictEqual(fade[fade.length - 1], 0, 'to nothing');
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
         assert.strictEqual(intro('a').projectiles.length, 0, 'and so is the bolt');
