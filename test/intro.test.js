@@ -84,15 +84,17 @@ describe('the intro room', () => {
         // it begins with the camera on you, and pans up the room to the door in whole squares
         engine.tick();
         assert.strictEqual(frame().camera.x, player.pos.x);
-        assert.ok(frame().camera.y <= player.pos.y && frame().camera.y >= player.pos.y - 2, 'it starts on you');
+        assert.strictEqual(frame().camera.y, player.pos.y - 1, 'it has left you, a square up');
         let last = frame().camera.y;
         const panning = tickUntil(() => {
             const y = frame().camera.y;
-            assert.ok(Number.isInteger(y) && last - y >= 0 && last - y <= 2, 'whole squares, up the room (a pan this quick is a square or two a frame)');
-            last = y;
+            if (y !== last) { // (tickUntil also looks before it ticks and after it is done; a stall would show in the frame count)
+                assert.strictEqual(last - y, 1, 'exactly one square up the room every frame');
+                last = y;
+            }
             return y == door.pos.y;
         });
-        assert.ok(panning >= sec(1.5) - 3 && panning <= sec(1.5), 'a pan of about 1.5 seconds: ' + panning);
+        assert.strictEqual(panning, 17, 'the 18 squares take 18 frames (this is the 17 after the first)');
         assert.ok(guy().pos.y < 1, 'the hexagon is at the door');
 
         // it walks down the middle and the camera stays on it, until the two of you are in one shot

@@ -500,7 +500,7 @@ function createIntroRoom(){
         id: 'intro',
         trigger: 'enter',
         steps: [
-            {camera: {x: x, y: exit.pos.y}, duration: 1.5},
+            {camera: {x: x, y: exit.pos.y}, duration: 1.8}, // 18 frames for the 18 squares up to the door: a square a frame
             {parallel: [
                 {move: 'evil', to: stop, duration: 2.25},
                 {follow: 'evil', duration: 2.25},

@@ -170,6 +170,20 @@ describe('cut scenes', () => {
         assert.strictEqual(foe.pos.direction, w.DOWN, 'facing the way it last went');
     });
 
+    it('takes exactly one square a frame when there are as many frames as squares, never a late one then two together', () => {
+        // 1.8 seconds is 18 frames, and 7 / 18 * 18 comes out a hair under 7 in floating point
+        addScene(room(), { id: 'frames', trigger: 'enter', steps: [{ move: 'foe', to: { x: 15, y: 28 }, duration: 1.8 }] });
+        w.addPlayer(room(), { x: 9, y: 9 });
+        foe.pos.y = 10;
+        let last = foe.pos.y;
+        for (let i = 1; i <= 18; ++i) {
+            w.tick(1);
+            assert.strictEqual(foe.pos.y - last, 1, 'frame ' + i);
+            last = foe.pos.y;
+        }
+        assert.strictEqual(foe.pos.y, 28);
+    });
+
     it('can keep the camera on someone as they walk', () => {
         addScene(room(), { id: 'follow', trigger: 'enter', steps: [{ parallel: [
             { move: 'foe', to: { x: 15, y: 14 }, duration: 2 }, { follow: 'foe', duration: 2 }] }] });
