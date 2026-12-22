@@ -94,6 +94,24 @@ describe('cut scenes', () => {
         assert.deepStrictEqual({ x: foe.pos.x, y: foe.pos.y }, { x: 15, y: 14 });
     });
 
+    it('walks one whole square at a time, across first and then up or down, never diagonally', () => {
+        addScene(room(), { id: 'steps', trigger: 'enter', steps: [{ move: 'foe', to: { x: 12, y: 13 }, duration: 3 }] });
+        w.addPlayer(room(), { x: 9, y: 9 });
+        const seen = [{ x: foe.pos.x, y: foe.pos.y }]; // (15, 10) to (12, 13): 3 across, 3 down
+        for (let i = 0; i < sec(3); ++i) {
+            w.tick(1);
+            const last = seen[seen.length - 1];
+            assert.ok(Number.isInteger(foe.pos.x) && Number.isInteger(foe.pos.y), 'on a square: ' + foe.pos.x + ',' + foe.pos.y);
+            if (foe.pos.x != last.x || foe.pos.y != last.y) {
+                assert.strictEqual(Math.abs(foe.pos.x - last.x) + Math.abs(foe.pos.y - last.y), 1, 'one square');
+                seen.push({ x: foe.pos.x, y: foe.pos.y });
+            }
+        }
+        assert.deepStrictEqual(seen.map((p) => [p.x, p.y]),
+            [[15, 10], [14, 10], [13, 10], [12, 10], [12, 11], [12, 12], [12, 13]]);
+        assert.strictEqual(foe.pos.direction, w.DOWN, 'facing the way it last went');
+    });
+
     it('ends when its steps are done, and the room runs again', () => {
         addScene(room(), speech);
         w.addPlayer(room(), { x: 9, y: 9 });

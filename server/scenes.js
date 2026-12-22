@@ -25,7 +25,8 @@
 // Steps
 //   {wait: seconds}
 //   {camera: target, duration}      the camera glides to target
-//   {move: who, to: {x, y}, duration}   who walks (glides) there and turns to face the way they went
+//   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
+//                                   up or down), the squares spread evenly over the duration, facing the way they are going
 //   {say: who, text, duration}      a speech bubble over who
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
@@ -274,16 +275,25 @@ function start(room, scene, player){
     };
 }
 
-function face(guy, from, to){
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    if (dx == 0 && dy == 0){
-        return;
-    }
-    guy.pos.direction = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP);
+function turn(guy, direction){
+    guy.pos.direction = direction;
     if (guy.animation && guy.hotbar){ // a player: turn the picture too, since nobody is running their animation now
-        guy.image = getHeroImage(guy.pos.direction, guy.animation);
+        guy.image = getHeroImage(direction, guy.animation);
     }
+}
+
+// Where someone is when they have taken `taken` of the squares from `from` to `to`, and which way they face. They
+// walk the way they would in the game: across first, then up or down, one square at a time.
+function walkedTo(from, to, taken){
+    const across = Math.abs(to.x - from.x);
+    const down = Math.abs(to.y - from.y);
+    const sideways = to.x > from.x ? RIGHT : LEFT;
+    const vertical = to.y > from.y ? DOWN : UP;
+    const x = from.x + Math.sign(to.x - from.x) * Math.min(taken, across);
+    const y = from.y + Math.sign(to.y - from.y) * Math.min(Math.max(taken - across, 0), down);
+    // facing the square they are about to step to, or the last one they stepped to when they have arrived
+    const heading = Math.min(taken, across + down - 1) < across ? sideways : vertical;
+    return {x: x, y: y, direction: across + down == 0 ? null : heading};
 }
 
 function ease(progress){
@@ -300,15 +310,13 @@ function doPart(room, part, progress){
             whoIs(room, step.move).forEach((guy) => part.from.set(guy, {x: guy.pos.x, y: guy.pos.y}));
         }
         part.from.forEach(function(from, guy){
-            if (progress >= 1){
-                guy.pos.x = step.to.x;
-                guy.pos.y = step.to.y;
+            const squares = Math.abs(step.to.x - from.x) + Math.abs(step.to.y - from.y);
+            const here = walkedTo(from, step.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            guy.pos.x = here.x;
+            guy.pos.y = here.y;
+            if (here.direction){
+                turn(guy, here.direction);
             }
-            else {
-                guy.pos.x = from.x + (step.to.x - from.x) * progress;
-                guy.pos.y = from.y + (step.to.y - from.y) * progress;
-            }
-            face(guy, from, step.to);
         });
     }
     else if ('remove' in step){
