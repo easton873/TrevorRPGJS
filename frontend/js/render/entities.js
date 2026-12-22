@@ -295,11 +295,12 @@ export function drawDoor(door){
             // ctx.fillRect(x, y, size * 2, size / 2);
             break;
         case LEFT:
-            ctx.drawImage(createImage(BACKGROUND_DIR + "door_left.png"), x, y, size, size * 2);
+            // a door in the outside of a building is turned the other way round from one in the wall of a room
+            ctx.drawImage(createImage(BACKGROUND_DIR + (door.building ? "door_right.png" : "door_left.png")), x, y, size, size * 2);
             // ctx.fillRect(x, y, size / 2, size * 2);
             break; 
         case RIGHT:
-            ctx.drawImage(createImage(BACKGROUND_DIR + "door_right.png"), x, y, size, size * 2);
+            ctx.drawImage(createImage(BACKGROUND_DIR + (door.building ? "door_left.png" : "door_right.png")), x, y, size, size * 2);
             // ctx.fillRect(x + size / 2, y, size / 2, size * 2);
             break; 
     }
