@@ -85,6 +85,13 @@ const TOWN_UNLOCKED_BY = new Map([
     [hirerNpc, 'secondBossBeaten'],
 ]);
 
+// The way out of a boss room: back to the town, landing down at the bottom of the village where you spawn, not at a building's door.
+function bossExitDoor(gridsize){
+    const door = createExitDoor(gridsize);
+    door.arrival = Object.assign({}, TOWN_SPAWN);
+    return door;
+}
+
 // A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
 // side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
 // `picture` stretches one picture (res/bg/<name>.png) over the whole building instead of plain white. The doorway is in
@@ -156,7 +163,7 @@ function stackRuns(walls){
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
-    {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
+    {name: "bank", x: 6, y: 8, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
     {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
@@ -168,7 +175,7 @@ const TOWN_BUILDINGS = [
 // front of each building's door and to each NPC who stands in the open.
 function townRoads(){
     const left = getCenter(TOWN_WIDTH);
-    const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 2))];
+    const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 1))];
     TOWN_BUILDINGS.forEach(function(building){
         const landing = building.door.landing;
         const from = Math.min(landing.x, left);
@@ -251,7 +258,7 @@ function applyTownPhase(){
 
 // The inside of the bank: 10 wide, 20 deep, the banker at the far end and the way out at the bottom.
 function initBankPlace(){
-    const bank = sized(createPlace(20, emptyList, emptyList, [bankerNpc], emptyObstacles, "stone_floor2", SAFE_PLACE,
+    const bank = sized(createPlace(20, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
         "passiveSong.mp3"), 10, 20);
     bank.friends.push(createBuildingExit(bank, DOWN, 0));
     return bank;
@@ -430,7 +437,7 @@ function initBossTest(){
         gate(createHole(createPos(0, 15), createDimensions(gridsize, 2)))
 ])}
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
-    room.friends.push(createExitDoor(gridsize));
+    room.friends.push(bossExitDoor(gridsize));
     room.onTick = bossRoomTick('secondBossBeaten');
     return room;
 }
@@ -443,7 +450,7 @@ function initSummonerRoom(){
     const enemies = () => [actor('summoner', createSummoner(9, 4))];
     const obstacles = () => createObstacles([gate(createWall(createPos(6, 0), createDimensions(8, 2)))]);
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"));
-    room.friends.push(createExitDoor(gridsize));
+    room.friends.push(bossExitDoor(gridsize));
     room.onTick = bossRoomTick('firstBossBeaten');
     // A cut scene (see scenes.js): walk far enough into the room and the summoner has a word first.
     addScene(room, {
