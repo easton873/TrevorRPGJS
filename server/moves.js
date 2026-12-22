@@ -519,7 +519,7 @@ function createShockwave(damage, range){
 
 function createEnergyStream(damage, range){
     // not tagged with a class, so it is misc
-    return createOffensiveMove("energystream", SHOCK_WAVE_COST, 130, damage, range,
+    return createOffensiveMove("energystream", 4, 130, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]);
@@ -759,9 +759,10 @@ function createSummonHealer(damage, range, speed, hp, duration){
 }
 
 function createArmageddon(damage){
-    return tagClasses(createOffensiveMove("armageddon", 35, 4000, damage, null,
+    // not tagged with a class, so it is misc
+    return createOffensiveMove("armageddon", 35, 50000, damage, null,
     [createUpgrade("damage", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS)
+    createMaxUpgrade("cost", DOWN, 1)])
 }
 
 // What a player of this class pays for a spell: half (rounded up) if the spell carries their
