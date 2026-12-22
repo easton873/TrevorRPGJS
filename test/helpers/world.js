@@ -94,7 +94,7 @@ function paintedRoom(index) {
  */
 function walkOut(engine, id, roomId) {
     const room = engine.game.instances[roomId];
-    room.killCount = 2; // (the tutorial's door wants both enemies dead)
+    room.killCount = 99; // (the tutorial's door wants every enemy dead)
     const press = (key) => connections.get(engine)[id].handle('keydown', key);
     const exit = room.friends.find((friend) => friend.type === 'door' && friend.exit);
     room.players[id].pos = { x: exit.pos.x, y: exit.pos.y, direction: UP };

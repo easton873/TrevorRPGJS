@@ -34,15 +34,54 @@ describe('the private tutorial', () => {
         assert.strictEqual(Object.keys(w.rooms[0].players).length, 0);
     });
 
-    it('keeps the way out shut until both enemies are dead', () => {
+    // the scene begins as soon as you are in; skip it, so the room runs
+    const skipScene = () => { engine.tick(); a.handle('keydown', 27); };
+
+    it('keeps the way out shut until all nine enemies are dead', () => {
         const room = instance('a');
+        skipScene();
         const changes = a.all('changeRoom').length;
         const exit = room.friends.find((f) => f.type === 'door');
         room.players.a.pos = { x: exit.pos.x, y: exit.pos.y, direction: 1 };
+        room.killCount = 8;
         engine.tick();
         a.handle('keydown', KEY_TRAVEL);
-        assert.ok(instance('a'), 'still in the tutorial');
+        assert.ok(instance('a'), 'still in the tutorial with eight dead');
         assert.strictEqual(a.all('changeRoom').length, changes);
+        room.killCount = 9;
+        engine.tick();
+        a.handle('keydown', KEY_TRAVEL);
+        assert.strictEqual(instance('a'), undefined, 'out with all nine');
+        assert.ok(engine.game.instances['intro:a']);
+    });
+
+    it('opens with one line from the dummy nearest you: "Get the intruder! For the Dark Wizard!"', () => {
+        const room = instance('a');
+        const player = room.players.a;
+        engine.tick();
+        assert.ok(room.scene, 'the scene begins as you come in');
+        const frame = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['tutorial:a'].scene;
+        assert.strictEqual(frame.bubbles.length, 1);
+        assert.strictEqual(frame.bubbles[0].text, 'Get the intruder! For the Dark Wizard!');
+        // it is over one of the dummies, and no other dummy is nearer to you
+        const dummies = room.enemies.filter((e) => e.color === '#FFFFFF');
+        const distance = (e) => Math.hypot(e.pos.x - player.pos.x, e.pos.y - player.pos.y);
+        const speaker = dummies.find((e) => e.pos.x === frame.bubbles[0].x && e.pos.y === frame.bubbles[0].y);
+        assert.ok(speaker, 'a dummy is speaking');
+        assert.ok(dummies.every((e) => distance(speaker) <= distance(e)), 'the nearest one');
+        // and that is all: one line, then Continue and the room is yours
+        for (let i = 0; i < 10; ++i) engine.tick();
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(room.scene, null);
+    });
+
+    it('does nothing to the enemies until the scene is over', () => {
+        const room = instance('a');
+        const walker = room.enemies.find((e) => e.color === '#FFFF00');
+        const before = { x: walker.pos.x, y: walker.pos.y };
+        for (let i = 0; i < 30; ++i) engine.tick();
+        assert.deepStrictEqual({ x: walker.pos.x, y: walker.pos.y }, before, 'frozen while the dummy talks');
     });
 
     it('walks out into the intro, and the tutorial is thrown away; the intro leads to the town at its spawn point', () => {

@@ -52,14 +52,27 @@ describe('the first run', () => {
         assert.strictEqual(reachable().size, 6);
     });
 
-    it('has a 12x12 tutorial with just a dummy and a line walker, and the door needs both dead', () => {
+    it('has a 12x12 tutorial with eight dummies in two even rows, a line walker behind them, and a door that needs all nine dead', () => {
         const room = createTutorialRoom();
         assert.strictEqual(room.gridsize, 12);
-        assert.strictEqual(room.enemies.length, 2);
-        assert.ok(room.enemies.every((e) => e.pos.x < 12 && e.pos.y < 12), 'inside the room');
-        assert.deepStrictEqual(room.enemies.map((e) => e.color).sort(), ['#FFFF00', '#FFFFFF']);
+        assert.strictEqual(room.enemies.length, 9);
+        assert.ok(room.enemies.every((e) => e.pos.x >= 0 && e.pos.x < 12 && e.pos.y >= 0 && e.pos.y < 12), 'inside the room');
+        const dummies = room.enemies.filter((e) => e.color === '#FFFFFF');
+        const walkers = room.enemies.filter((e) => e.color === '#FFFF00');
+        assert.strictEqual(dummies.length, 8);
+        assert.strictEqual(walkers.length, 1);
+        const rows = [...new Set(dummies.map((e) => e.pos.y))].sort((a, b) => a - b);
+        assert.strictEqual(rows.length, 2, 'two rows');
+        rows.forEach((y) => {
+            const xs = dummies.filter((e) => e.pos.y === y).map((e) => e.pos.x).sort((a, b) => a - b);
+            assert.strictEqual(xs.length, 4, 'four in each');
+            const gaps = xs.slice(1).map((x, k) => x - xs[k]);
+            assert.ok(gaps.every((g) => g === gaps[0]), 'evenly spaced: ' + xs);
+            assert.strictEqual(xs[0], 11 - xs[3], 'and as far from one side as the other');
+        });
+        assert.ok(walkers[0].pos.y < rows[0], 'the line walker is at the back, behind the dummies');
         const exit = doors(room).find((d) => d.exit);
-        assert.strictEqual(exit.requiredKills, 2);
+        assert.strictEqual(exit.requiredKills, 9);
         assert.strictEqual(exit.instance, 'intro', 'it leads to the intro, which leads to the town');
         assert.deepStrictEqual({ x: exit.pos.x, y: exit.pos.y }, { x: 5, y: 0 }, 'in the middle of the top wall');
     });
