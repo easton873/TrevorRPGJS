@@ -114,14 +114,27 @@ describe('the intro room', () => {
         engine.tick();
         assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["Hello I'm evil. Well well well."]);
         assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
+        // then the camera pans over to you for half a second, and you answer
+        const cameraAt = (who) => frame().camera.x === who.pos.x && frame().camera.y === who.pos.y;
         continueWhenShown();
+        assert.deepStrictEqual(frame().bubbles, [], 'nobody speaks while the camera is panning');
+        const toYou = tickUntil(() => frame().bubbles.length > 0);
+        assert.ok(toYou >= sec(0.5) - 3 && toYou <= sec(0.5) + 3, 'the pan took half a second: ' + toYou);
+        assert.ok(cameraAt(player), 'the camera is on you');
         assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ["We'll have to add real dialogue here soon"]);
         assert.strictEqual(frame().bubbles[0].y, player.pos.y);
+
+        // and back to the hexagon, in another half second, for its last line
         continueWhenShown();
+        assert.deepStrictEqual(frame().bubbles, [], 'nobody speaks while the camera is panning back');
+        const back = tickUntil(() => frame().bubbles.length > 0);
+        assert.ok(back >= sec(0.5) - 3 && back <= sec(0.5) + 3, 'the pan back took half a second: ' + back);
+        assert.ok(cameraAt(guy()), 'the camera is on the hexagon');
         assert.deepStrictEqual(frame().bubbles.map((b) => b.text), ['Get wrecked']);
         assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
         tickUntil(() => frame().canContinue);
         a.handle('keydown', 13);
+        const hexagonCamera = { x: frame().camera.x, y: frame().camera.y };
 
         // it fires a bolt at you, which flies down to you a square at a time
         engine.tick();
@@ -135,14 +148,32 @@ describe('the intro room', () => {
             bolt = room().projectiles.find((p) => p.type === 'evilbolt');
             assert.ok(Number.isInteger(bolt.pos.y) && bolt.pos.y - seen <= 1 && bolt.pos.y >= seen, 'a square at a time');
             seen = bolt.pos.y;
+            assert.deepStrictEqual(frame().camera, hexagonCamera, 'the camera stays put for the bolt');
+            assert.strictEqual(frame().flash, undefined, 'no flash until it hits');
             engine.tick();
             ++flew;
             assert.ok(flew < 100);
         }
         assert.ok(seen >= player.pos.y - 1, 'it got to you: ' + seen);
 
-        // when it hits, the hexagon is gone and the scene is over
-        tickUntil(() => intro('a').scene === null);
+        // when it hits, the screen flashes white and fades over half a second, and the hexagon is gone under it
+        tickUntil(() => frame().flash !== undefined);
+        assert.strictEqual(frame().flash, 1, 'solid white to begin with');
+        assert.strictEqual(guy(), undefined, 'the hexagon went under the flash');
+        let flashes = 1;
+        let brightness = 1;
+        while (intro('a').scene) {
+            engine.tick();
+            const flash = frame().flash;
+            if (flash !== undefined) {
+                ++flashes;
+                assert.ok(flash <= brightness, 'it only fades');
+                brightness = flash;
+            }
+            assert.ok(flashes < 100);
+        }
+        assert.ok(flashes >= sec(0.5) - 2 && flashes <= sec(0.5) + 2, 'it lasted half a second: ' + flashes);
+        assert.ok(brightness < 0.2, 'faded out: ' + brightness + ' after ' + flashes);
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
         assert.strictEqual(intro('a').projectiles.length, 0, 'and so is the bolt');

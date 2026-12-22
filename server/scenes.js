@@ -35,6 +35,7 @@
 //                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
 //                                   white square with a dark one inside; see render/projectiles.js)
 //   {say: who, text}                a speech bubble over who, until a player presses Continue
+//   {flash: 'white', duration}      the whole screen goes white and fades back to the room over the duration (a hit, a blast)
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
 //
@@ -139,6 +140,12 @@ function checkStep(step){
     }
     else if ('remove' in step){
         checkName(step.remove, 'remove');
+    }
+    else if ('flash' in step){
+        if (step.flash !== 'white'){
+            throw new Error("scene step 'flash' only knows 'white'");
+        }
+        checkDuration(step.duration, 'flash');
     }
     else if ('parallel' in step){
         if (!Array.isArray(step.parallel) || step.parallel.length == 0){
@@ -503,5 +510,14 @@ function describeScene(room){
             }
         });
     });
-    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
+    const described = {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
+    // a flash that is going on: full white when it starts, fading out to nothing by its end
+    const flashing = scene.parts.find((part) => 'flash' in part.step && scene.time > part.start && scene.time <= part.end);
+    if (flashing){
+        // (squared, so it drops away quickly and is nearly gone on the last frame it shows)
+        const length = flashing.end - flashing.start;
+        const fade = length > 1 ? (scene.time - flashing.start - 1) / (length - 1) : 0;
+        described.flash = Math.pow(Math.max(0, 1 - fade), 2);
+    }
+    return described;
 }

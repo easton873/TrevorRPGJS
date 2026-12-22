@@ -1,6 +1,6 @@
 // Cut scene drawing: speech bubbles over characters. (The camera is moved in board.js's startFrame.)
 
-import { ctx, size } from '../state.js';
+import { ctx, size, canvas } from '../state.js';
 
 const FONT_PX_PER_SQUARE = 0.5;   // text height compared with one square, so bubbles scale with the zoom
 const MAX_WIDTH_SQUARES = 7;      // wider text wraps onto another line
@@ -63,4 +63,14 @@ export function drawBubble({ x, y, text }) {
 
     ctx.fillStyle = BUBBLE_TEXT;
     lines.forEach((line, i) => ctx.fillText(line, left + pad, top + pad + i * lineHeight));
+}
+
+/** The whole screen washed white: `alpha` is 1 for solid white down to 0 for nothing. */
+export function drawFlash(alpha) {
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.globalAlpha = Math.min(1, Math.max(0, alpha));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
 }

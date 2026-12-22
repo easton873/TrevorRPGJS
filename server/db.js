@@ -163,9 +163,9 @@ function stackRuns(walls){
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
-    {name: "bank", x: 6, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
+    {name: "bank", x: 13, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
-    {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
+    {name: "house", x: 6, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
@@ -256,10 +256,10 @@ function applyTownPhase(){
     townPlace.friends = townFriends(true);
 }
 
-// The inside of the bank: 10 wide, 20 deep, the banker at the far end and the way out at the bottom.
+// The inside of the bank: 10 wide, 12 deep, the banker at the far end and the way out at the bottom.
 function initBankPlace(){
-    const bank = sized(createPlace(20, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
-        "passiveSong.mp3"), 10, 20);
+    const bank = sized(createPlace(12, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
+        "passiveSong.mp3"), 10, 12);
     bank.friends.push(createBuildingExit(bank, DOWN, 0));
     return bank;
 }
@@ -502,7 +502,7 @@ function createTutorialRoom(){
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
 // at the far end. A black hexagon steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It says hello, you answer, it says "Get wrecked", fires a bolt at you and is gone.
+// until you can see both of you at once, with room above you for your bubble. It says hello, the camera pans to you (half a second) while you answer and back (half a second) for "Get wrecked", then it fires a bolt at you: the screen flashes white as it hits and the hexagon is gone.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -528,10 +528,15 @@ function createIntroRoom(){
                 {follow: 'evil', duration: 2.25},
             ]},
             {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {camera: 'trigger', duration: 0.5}, // over to you for your line...
             {say: 'trigger', text: "We'll have to add real dialogue here soon"},
+            {camera: 'evil', duration: 0.5},    // ...and back to the hexagon
             {say: 'evil', text: "Get wrecked"},
-            {shoot: 'evil', at: 'trigger', duration: 2},
-            {remove: 'evil'},
+            {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
+            {parallel: [
+                {flash: 'white', duration: 0.5},        // the bolt hits: the screen goes white, and it is gone under the flash
+                {remove: 'evil'},
+            ]},
         ],
     });
     return room;

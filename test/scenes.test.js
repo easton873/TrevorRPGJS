@@ -319,6 +319,8 @@ describe('cut scenes', () => {
         bad({ id: 'a', trigger: 'enter', steps: [{ move: 'foe', to: { x: 1, y: 1 } }] }, /duration/);
         bad({ id: 'a', trigger: 'enter', steps: [{ move: 'foe', duration: 1 }] }, /go/);
         bad({ id: 'a', trigger: 'enter', steps: [{ dance: 1 }] }, /unknown/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'white' }] }, /duration/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'purple', duration: 1 }] }, /white/);
         bad({ id: 'a', trigger: 'sometimes', steps: [{ wait: 1 }] }, /trigger/);
         bad({ id: 'a', trigger: 'enter', steps: [] }, /steps/);
         addScene(room(), { id: 'a', trigger: 'enter', steps: [{ wait: 1 }] });
