@@ -24,6 +24,7 @@ module.exports = {
     createUpgrader,
     createBanker,
     createHirer,
+    createVillager,
 }
 
 function findStateIndex(states, state){
@@ -101,6 +102,14 @@ function createUpgrader(x, y){
 
 function createBanker(x, y){
     return createNPC(x, y, "banker");
+}
+
+// A villager who only stands there and takes part in cut scenes: you can't talk to it (so, unlike the NPCs, it
+// does nothing when you are near), and it is drawn as a plain white square until it has a picture.
+function createVillager(x, y){
+    const villager = createNPC(x, y, "villager");
+    villager.actionFunc = function(){};
+    return villager;
 }
 
 function createHirer(x, y){
@@ -236,6 +245,9 @@ function killedEnough(state, door){
 }
 
 function doorAction(state, door){
+    if (door.disabled){
+        return; // a door that does nothing (yet): not even a prompt
+    }
     for (var key in state.players){
         let player = state.players[key];
         if (doorDistanceCheck(player, door)){

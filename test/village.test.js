@@ -1,0 +1,110 @@
+'use strict';
+// Where the game starts: a village of the player's own, with the doors off, until they go through the castle door.
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+const w = require('./helpers/world.js');
+const { FRAME_RATE } = require('../server/constants.js');
+
+const sec = (seconds) => seconds * FRAME_RATE;
+const STORY = 'This castle used to stand as a symbol of security for our people, but those days are long over. ' +
+    'Before any of us can even remember, a dark wizard took control of the castle. He has ruled with his dark forces ever since. ' +
+    'None of us have dared to enter the castle. It is up to you now.';
+
+describe('the starting village', () => {
+    let engine, a, b;
+    const village = (id) => engine.game.instances['village:' + id];
+
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+        a = w.connect(engine, 'a');
+        b = w.connect(engine, 'b');
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        b.handle('joinGame', '#0000ff', 'Bob', 0);
+    });
+
+    const castleDoor = (id) => village(id).friends.find((friend) => friend.type === 'door' && friend.exit);
+    const move = (id, x, y) => { village(id).players[id].pos = { x, y, direction: w.UP }; };
+
+    it('is where you start: a village of your own, the size of the town, at its spawn point', () => {
+        assert.ok(village('a') && village('b'));
+        assert.notStrictEqual(village('a'), village('b'));
+        const player = village('a').players.a;
+        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: w.db.TOWN_SPAWN.x, y: w.db.TOWN_SPAWN.y });
+        const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'];
+        assert.strictEqual(painted.width, 50);
+        assert.strictEqual(painted.height, 40);
+        assert.strictEqual(Object.keys(w.rooms[0].players).length, 0, 'nobody is in the real town');
+    });
+
+    it('has no NPCs yet, and every building door does nothing', () => {
+        const friends = village('a').friends;
+        assert.ok(friends.every((friend) => friend.type === 'door' || friend.type === 'villager'), 'no trainer, nurse, banker...');
+        const buildingDoors = friends.filter((friend) => friend.building);
+        assert.strictEqual(buildingDoors.length, 3);
+        buildingDoors.forEach((door) => {
+            move('a', door.landing.x, door.landing.y);
+            engine.tick();
+            assert.strictEqual(village('a').players.a.door, null, 'no prompt at a door that is off');
+            a.handle('keydown', 84);
+            assert.ok(village('a'), 'and travelling does nothing');
+        });
+    });
+
+    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it for 20 seconds', () => {
+        const door = castleDoor('a');
+        const x = door.pos.x;
+        move('a', x, 20);
+        engine.tick(); engine.tick();
+        assert.strictEqual(village('a').scene, null, 'down the road, nothing yet');
+        move('a', x, 9);
+        engine.tick();
+        assert.ok(village('a').scene, 'the scene has started');
+        let shown = 0;
+        for (let i = 0; i < sec(20); ++i) {
+            const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'].scene;
+            if (painted && painted.bubbles.length) {
+                ++shown;
+                assert.strictEqual(painted.bubbles[0].text, STORY);
+            }
+            engine.tick();
+        }
+        assert.ok(shown >= sec(20) - 1 && shown <= sec(20), 'for 20 seconds: ' + shown);
+        assert.strictEqual(village('a').scene, null);
+    });
+
+    it('is a plain white square of a villager standing by the road', () => {
+        const villager = village('a').friends.find((friend) => friend.type === 'villager');
+        assert.ok(villager);
+        assert.strictEqual(villager.actorId, 'villager');
+        const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'];
+        assert.ok(painted.friends.some((friend) => friend.type === 'villager'));
+    });
+
+    it('plays once for you, and not for anyone else, who has their own village', () => {
+        const x = castleDoor('a').pos.x;
+        move('a', x, 9);
+        engine.tick();
+        assert.ok(village('a').scene);
+        assert.strictEqual(village('b').scene, null);
+        a.handle('keydown', 27);
+        move('a', x, 5);
+        engine.tick();
+        assert.strictEqual(village('a').scene, null, 'it does not start again');
+    });
+
+    it('the castle door leads to the tutorial: the way in is on the road at the top, and the village is thrown away', () => {
+        const door = castleDoor('a');
+        assert.strictEqual(door.pos.y, 0);
+        assert.strictEqual(door.pos.x, 24);
+        move('a', door.pos.x, 1);
+        engine.tick();
+        a.handle('keydown', 27); // (the scene is playing: skip it)
+        engine.tick();
+        a.handle('keydown', 84);
+        assert.ok(engine.game.instances['tutorial:a'], 'in the tutorial');
+        assert.strictEqual(village('a'), undefined);
+        const player = engine.game.instances['tutorial:a'].players.a;
+        assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 10, y: 17 });
+    });
+});

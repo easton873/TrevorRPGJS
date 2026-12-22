@@ -14,12 +14,8 @@ describe('the intro room', () => {
 
     // walks the player out of their tutorial, which lands them in the intro
     function enterIntro(client) {
-        const room = tutorial(client.id);
-        room.killCount = 2;
-        const exit = room.friends.find((friend) => friend.type === 'door');
-        room.players[client.id].pos = { x: exit.pos.x, y: exit.pos.y, direction: w.UP };
-        engine.tick();
-        client.handle('keydown', 84);
+        w.walkOut(engine, client.id, 'village:' + client.id);
+        w.walkOut(engine, client.id, 'tutorial:' + client.id);
     }
 
     const bubbles = (id) => (JSON.parse(JSON.stringify(w.gamePaint(engine.game, id).states['intro:' + id].scene || { bubbles: [] }))).bubbles;

@@ -1,5 +1,5 @@
 'use strict';
-// Everyone starts in a tutorial of their own, and walks out of it into the shared town.
+// The castle door of the starting village leads to a tutorial of the player's own; walking out of that leads on to the intro (intro.test.js).
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
@@ -17,6 +17,8 @@ describe('the private tutorial', () => {
         b = w.connect(engine, 'b');
         a.handle('joinGame', '#ff0000', 'Alice', 0);
         b.handle('joinGame', '#0000ff', 'Bob', 0);
+        w.walkOut(engine, 'a', 'village:a');
+        w.walkOut(engine, 'b', 'village:b');
     });
 
     it('gives every player a room of their own, with their own enemies', () => {
@@ -34,20 +36,23 @@ describe('the private tutorial', () => {
 
     it('keeps the way out shut until both enemies are dead', () => {
         const room = instance('a');
+        const changes = a.all('changeRoom').length;
         const exit = room.friends.find((f) => f.type === 'door');
         room.players.a.pos = { x: exit.pos.x, y: exit.pos.y, direction: 1 };
         engine.tick();
         a.handle('keydown', KEY_TRAVEL);
         assert.ok(instance('a'), 'still in the tutorial');
-        assert.ok(!a.last('changeRoom'));
+        assert.strictEqual(a.all('changeRoom').length, changes);
     });
 
-    it('walks out into the town at its spawn point, and the tutorial is thrown away', () => {
-        a.joinTown('#ff0000', 'Alice', 0); // (a second join is ignored; this just walks them out)
+    it('walks out into the intro, and the tutorial is thrown away; the intro leads to the town at its spawn point', () => {
+        w.walkOut(engine, 'a', 'tutorial:a');
+        assert.ok(engine.game.instances['intro:a'], 'Alice is in the intro');
+        assert.strictEqual(instance('a'), undefined);
+        w.walkOut(engine, 'a', 'intro:a');
         assert.ok(w.rooms[0].players.a, 'Alice is in the town');
         assert.deepStrictEqual({ x: w.rooms[0].players.a.pos.x, y: w.rooms[0].players.a.pos.y },
             { x: w.db.TOWN_SPAWN.x, y: w.db.TOWN_SPAWN.y });
-        assert.strictEqual(instance('a'), undefined);
         assert.ok(instance('b'), "Bob's tutorial is still there");
         assert.deepStrictEqual(a.last('changeRoom').args[0].clientRooms, { a: 0 });
     });

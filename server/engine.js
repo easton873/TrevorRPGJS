@@ -8,7 +8,7 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createTutorialRoom, INSTANCE_ROOMS} = require('./db.js');
+const {states, createStartingVillage, INSTANCE_ROOMS} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
@@ -41,13 +41,14 @@ function createEngine() {
 
             console.log("Client's id: " + clientId);
 
-            // everyone starts in a tutorial of their own, and walks out of it into the shared town
-            const tutorialId = "tutorial:" + clientId;
-            const tutorial = addInstance(game, tutorialId, createTutorialRoom());
-            game.clientRooms[clientId] = tutorialId;
+            // everyone starts in a village of their own, goes through the castle door into a tutorial of their own,
+            // then the intro, and comes out into the shared town
+            const villageId = "village:" + clientId;
+            const village = addInstance(game, villageId, createStartingVillage());
+            game.clientRooms[clientId] = villageId;
 
             joined.add(clientId);
-            createPlayer(tutorial, clientId, request.color, request.name, request.playerClass);
+            createPlayer(village, clientId, request.color, request.name, request.playerClass);
             send('init', gamePaint(game, clientId), clientId);
         }
 

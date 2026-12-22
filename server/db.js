@@ -4,7 +4,7 @@ const { createDimensions, obstacleHash, len, getCenter } = require("./utils");
 const { generateMap, disconnectRooms, seededRandom } = require('./generate.js');
 const { progress } = require('./progress.js');
 const {createEntranceDoor, createExitDoor, connectRooms,
-createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer,
+createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer, createVillager,
 createBuildingDoor, createBuildingExit} = require('./friends.js');
 const { createDummy, createEvilHexagon, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
@@ -70,7 +70,7 @@ function sized(place, width, height){
 // but its door only opens once the banker has moved in.
 const TOWN_WIDTH = 50;
 const TOWN_HEIGHT = 40;
-// Where you land in the town when you walk out of the tutorial, and when you come back to life.
+// Where you land in the town when you walk out of the intro, and when you come back to life.
 const TOWN_SPAWN = {x: Math.floor(TOWN_WIDTH / 2), y: TOWN_HEIGHT - 3};
 // The trainer and upgrader live in the house: the upgrader at its north end, the trainer at its west end.
 const trainerNpc = createTrainer(1, 3);
@@ -184,15 +184,54 @@ function townRoads(){
     return roads;
 }
 
-function initTownPlace(){
-    let obstacles = () => {return createObstacles(townRoads().concat([
+// The roads, the stone wall along the north (with the gap the way to the rooms goes through) and the buildings.
+function townObstacles(){
+    return createObstacles(townRoads().concat([
         createWall(createPos(0, 0), createDimensions(getCenter(TOWN_WIDTH), 1)),
         createWall(createPos(getCenter(TOWN_WIDTH) + 2, 0), createDimensions(TOWN_WIDTH - getCenter(TOWN_WIDTH) - 2, 1)),
-    ]).concat(...TOWN_BUILDINGS.map(buildingWalls)))};
+    ]).concat(...TOWN_BUILDINGS.map(buildingWalls)));
+}
+
+function initTownPlace(){
+    const obstacles = townObstacles;
     const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
         obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
     town.spawn = TOWN_SPAWN;
     return town;
+}
+
+// Where you start the game: the village as it is before anyone has moved in. It is the player's own (the engine
+// makes it when they join and throws it away when they walk out of it), with the same roads, wall and buildings as
+// the town, but nobody lives in it yet and the doors of the buildings do nothing. The way through the wall at the
+// top is the castle door: it leads to the tutorial. As you come up the road and the wall and the door come into
+// view, a villager who is standing by the road tells you about the castle.
+const VILLAGE_SPAWN = Object.assign({}, TOWN_SPAWN, {direction: UP});
+const CASTLE_STORY = "This castle used to stand as a symbol of security for our people, but those days are long over. " +
+    "Before any of us can even remember, a dark wizard took control of the castle. He has ruled with his dark forces ever since. " +
+    "None of us have dared to enter the castle. It is up to you now.";
+function createStartingVillage(){
+    const doors = TOWN_BUILDINGS.map(function(building){
+        const spot = buildingDoorSpot(building);
+        const door = createBuildingDoor(spot.x, spot.y, building.side, null);
+        door.disabled = true;
+        return door;
+    });
+    const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, townObstacles, "grass", SAFE_PLACE, "passiveSong.mp3"),
+        TOWN_WIDTH, TOWN_HEIGHT);
+    village.spawn = Object.assign({}, VILLAGE_SPAWN);
+    const castleDoor = createBuildingExit(village, UP, 0);
+    castleDoor.destination = null;
+    castleDoor.instance = 'tutorial'; // a tutorial of their own
+    castleDoor.arrival = Object.assign({}, TUTORIAL_SPAWN);
+    village.friends.push(castleDoor);
+    const road = getCenter(TOWN_WIDTH);
+    village.friends.push(actor('villager', createVillager(road - 3, 8)));
+    addScene(village, {
+        id: 'castle-story',
+        trigger: {x: road, y: 0, w: 2, h: 10}, // on the road, once the wall and the door are in view
+        steps: [{say: 'villager', text: CASTLE_STORY, duration: 20}],
+    });
+    return village;
 }
 
 // The town's NPCs and building doors: all of them, or just whoever the bosses have unlocked so far.
@@ -420,10 +459,11 @@ function initSummonerRoom(){
 // The tutorial (20x20): a dummy and a line walker. The door out needs both dead and leads to the town. Everyone
 // gets their own (the engine makes one when a player joins and throws it away when they leave), so nothing in
 // here is shared and it is not one of the `states`.
+const TUTORIAL_SPAWN = {x: 10, y: 17, direction: UP};
 function createTutorialRoom(){
     const enemies = () => [createDummy(3, 3), createLineWalker(7, 2, LEFT)];
     const room = createBattlePlace(20, enemies, emptyList, [], emptyObstacles, "stone_floor2", "intenseSong.mp3");
-    room.spawn = {x: 10, y: 17, direction: UP};
+    room.spawn = Object.assign({}, TUTORIAL_SPAWN);
     const exit = createExitDoor(room.gridsize);
     exit.requiredKills = 2;
     exit.instance = 'intro';   // it leads to an intro room made for this player (see createIntroRoom), not to a shared room
@@ -680,11 +720,12 @@ function setupDoors(states){
 const states = initStates();
 
 // The rooms made for one player when they walk through a door with `instance: <name>` (see engine.js).
-const INSTANCE_ROOMS = {intro: createIntroRoom};
+const INSTANCE_ROOMS = {tutorial: createTutorialRoom, intro: createIntroRoom};
 
 module.exports = {
     states,
     createTutorialRoom,
+    createStartingVillage,
     INSTANCE_ROOMS,
     TOWN_SPAWN,
 }

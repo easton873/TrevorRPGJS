@@ -333,6 +333,12 @@ export function drawNPC(npc){
     ctx.fillStyle = npc.color;
     const x = position.x * size;
     const y = position.y * size;
+    if (npc.type == "villager"){
+        // no picture yet: a plain white square
+        ctx.fillStyle = WHITE_COLOR;
+        ctx.fillRect(x, y, size, size);
+        return;
+    }
     let filePath = NPC_IMAGE_DIR + npc.type + "_" + npc.animation + ".png";
     let image = createImage(filePath);
     try {
