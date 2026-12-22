@@ -170,6 +170,46 @@ describe('cut scenes', () => {
         assert.strictEqual(foe.pos.direction, w.DOWN, 'facing the way it last went');
     });
 
+    it('can keep the camera on someone as they walk', () => {
+        addScene(room(), { id: 'follow', trigger: 'enter', steps: [{ parallel: [
+            { move: 'foe', to: { x: 15, y: 14 }, duration: 2 }, { follow: 'foe', duration: 2 }] }] });
+        w.addPlayer(room(), { x: 9, y: 9 });
+        for (let i = 0; i < sec(2) - 1; ++i) {
+            w.tick(1);
+            const camera = painted().camera;
+            assert.deepStrictEqual([camera.x, camera.y], [foe.pos.x, foe.pos.y]);
+        }
+    });
+
+    it('fires a bolt that flies to its target a square at a time and is gone when it gets there', () => {
+        addScene(room(), { id: 'shot', trigger: 'enter', steps: [
+            { shoot: 'foe', at: 'trigger', duration: 2, type: 'evilbolt' }, { wait: 1 }] });
+        w.addPlayer(room(), { x: 15, y: 16 }); // straight below the foe, at (15, 10)
+        w.tick(1);
+        const bolts = () => w.paintedRoom(w.BATTLE_ROOM).projectiles.filter((p) => p.type === 'evilbolt');
+        assert.strictEqual(bolts().length, 1);
+        let last = bolts()[0].pos.y;
+        for (let i = 0; i < sec(2) - 2; ++i) {
+            w.tick(1);
+            const y = bolts()[0].pos.y;
+            assert.ok(y >= last && y - last <= 1 && Number.isInteger(y), 'a square at a time');
+            last = y;
+        }
+        w.tick(2);
+        assert.strictEqual(bolts().length, 0, 'it has hit');
+        assert.strictEqual(last, 15, 'having flown down to the square next to the player');
+    });
+
+    it('leaves no bolt in the air if the scene is skipped while one is flying', () => {
+        addScene(room(), { id: 'shot2', trigger: 'enter', steps: [{ shoot: 'foe', at: 'trigger', duration: 5 }] });
+        w.addPlayer(room(), { x: 15, y: 16 });
+        w.tick(sec(1));
+        assert.strictEqual(room().projectiles.length, 1);
+        require('../server/scenes.js').skipScene(room());
+        assert.strictEqual(room().projectiles.length, 0);
+        assert.strictEqual(room().scene, null);
+    });
+
     it('ends when its steps are done, and the room runs again', () => {
         addScene(room(), speech);
         w.addPlayer(room(), { x: 9, y: 9 });

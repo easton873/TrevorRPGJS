@@ -197,8 +197,21 @@ export function drawProjectile(proj){
     }
 }
 
+// The evil hexagon's bolt in the intro cut scene: a white square with a smaller dark one inside it.
+export function drawEvilBolt(proj){
+    const x = proj.pos.x * size;
+    const y = proj.pos.y * size;
+    ctx.fillStyle = WHITE_COLOR;
+    ctx.fillRect(x, y, size, size);
+    ctx.fillStyle = "#000000";
+    ctx.fillRect(x + size * .25, y + size * .25, size * .5, size * .5);
+}
+
 export function paintProjectiles(proj){
     switch(proj.type){
+        case "evilbolt":
+            drawEvilBolt(proj);
+            break;
         case "explosion":
         case "lichblast":
         case "shockwave":

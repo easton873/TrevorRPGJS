@@ -29,6 +29,11 @@
 //   {camera: target, duration}      the camera moves to target a square at a time, like a character (see move)
 //   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
 //                                   up or down), the squares spread evenly over the duration, facing the way they are going
+//   {follow: name, duration}        the camera stays on whoever it is (a square at a time as they walk, so it goes well with a
+//                                   move in a parallel)
+//   {shoot: who, at: target, duration, type}   who fires a bolt that flies to target (a name or a square), a square at a
+//                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
+//                                   white square with a dark one inside; see render/projectiles.js)
 //   {say: who, text}                a speech bubble over who, until a player presses Continue
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
@@ -106,6 +111,15 @@ function checkStep(step){
     else if ('camera' in step){
         checkTarget(step.camera, 'camera');
         checkDuration(step.duration, 'camera');
+    }
+    else if ('follow' in step){
+        checkName(step.follow, 'follow');
+        checkDuration(step.duration, 'follow');
+    }
+    else if ('shoot' in step){
+        checkName(step.shoot, 'shoot');
+        checkTarget(step.at, 'shoot');
+        checkDuration(step.duration, 'shoot');
     }
     else if ('move' in step){
         checkName(step.move, 'move');
@@ -188,6 +202,9 @@ function turnStep(step, size){
     }
     if (isPoint(step.camera)){
         step.camera = turnPoint(step.camera, size);
+    }
+    if (isPoint(step.at)){
+        step.at = turnPoint(step.at, size);
     }
     if (step.parallel){
         step.parallel.forEach((branch) => (Array.isArray(branch) ? branch : [branch]).forEach((s) => turnStep(s, size)));
@@ -325,6 +342,38 @@ function doPart(room, part, progress){
                 turn(guy, here.direction);
             }
         });
+    }
+    else if ('follow' in step){
+        const place = placeOf(room, step.follow);
+        if (place){
+            scene.camera.x = Math.round(place.x);
+            scene.camera.y = Math.round(place.y);
+        }
+    }
+    else if ('shoot' in step){
+        if (!part.ready){
+            part.ready = true;
+            const shooter = whoIs(room, step.shoot).find((guy) => guy.pos);
+            const target = placeOf(room, step.at);
+            if (shooter && target){
+                part.from = {x: Math.round(shooter.pos.x), y: Math.round(shooter.pos.y)};
+                part.to = {x: Math.round(target.x), y: Math.round(target.y)};
+                part.bolt = {pos: {x: part.from.x, y: part.from.y, direction: null}, type: step.type || 'evilbolt'};
+            }
+        }
+        if (part.bolt){
+            const squares = Math.abs(part.to.x - part.from.x) + Math.abs(part.to.y - part.from.y);
+            const here = walkedTo(part.from, part.to, progress >= 1 ? squares : Math.floor(progress * squares));
+            part.bolt.pos.x = here.x;
+            part.bolt.pos.y = here.y;
+            const at = room.projectiles.indexOf(part.bolt);
+            if (progress >= 1){
+                if (at >= 0) room.projectiles.splice(at, 1); // it has hit
+            }
+            else if (at < 0){
+                room.projectiles.push(part.bolt);
+            }
+        }
     }
     else if ('remove' in step){
         if (progress >= 1){
