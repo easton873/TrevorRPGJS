@@ -256,10 +256,10 @@ function applyTownPhase(){
     townPlace.friends = townFriends(true);
 }
 
-// The inside of the bank: 10 wide, 20 deep, the banker at the far end and the way out at the bottom.
+// The inside of the bank: 10 wide, 12 deep, the banker at the far end and the way out at the bottom.
 function initBankPlace(){
-    const bank = sized(createPlace(20, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
-        "passiveSong.mp3"), 10, 20);
+    const bank = sized(createPlace(12, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
+        "passiveSong.mp3"), 10, 12);
     bank.friends.push(createBuildingExit(bank, DOWN, 0));
     return bank;
 }

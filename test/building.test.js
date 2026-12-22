@@ -44,9 +44,9 @@ describe('the bank', () => {
         assert.ok(pieces.length <= 8, 'merged into a few pieces, not one per square');
     });
 
-    it('is 10 wide and 20 deep, with the banker at the far end', () => {
+    it('is 10 wide and 12 deep, with the banker at the far end', () => {
         assert.strictEqual(bank.width, 10);
-        assert.strictEqual(bank.height, 20);
+        assert.strictEqual(bank.height, 12);
         assert.strictEqual(bank.type, 0, 'a safe place');
         const banker = bank.friends.find((f) => f.type === 'banker');
         assert.ok(banker && banker.pos.y <= 3);
@@ -89,7 +89,7 @@ describe('the bank', () => {
         engine.tick();
         const room = JSON.parse(client.last('gameState').args[0]).states[BANK];
         assert.strictEqual(room.width, 10);
-        assert.strictEqual(room.height, 20);
+        assert.strictEqual(room.height, 12);
     });
 });
 
