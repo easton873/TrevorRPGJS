@@ -165,7 +165,7 @@ function stackRuns(walls){
 const TOWN_BUILDINGS = [
     {name: "bank", x: 13, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
-    {name: "house", x: 6, y: 18, size: 6, side: RIGHT, picture: "house"},
+    {name: "house", x: 7, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
