@@ -49,7 +49,7 @@ describe('invite links', () => {
 
 describe('message allow-lists', () => {
     it('let guests send only what the engine understands', () => {
-        assert.deepStrictEqual([...GUEST_EVENTS].sort(), ['death', 'hotbar', 'joinGame', 'keydown', 'npc', 'static']);
+        assert.deepStrictEqual([...GUEST_EVENTS].sort(), ['death', 'hotbar', 'joinGame', 'keydown', 'npc', 'static', 'teleportRoom']);
     });
 
     it('let the host send the game events plus static data', () => {

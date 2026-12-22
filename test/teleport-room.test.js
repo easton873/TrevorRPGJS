@@ -1,0 +1,48 @@
+'use strict';
+// The debug character's "teleport room" spell: free, opens a list of the rooms in your tier, and takes you to the one you pick.
+const { describe, it, beforeEach } = require('node:test');
+const assert = require('node:assert');
+delete process.env.HAND_BUILT_MAP;
+const w = require('./helpers/world.js');
+
+describe('teleport room', () => {
+    let engine, client;
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+        client = w.connect(engine, 'a');
+        client.joinTown('#ff0000', 'test', 0);
+    });
+    const player = () => Object.values(engine.game.states).map((r) => r.players.a).find(Boolean);
+    const cast = () => { client.handle('keydown', 49); player().counter = 99; client.handle('keydown', 32); };
+
+    it('is in slot 1, with armageddon in slot 2, and costs nothing', () => {
+        const p = player();
+        assert.deepStrictEqual(p.hotbar.slice(0, 2), ['teleport room', 'armageddon']);
+        assert.strictEqual(p.moves['teleport room'].cost, 0);
+    });
+
+    it('lists the rooms of the tier the game is on, and takes you to the one you pick', () => {
+        cast();
+        const message = client.last('roomPicker');
+        assert.ok(message, 'the room picker was opened');
+        const rooms = message.args[0];
+        assert.ok(rooms.length >= 2);
+        const target = rooms.find((room) => room.name === 'Starter room') || rooms[0];
+        client.handle('teleportRoom', target.id);
+        assert.ok(engine.game.states[target.id].players.a, 'now in that room');
+        assert.strictEqual(engine.game.clientRooms.a, target.id);
+    });
+
+    it('does not take you to a room that was not on the list, and is only for the debug character', () => {
+        cast();
+        const listed = client.last('roomPicker').args[0].map((room) => room.id);
+        const unlisted = engine.game.states.findIndex((room, id) => id > 0 && !listed.includes(id));
+        client.handle('teleportRoom', unlisted);
+        assert.ok(!engine.game.states[unlisted].players.a);
+        const other = w.connect(engine, 'b');
+        other.joinTown('#00ff00', 'Bob', 0);
+        other.handle('teleportRoom', listed[0]);
+        assert.ok(!engine.game.states[listed[0]].players.b);
+    });
+});

@@ -778,6 +778,32 @@ function setupDoors(states){
 
 const states = initStates();
 
+// Every battle room's name and tier, for the debug room picker (see engine.js). Tier 1 is the first run (the starter,
+// the basic spawner and the summoner); tier 2 is the difficulty 2 rooms and the boss at the end of them.
+const ROOM_INFO = new Map([
+    [starterPlace, {name: "Starter room", tier: 1}],
+    [basicSpawnPlace, {name: "Basic spawner", tier: 1}],
+    [summonerPlace, {name: "Summoner boss", tier: 1}],
+    [fireballHole, {name: "Fireball hole", tier: 2}],
+    [crowdedPlace, {name: "Crowded room", tier: 2}],
+    [seekerPlace, {name: "Seeker room", tier: 2}],
+    [endlessPlace, {name: "Endless room", tier: 2}],
+    [kamikazePlace, {name: "Kamikaze room", tier: 2}],
+    [orbPlace, {name: "Orb room", tier: 2}],
+    [lightningPlace, {name: "Lightning room", tier: 2}],
+    [trapperPlace, {name: "Trapper room", tier: 2}],
+    [icePlace, {name: "Ice room", tier: 2}],
+    [demonPlace, {name: "Energy demon room", tier: 2}],
+    [shockwaverPlace, {name: "Shockwaver room", tier: 2}],
+    [lavaPlace, {name: "Lava room", tier: 2}],
+    [bossPlace, {name: "Tier 2 boss", tier: 2}],
+]);
+
+// The tier the game is on while you are in the safe place: the first run until the first boss is beaten.
+function currentTier(){
+    return progress.firstBossBeaten ? 2 : 1;
+}
+
 // The rooms made for one player when they walk through a door with `instance: <name>` (see engine.js).
 const INSTANCE_ROOMS = {tutorial: createTutorialRoom, intro: createIntroRoom};
 
@@ -787,4 +813,6 @@ module.exports = {
     createStartingVillage,
     INSTANCE_ROOMS,
     TOWN_SPAWN,
+    ROOM_INFO,
+    currentTier,
 }

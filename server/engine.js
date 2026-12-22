@@ -8,12 +8,12 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createStartingVillage, INSTANCE_ROOMS} = require('./db.js');
+const {states, createStartingVillage, INSTANCE_ROOMS, ROOM_INFO, currentTier} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
-const { findArrivalDoor } = require('./friends.js');
+const { findArrivalDoor, findEntrance } = require('./friends.js');
 const { skipScene, continueScene, SKIP_KEY, CONTINUE_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
@@ -76,6 +76,10 @@ function createEngine() {
                 }
                 if (keyCode == 32){ // spacebar
                     shootProjectile(currState, clientId);
+                    if (currentPlayer.pickRoom){ // the debug spell "teleport room": show them where they can go
+                        currentPlayer.pickRoom = false;
+                        send('roomPicker', roomChoices(roomName));
+                    }
                 }
                 else if (keyCode >= 48 && keyCode <= 57){ // number keys
                     send('changeMove', changeMove(currState, clientId, keyCode - 48));
@@ -135,6 +139,44 @@ function createEngine() {
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));
             }
+        }
+
+        // The rooms the debug spell "teleport room" offers: the battle rooms of the tier you are in (in the safe place,
+        // the tier the game is on). Nothing from inside a room of your own (the village, tutorial and intro).
+        function roomChoices(roomName){
+            if (isInstanceId(roomName)) return [];
+            const here = ROOM_INFO.get(game.states[roomName]);
+            const tier = here ? here.tier : currentTier();
+            const choices = [];
+            game.states.forEach((room, id) => {
+                const info = ROOM_INFO.get(room);
+                if (info && info.tier === tier) choices.push({id: id, name: info.name});
+            });
+            return choices;
+        }
+
+        // The player picked a room from that list: put them at its entrance.
+        function handleTeleportRoom(destination){
+            const roomName = game.clientRooms[clientId];
+            if (roomName === undefined || !Number.isInteger(destination)) return;
+            const currState = roomOf(game, roomName);
+            const player = currState.players[clientId];
+            if (!player || currState.scene || !Object.prototype.hasOwnProperty.call(player.moves, "teleport room")) return;
+            if (!roomChoices(roomName).some((choice) => choice.id === destination)) return;
+            const newRoom = game.states[destination];
+            const entrance = findEntrance(newRoom);
+            const landing = entrance ? (entrance.landing || entrance.pos) : {x: Math.floor(newRoom.gridsize / 2), y: Math.floor(newRoom.gridsize / 2)};
+            if (newRoom !== currState){
+                newRoom.players[clientId] = player;
+                game.clientRooms[clientId] = destination;
+                movePartyToRoom(player, currState, newRoom);
+                delete currState.players[clientId];
+                resetRoomsOnSafeArrival(game.states, newRoom);
+            }
+            player.pos.x = landing.x;
+            player.pos.y = landing.y;
+            player.door = null;
+            send('changeRoom', gamePaint(game, clientId));
         }
 
         // The player rearranged which spells are on their hot keys (inventory menu).
@@ -206,6 +248,7 @@ function createEngine() {
             ['keydown', handleKeyDown],
             ['npc', handleNpc],
             ['hotbar', handleHotbar],
+            ['teleportRoom', handleTeleportRoom],
             ['death', playerDeath],
             ['static', handleStatic],
         ]);
