@@ -16,14 +16,14 @@ describe('engine', () => {
         assert.strictEqual(a.messages.length, 0);
     });
 
-    it('answers a join with init: the joiner\'s own id and their own tutorial room', () => {
+    it('answers a join with init: the joiner\'s own id and their own village', () => {
         const a = w.connect(engine, 'a');
         a.handle('joinGame', '#ff0000', 'Alice', 0);
         const init = a.last('init');
         assert.ok(init, 'init was sent');
         assert.strictEqual(init.args[1], 'a');
-        assert.deepStrictEqual(init.args[0].clientRooms, { a: 'tutorial:a' });
-        assert.deepStrictEqual(Object.keys(init.args[0].states['tutorial:a'].players), ['a']);
+        assert.deepStrictEqual(init.args[0].clientRooms, { a: 'village:a' });
+        assert.deepStrictEqual(Object.keys(init.args[0].states['village:a'].players), ['a']);
         assert.strictEqual(init.args[0].states[0], undefined, 'the town is not where they start');
     });
 

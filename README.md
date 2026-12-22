@@ -24,6 +24,16 @@ frontend/
 
 To restyle the UI, start with `css/tokens.css`.
 
+## Cut scenes
+
+`server/scenes.js` (read its header for every step and option) lets a room tell a story. Add scenes to a room
+with `addScene(room, {id, trigger, steps})`: the trigger is `'enter'` or an area `{x, y, w, h}` to walk into, and
+the steps are `camera`, `move`, `say` (a speech bubble), `wait` and `parallel`, each with its own length in seconds.
+Name an enemy, ally or friend with `actor('name', thing)` so steps can talk about it. While a scene plays the whole
+room is frozen; anyone who walks in mid-scene just watches from there, and any player can skip it (Esc or the Skip
+button). A scene plays once, and again only when the map is rebuilt (the rooms are reset). The first boss room has
+a small example.
+
 ## Architecture: the browser tab hosts the game
 
 The game engine (`server/`) doesn't care how players connect:

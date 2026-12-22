@@ -88,25 +88,40 @@ function paintedRoom(index) {
     return JSON.parse(JSON.stringify(gamePaint({ states: rooms, clientRooms: {} }))).states[index];
 }
 
+/**
+ * Walk a player out of the room of their own they are in (`roomId`: 'village:id', 'tutorial:id' or 'intro:id'): skip
+ * the cut scene if there is one, stand at the way out (the door that is part of the room) and travel.
+ */
+function walkOut(engine, id, roomId) {
+    const room = engine.game.instances[roomId];
+    room.killCount = 2; // (the tutorial's door wants both enemies dead)
+    const press = (key) => connections.get(engine)[id].handle('keydown', key);
+    const exit = room.friends.find((friend) => friend.type === 'door' && friend.exit);
+    room.players[id].pos = { x: exit.pos.x, y: exit.pos.y, direction: UP };
+    engine.tick();
+    if (room.scene) press(27); // a cut scene began (and froze the room): skip it
+    engine.tick();             // now the door notices the player is there
+    press(84);
+}
+
+// every connection made for each engine, so walkOut can press keys for a player
+const connections = new WeakMap();
+
 /** Connect to a fresh engine; records every message the engine sends this client. */
 function connect(engine, id) {
     const messages = [];
     const connection = engine.connect(id, (event, ...args) => messages.push({ event, args }));
+    connections.set(engine, Object.assign(connections.get(engine) || {}, { [id]: connection }));
     const handle = (event, ...args) => connection.handle(event, ...args);
     return {
         id,
         connection,
         messages,
         handle,
-        /** Join, then walk out of the private tutorial into the town, where most tests want to begin. */
+        /** Join, then walk out of the village, the tutorial and the intro (each the player's own) into the town, where most tests want to begin. */
         joinTown: (...args) => {
             handle('joinGame', ...args);
-            const tutorial = engine.game.instances['tutorial:' + id];
-            tutorial.killCount = 2;
-            const exit = tutorial.friends.find((friend) => friend.type === 'door');
-            tutorial.players[id].pos = { x: exit.pos.x, y: exit.pos.y, direction: UP };
-            engine.tick();
-            handle('keydown', 84);
+            for (const room of ['village:', 'tutorial:', 'intro:']) walkOut(engine, id, room + id);
         },
         last: (event) => messages.filter((m) => m.event === event).pop(),
         all: (event) => messages.filter((m) => m.event === event),
@@ -118,5 +133,5 @@ module.exports = {
     createSkeleton, createGhost, addObstacle, createCorpse, createDimensions,
     RIGHT, UP, DOWN, LEFT,
     SAFE_ROOM, BATTLE_ROOM, BOSS_ROOM,
-    resetRoom, addPlayer, placeEnemy, tick, paintedRoom, connect,
+    resetRoom, addPlayer, placeEnemy, tick, paintedRoom, connect, walkOut,
 };

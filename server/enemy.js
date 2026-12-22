@@ -14,6 +14,7 @@ const { bossMove, makeSegment, segmentedEnemyDeathFunc, makeMainSegment, segment
 module.exports = {
     handleEnemies,
     createDummy,
+    createEvilHexagon,
     createChaser,
     createKamakaze,
     createStationaryShooter,
@@ -109,6 +110,14 @@ function createDummy(x, y){
         createPos(x, y),
         1, 1, "#FFFFFF", 10, null, 1
     );
+}
+
+// A black hexagon that does nothing but take part in cut scenes (it has no moveFunc, and the room it lives in
+// is a safe place, so it is never run as an enemy).
+function createEvilHexagon(x, y){
+    const evil = createEnemy(createPos(x, y, DOWN), 1, 0, "#000000", 10, null, 0);
+    evil.shape = "hexagon";
+    return evil;
 }
 
 function createLineWalker(x, y, direction){

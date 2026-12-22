@@ -9,6 +9,7 @@ const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard } = r
 const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
+const { runScenes, resetScenes } = require('./scenes.js');
 
 module.exports = {
     gameLoop,
@@ -71,6 +72,9 @@ function gameLoop(states) {
     }
     states.forEach(function (state){
         if (len(state.players) > 0){
+            if (runScenes(state)){
+                return; // a cut scene is playing: everything in the room holds still
+            }
             state.goodGuys = combineStructures(state.players, state.allies);
             checkProjectileCollisions(state);
             moveAllProjectiles(state);
@@ -107,6 +111,7 @@ function resetState(state){
     state.enemies = state.enemiesFunc();
     state.allies = state.alliesFunc();
     state.obstacles = state.obstaclesFunc();
+    resetScenes(state); // its cut scenes can be seen again
 }
 
 // Rooms stay as they are (dead enemies stay dead) until every player is back in a safe place. When a player

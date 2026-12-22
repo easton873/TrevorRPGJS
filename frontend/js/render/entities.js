@@ -187,6 +187,23 @@ export function drawDirection(pos, size){
 
 //draw enemies
 
+// A flat-topped hexagon that fills the square. (A thin pale edge keeps a black one visible on a dark floor.)
+function drawHexagon(color, x, y){
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "#6b6b6b";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x, y + size / 2);
+    ctx.lineTo(x + size * .25, y);
+    ctx.lineTo(x + size * .75, y);
+    ctx.lineTo(x + size, y + size / 2);
+    ctx.lineTo(x + size * .75, y + size);
+    ctx.lineTo(x + size * .25, y + size);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+}
+
 export function drawEnemy(enemy){
     if (enemy.segments){
         enemy.segments.forEach(function(segment){
@@ -203,6 +220,10 @@ export function drawEnemy(enemy){
         ctx.fillStyle = enemy.color;
         const x = position.x * size;
         const y = position.y * size;
+        if (enemy.shape == "hexagon"){
+            drawHexagon(enemy.color, x, y);
+            return;
+        }
         if (!enemy.action){
             ctx.beginPath();
             ctx.moveTo(x, y + size);
@@ -312,6 +333,12 @@ export function drawNPC(npc){
     ctx.fillStyle = npc.color;
     const x = position.x * size;
     const y = position.y * size;
+    if (npc.type == "villager"){
+        // no picture yet: a plain white square
+        ctx.fillStyle = WHITE_COLOR;
+        ctx.fillRect(x, y, size, size);
+        return;
+    }
     let filePath = NPC_IMAGE_DIR + npc.type + "_" + npc.animation + ".png";
     let image = createImage(filePath);
     try {

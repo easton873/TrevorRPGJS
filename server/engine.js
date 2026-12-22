@@ -8,12 +8,13 @@
 
 const {gameLoop, resetRoomsOnSafeArrival} = require('./game.js');
 const {getUpdatedPos, shootProjectile, changeMove, cycleMove, createPlayer} = require('./player.js');
-const {states, createTutorialRoom} = require('./db.js');
+const {states, createStartingVillage, INSTANCE_ROOMS} = require('./db.js');
 const { roomOf, allRooms, isInstanceId, addInstance, removeInstance } = require('./rooms.js');
 const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
 const { findArrivalDoor } = require('./friends.js');
+const { skipScene, SKIP_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -40,13 +41,14 @@ function createEngine() {
 
             console.log("Client's id: " + clientId);
 
-            // everyone starts in a tutorial of their own, and walks out of it into the shared town
-            const tutorialId = "tutorial:" + clientId;
-            const tutorial = addInstance(game, tutorialId, createTutorialRoom());
-            game.clientRooms[clientId] = tutorialId;
+            // everyone starts in a village of their own, goes through the castle door into a tutorial of their own,
+            // then the intro, and comes out into the shared town
+            const villageId = "village:" + clientId;
+            const village = addInstance(game, villageId, createStartingVillage());
+            game.clientRooms[clientId] = villageId;
 
             joined.add(clientId);
-            createPlayer(tutorial, clientId, request.color, request.name, request.playerClass);
+            createPlayer(village, clientId, request.color, request.name, request.playerClass);
             send('init', gamePaint(game, clientId), clientId);
         }
 
@@ -66,6 +68,11 @@ function createEngine() {
             let currentPlayer = currState.players[clientId];
 
             if (currentPlayer){
+                if (currState.scene){
+                    // a cut scene is playing: the room is frozen, but anyone can skip it
+                    if (keyCode == SKIP_KEY) skipScene(currState);
+                    return;
+                }
                 if (keyCode == 32){ // spacebar
                     shootProjectile(currState, clientId);
                 }
@@ -78,6 +85,13 @@ function createEngine() {
                 else if (keyCode == 84){ // 't'
                     if (currentPlayer.door != null && currentPlayer.door.unlocked){
                         let newRoomIndex = currentPlayer.door.destination;
+                        if (currentPlayer.door.instance){
+                            // a door into a room of their own: made now, and thrown away when they leave it
+                            newRoomIndex = currentPlayer.door.instance + ":" + clientId;
+                            if (!roomOf(game, newRoomIndex)){
+                                addInstance(game, newRoomIndex, INSTANCE_ROOMS[currentPlayer.door.instance]());
+                            }
+                        }
                         let newRoom = roomOf(game, newRoomIndex);
                         if (!newRoom) return; // a door that doesn't lead anywhere yet
                         newRoom.players[clientId] = currentPlayer;
@@ -115,6 +129,7 @@ function createEngine() {
             if (roomName === undefined) return;
             const player = roomOf(game, roomName).players[clientId];
             if (!player || typeof action !== "string") return;
+            if (roomOf(game, roomName).scene) return; // frozen
             npcAction(player, action, arg, extra, teacherCatalog(game), roomOf(game, roomName));
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));

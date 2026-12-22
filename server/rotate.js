@@ -10,6 +10,7 @@
 
 const { UP, DOWN } = require('./constants.js');
 const { createObstacles } = require('./obstacles.js');
+const { rotateScenes } = require('./scenes.js');
 
 module.exports = {
     rotateRoom,
@@ -114,6 +115,7 @@ function rotateRoom(room, quarterTurns){
     };
     for (let i = 0; i < turns; ++i){
         room.friends.forEach((friend) => turnFriend(friend, size));
+        rotateScenes(room, size);
     }
     room.enemies = room.enemiesFunc();
     room.allies = room.alliesFunc();
