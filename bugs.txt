@@ -15,7 +15,7 @@ mage crash (can't reproduce yet, tried using multiple players and it worked once
 #attempted resolve, tried to make projectiles also have a paint function when they are passed
 back to the frontend
 Still think this issue can happen, crashed with too many seekers maybe? Next move might be
-destroying off screen projectiles (I think the "crash was the heroku server restarting, haven't
+destroying off screen projectiles (I think the "crash was the old hosted server restarting, haven't
 reproduced in localhost)
 
 shot slow at a guy shooting slow at me and it claimed something didn't have an effects attribute?
