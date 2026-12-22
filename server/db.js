@@ -213,11 +213,11 @@ function initTownPlace(){
 // top is the castle door: it leads to the tutorial. As you come up the road and the wall and the door come into
 // view, a villager who is standing by the road tells you about the castle.
 const VILLAGE_SPAWN = Object.assign({}, TOWN_SPAWN, {direction: UP});
-// Said in two goes, so each fits in a speech bubble on a phone.
+// Said a line at a time, so each fits in a speech bubble on a phone.
 const CASTLE_STORY = [
-    "This castle used to stand as a symbol of security for our people, but those days are long over. " +
-        "Before any of us can even remember, a dark wizard took control of the castle.",
-    "He has ruled with his dark forces ever since. None of us have dared to enter the castle. It is up to you now.",
+    "This used to be a thriving town, now it's desolate.",
+    "It all started when a dark wizard took over this castle, and began a reign of darkness.",
+    "Few have dared to enter...",
 ];
 function createStartingVillage(){
     const doors = TOWN_BUILDINGS.map(function(building){
