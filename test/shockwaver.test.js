@@ -30,10 +30,22 @@ describe('shockwaver', () => {
         assert.ok(Math.hypot(guy.pos.x - player.pos.x, guy.pos.y - player.pos.y) <= 3, 'from within reach');
     });
 
-    it('the spell players buy costs 300 and does 1 damage; the shockwaver\'s own wave is a separate move', () => {
+    it('the spell players buy costs 600, levels at half the usual speed and does 1 damage; the shockwaver\'s own wave is a separate move', () => {
         const spell = require('../server/moves.js').createAll().shockwave;
-        assert.strictEqual(spell.price, 300);
+        assert.strictEqual(spell.price, 600);
+        const { xpNeeded } = require('../server/moves.js');
+        assert.strictEqual(spell.nextLevel, 20, 'twice the 10 the default curve asks for the first level');
+        assert.strictEqual(xpNeeded(spell.xpCurve, 2), 2 * xpNeeded(null, 2));
         assert.strictEqual(spell.damage, 1);
         assert.strictEqual(createShockwaver(5, 15).moves.shockwave.damage, 2, 'the enemy keeps its own damage');
+    });
+});
+
+describe('skeleton wave', () => {
+    it('levels up at half the usual speed', () => {
+        const { createAll, xpNeeded } = require('../server/moves.js');
+        const spell = createAll()['skeleton wave'];
+        assert.strictEqual(spell.nextLevel, 20);
+        assert.strictEqual(xpNeeded(spell.xpCurve, 2), 2 * xpNeeded(null, 2));
     });
 });

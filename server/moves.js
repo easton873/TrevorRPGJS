@@ -394,7 +394,7 @@ function createSkeletonWave(){
     // the skeletons it raises are built from your summon skeleton spell, so you need that first
     let move =  createOffensiveMove("skeleton wave", 15, 1000, 0, WAVE_RANGE,
     [createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton"});
+    createMaxUpgrade("cost", DOWN, 1)], {prerequisite: "summon skeleton", xp: {multiplier: 2}});
     move.type = PROJ_TYPE;
     return tagClasses(move, NECRO_CLASS);
 }
@@ -510,10 +510,11 @@ function createFreeze(range, duration){
 }
 
 function createShockwave(damage, range){
-    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 300, damage, range,
+    // dear (600), and slow to level: each level takes twice the experience of the default curve
+    return tagClasses(createOffensiveMove("shockwave", SHOCK_WAVE_COST, 600, damage, range,
     [createUpgrade("damage", UP),
     createUpgrade("range", UP),
-    createMaxUpgrade("cost", DOWN, 1)]), CLASSIC_CLASS);
+    createMaxUpgrade("cost", DOWN, 1)], {xp: {multiplier: 2}}), CLASSIC_CLASS);
 }
 
 function createEnergyStream(damage, range){
