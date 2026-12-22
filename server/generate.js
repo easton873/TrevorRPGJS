@@ -125,7 +125,8 @@ function disconnectRooms(states){
 }
 
 // `states` holds every room and the town is first. `pool` is every room to place (the easiest go first, so
-// the first one hangs off the town's UP door, the one gap in its wall), `boss` goes last.
+// the first one hangs off the town's UP door, the one gap in its wall), `boss` goes last (if there is one: a
+// fixed run of rooms can be a group that already ends in its boss).
 // Nothing is returned: the rooms are connected in place.
 function generateMap(states, town, pool, boss, random){
     random = random || Math.random;
@@ -138,7 +139,9 @@ function generateMap(states, town, pool, boss, random){
         hangOff(states, placed, entry, random);
         placed.push(...(entry.group ? connectGroup(states, entry) : [entry]));
     });
-    hangOff(states, placed, boss, random, true);
+    if (boss){
+        hangOff(states, placed, boss, random, true);
+    }
 }
 
 // Connects `entry` to a random placed room that has a free side. The boss goes on the most recently

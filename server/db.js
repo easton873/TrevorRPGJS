@@ -1,7 +1,7 @@
 const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len, getCenter } = require("./utils");
-const { generateMap, disconnectRooms, seededRandom } = require('./generate.js');
+const { generateMap, roomGroup, disconnectRooms, seededRandom } = require('./generate.js');
 const { progress } = require('./progress.js');
 const {createEntranceDoor, createExitDoor, connectRooms,
 createTrainer, createTeacher, createNurse, createUpgrader, createNpc, createBanker, createHirer, createVillager,
@@ -690,10 +690,14 @@ function layoutMap(states){
 }
 
 // Each door needs as many kills as there are enemies to stop you running past (the spawner needs 10).
+// It is a group of rooms (see roomGroup), the same one every time, built by the same generateMap as every other map.
 function buildFirstRun(states){
-    connectRooms(states, townPlace, UP, starterPlace);
-    connectRooms(states, starterPlace, UP, basicSpawnPlace, 3);
-    connectRooms(states, basicSpawnPlace, UP, summonerPlace, 10);
+    const firstRun = roomGroup(0, [
+        {room: starterPlace},
+        {room: basicSpawnPlace, kills: 3},
+        {room: summonerPlace, kills: 10},
+    ]);
+    generateMap(states, townPlace, [firstRun], null);
 }
 
 function buildGeneratedMap(states){
