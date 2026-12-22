@@ -68,13 +68,14 @@ const TOWN_WIDTH = 50;
 const TOWN_HEIGHT = 40;
 // Where you land in the town when you walk out of the tutorial, and when you come back to life.
 const TOWN_SPAWN = {x: Math.floor(TOWN_WIDTH / 2), y: TOWN_HEIGHT - 3};
-const trainerNpc = createTrainer(10, 20);
+// The trainer and upgrader live in the house: the upgrader at its north end, the trainer at its west end.
+const trainerNpc = createTrainer(1, 3);
 const teacherNpc = createTeacher(38, 16);
 const nurseNpc = createNurse(8, 4);
-const upgraderNpc = createUpgrader(14, 8);
+const upgraderNpc = createUpgrader(3, 1);
 const bankerNpc = createBanker(4, 2);
 const hirerNpc = createHirer(20, 26);
-const TOWN_NPCS = [trainerNpc, teacherNpc, upgraderNpc, hirerNpc];
+const TOWN_NPCS = [teacherNpc, hirerNpc];
 const TOWN_UNLOCKED_BY = new Map([
     [teacherNpc, 'firstBossBeaten'],
     [hirerNpc, 'secondBossBeaten'],
@@ -82,9 +83,10 @@ const TOWN_UNLOCKED_BY = new Map([
 
 // A building in the town is a white block you can't walk through, with a two wide doorway in the middle of one
 // side (`side`: which way the door faces). Its door leads to a room of its own (a safe place inside the safe place).
-// `cross` paints a red cross in the middle (the hospital); `picture` stretches one picture (res/bg/<name>.png) over the whole building instead.
+// `picture` stretches one picture (res/bg/<name>.png) over the whole building instead of plain white. The doorway is in
+// the middle of its side unless `doorAt` says which square along the side it starts at.
 function buildingDoorSpot(building){
-    const middle = getCenter(building.size);
+    const middle = building.doorAt === undefined ? getCenter(building.size) : building.doorAt;
     switch(building.side){
         case DOWN: return {x: building.x + middle, y: building.y + building.size - 1};
         case UP: return {x: building.x + middle, y: building.y};
@@ -93,11 +95,10 @@ function buildingDoorSpot(building){
     }
 }
 
-// The building's tiles, a row at a time, with runs of the same colour joined into one wall (frames are sent often).
+// The building's tiles, a row at a time, with runs of the same colour joined into one wall, and rows stacked up (frames are sent often).
 function buildingWalls(building){
     const spot = buildingDoorSpot(building);
     const sideways = building.side == UP || building.side == DOWN;
-    const middle = Math.floor(building.size / 2);
     const walls = [];
     const tileImage = function(i, j){
         const x = building.x + i;
@@ -110,8 +111,7 @@ function buildingWalls(building){
         if (building.picture){
             return building.picture; // every tile of it is the same wall: the picture is told which tile each square is
         }
-        const red = building.cross && ((i == middle && Math.abs(j - middle) <= 1) || (j == middle && Math.abs(i - middle) <= 1));
-        return red ? "red" : "white";
+        return "white";
     };
     for (let j = 0; j < building.size; ++j){
         let runStart = 0;
@@ -131,20 +131,37 @@ function buildingWalls(building){
             runStart = i;
         }
     }
-    return walls;
+    return stackRuns(walls);
+}
+
+// Joins runs that sit directly on top of each other, with the same width, left edge and image, into one taller wall.
+function stackRuns(walls){
+    const stacked = [];
+    walls.forEach(function(wall){
+        const above = stacked.find((other) => other.image == wall.image && other.pos.x == wall.pos.x &&
+            other.dimensions.x == wall.dimensions.x && other.pos.y + other.dimensions.y == wall.pos.y);
+        if (above){
+            above.dimensions.y += wall.dimensions.y;
+        }
+        else{
+            stacked.push(wall);
+        }
+    });
+    return stacked;
 }
 
 // Which buildings the town has, where, and what unlocks the door (nothing: always open). `room` (the inside) is set below.
 const TOWN_BUILDINGS = [
     {name: "bank", x: 6, y: 28, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
-    {name: "hospital", x: 29, y: 3, size: 5, side: LEFT, cross: true},
+    {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
+    {name: "house", x: 13, y: 18, size: 6, side: RIGHT, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
 });
 
 // The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
-// front of each building's door.
+// front of each building's door and to each NPC who stands in the open.
 function townRoads(){
     const left = getCenter(TOWN_WIDTH);
     const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 2))];
@@ -153,6 +170,12 @@ function townRoads(){
         const from = Math.min(landing.x, left);
         const to = Math.max(landing.x, left + 1);
         roads.push(createRoad(createPos(from, landing.y), createDimensions(to - from + 1, 2)));
+    });
+    // and to the teacher and the hirer, who stand out in the open (once the bosses are beaten): the roads are there already
+    [teacherNpc, hirerNpc].forEach(function(npc){
+        const from = npc.pos.x < left ? npc.pos.x : left;
+        const to = npc.pos.x < left ? left + 1 : npc.pos.x;
+        roads.push(createRoad(createPos(from, npc.pos.y), createDimensions(to - from + 1, 2)));
     });
     return roads;
 }
@@ -188,12 +211,21 @@ function initBankPlace(){
     return bank;
 }
 
-// The inside of the hospital: 10 by 10 on a tiled floor, you come in by the door on the left and the nurse is on the right.
+// The inside of the hospital: 10 by 10 on a tiled floor, you come in by the door on the left, up in the north end, and the nurse is on the right.
 function initHospitalPlace(){
     const hospital = sized(createPlace(10, emptyList, emptyList, [nurseNpc], emptyObstacles, "hospital_floor", SAFE_PLACE,
         "passiveSong.mp3"), 10, 10);
-    hospital.friends.push(createBuildingExit(hospital, LEFT, 0));
+    hospital.friends.push(createBuildingExit(hospital, LEFT, 0, 1)); // up in the north end, like the door outside
     return hospital;
+}
+
+// The inside of the house: 8 by 8 on a wooden floor, you come in by the door on the right, the upgrader is at the north
+// end and the trainer at the west end.
+function initHousePlace(){
+    const house = sized(createPlace(8, emptyList, emptyList, [upgraderNpc, trainerNpc], emptyObstacles, "wood_floor", SAFE_PLACE,
+        "passiveSong.mp3"), 8, 8);
+    house.friends.push(createBuildingExit(house, RIGHT, 0));
+    return house;
 }
 
 // Hooks the buildings up to their insides: the door in the town leads to the building.
@@ -358,11 +390,12 @@ function initBossTest(){
 }
 
 // The first boss, after the basic spawner room (20x20): a summoner (50 hp) who keeps calling chasers and shooting
-// chasers. A wall across the exit door on the far wall comes down when it dies.
+// chasers. A wall in front of the exit door on the far wall, two deep and wider than the door, so there is no way round
+// the sides and nobody can get within reach of the door, comes down when it dies.
 function initSummonerRoom(){
     const gridsize = 20;
     const enemies = () => [createSummoner(9, 4)];
-    const obstacles = () => createObstacles([gate(createWall(createPos(6, 1), createDimensions(8, 1)))]);
+    const obstacles = () => createObstacles([gate(createWall(createPos(6, 0), createDimensions(8, 2)))]);
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"));
     room.friends.push(createExitDoor(gridsize));
     room.onTick = bossRoomTick('firstBossBeaten');
@@ -476,6 +509,8 @@ const bankPlace = initBankPlace();
 const hospitalPlace = initHospitalPlace();
 TOWN_BUILDINGS[0].room = bankPlace;
 TOWN_BUILDINGS[1].room = hospitalPlace;
+const housePlace = initHousePlace();
+TOWN_BUILDINGS[2].room = housePlace;
 
 function initStates(){
     const states =  [
@@ -497,7 +532,8 @@ function initStates(){
         lightningPlace,
         summonerPlace,
         bankPlace,
-        hospitalPlace
+        hospitalPlace,
+        housePlace
     ];
     connectBuildings(states);
     if (USE_GENERATED_MAP){

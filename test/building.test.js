@@ -106,18 +106,19 @@ describe('the hospital', () => {
         client.joinTown('#ff0000', 'Hero', 0);
     });
 
-    it('is a 5x5 white block near the way to the rooms, with its door on the left and a red cross in the middle', () => {
+    it('is an 8x8 building drawn from the hospital picture, near the way to the rooms, with its door on the left', () => {
         const d = door();
         assert.strictEqual(d.pos.direction, 4, 'the door faces left');
-        const tile = (x, y) => { const o = town.obstacles.content.find((o) => x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y); return o; };
-        const x0 = d.pos.x, y0 = d.pos.y - 2;
-        for (let y = y0; y < y0 + 5; y++) for (let x = x0; x < x0 + 5; x++) {
-            const inDoorway = x === x0 && (y === d.pos.y || y === d.pos.y + 1);
-            const cross = (x === x0 + 2 && Math.abs(y - (y0 + 2)) <= 1) || (y === y0 + 2 && Math.abs(x - (x0 + 2)) <= 1);
-            const o = tile(x, y);
-            if (inDoorway) assert.ok(!o, `(${x},${y}) is the doorway`);
-            else { assert.ok(o && o.unpassable, `(${x},${y}) is wall`); assert.strictEqual(o.image, cross ? 'red' : 'white', `(${x},${y})`); }
-        }
+        assert.deepStrictEqual({ x: d.pos.x, y: d.pos.y }, { x: 29, y: 6 }, 'the door has not moved');
+        const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'hospital');
+        const squares = new Set();
+        pieces.forEach((o) => {
+            assert.deepStrictEqual({ x: o.picture.x, y: o.picture.y, size: o.picture.size }, { x: 29, y: 5, size: 8 }, 'the picture starts at the corner');
+            assert.ok(o.unpassable);
+            for (let x = o.pos.x; x < o.pos.x + o.dimensions.x; x++) for (let y = o.pos.y; y < o.pos.y + o.dimensions.y; y++) squares.add(x + ',' + y);
+        });
+        assert.strictEqual(squares.size, 64 - 2, 'every square of it but the two in the doorway');
+        assert.ok(!squares.has('29,6') && !squares.has('29,7'));
         const topDoor = town.friends.find((f) => f.type === 'door' && f.pos.y === 0);
         assert.ok(Math.abs(d.pos.x - topDoor.pos.x) <= 6, 'close to the door to the rooms');
     });
@@ -134,6 +135,7 @@ describe('the hospital', () => {
         const me = hospital.players.hero;
         assert.ok(me, 'inside');
         assert.ok(me.pos.x <= 1, 'on the left side');
+        assert.ok(me.pos.y <= 2, 'in the north end');
     });
 
     it('lands you in front of its door when you leave', () => {
@@ -162,6 +164,16 @@ describe('the town road', () => {
         assert.ok(!(roadAt(top.pos.x, 5) || {}).unpassable, 'you can walk on it');
     });
 
+    it('has a branch to each NPC who is out in the open (the teacher and the hirer)', () => {
+        ['teacher', 'hirer'].forEach((type) => {
+            const npc = town.friends.find((f) => f.type === type);
+            const next = npc.pos.x < w.db.TOWN_SPAWN.x ? npc.pos.x + 1 : npc.pos.x - 1; // the square beside them, toward the main road
+            assert.ok(road(next, npc.pos.y) && road(next, npc.pos.y + 1), `right up to the ${type}`);
+            assert.ok(road(24, npc.pos.y) && road(25, npc.pos.y), `the ${type}'s road joins the main road`);
+            assert.ok(!(roadAt(npc.pos.x, npc.pos.y) || {}).unpassable);
+        });
+    });
+
     it('has a branch to the front of every building door, and never runs under a building', () => {
         town.friends.filter((f) => f.building).forEach((door) => {
             assert.ok(road(door.landing.x, door.landing.y), `the road reaches the front of the door at ${door.pos.x},${door.pos.y}`);
@@ -170,5 +182,54 @@ describe('the town road', () => {
             for (let x = wall.pos.x; x < wall.pos.x + wall.dimensions.x; x++)
                 for (let y = wall.pos.y; y < wall.pos.y + wall.dimensions.y; y++) assert.ok(!road(x, y), `(${x},${y}) is a wall, not road`);
         });
+    });
+});
+
+describe('the house', () => {
+    const town = w.rooms[0];
+    const house = w.rooms[19];
+    const door = () => town.friends.find((f) => f.type === 'door' && f.destination === 19);
+    let engine, client;
+
+    beforeEach(() => {
+        w.rooms.forEach(w.resetRoom);
+        engine = w.createEngine();
+        client = w.connect(engine, 'hero');
+        client.joinTown('#ff0000', 'Hero', 0);
+    });
+
+    it('is a 6x6 picture building with its door on the right, near where the trainer used to stand, with a road to it', () => {
+        const d = door();
+        assert.strictEqual(d.pos.direction, 2, 'the door faces right');
+        const pieces = town.obstacles.content.filter((o) => o.picture && o.picture.name === 'house');
+        assert.ok(pieces.length > 0 && pieces.every((o) => o.picture.size === 6 && o.picture.x === d.pos.x - 5 && o.picture.y === d.pos.y - 2));
+        assert.ok(Math.abs(d.pos.x - 10) <= 8 && Math.abs(d.pos.y - 20) <= 3, 'close to (10, 20)');
+        const road = (x, y) => town.obstacles.content.some((o) => o.image === 'cobblestone' && x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
+        assert.ok(road(d.landing.x, d.landing.y));
+    });
+
+    it('is 8x8 on a wooden floor with the upgrader at the north end and the trainer at the west end', () => {
+        assert.strictEqual(house.width, 8);
+        assert.strictEqual(house.height, 8);
+        assert.strictEqual(house.backgroundImage, 'wood_floor');
+        const upgrader = house.friends.find((f) => f.type === 'upgrader');
+        const trainer = house.friends.find((f) => f.type === 'trainer');
+        assert.ok(upgrader.pos.y <= 1, 'north');
+        assert.ok(trainer.pos.x <= 1, 'west');
+        assert.ok(!town.friends.some((f) => f.type === 'trainer' || f.type === 'upgrader'), 'neither is out in the town');
+    });
+
+    it('takes you in by the door on the right wall and back out in front of its door', () => {
+        const d = door();
+        town.players.hero.pos = { x: d.landing.x, y: d.landing.y, direction: 4 };
+        engine.tick();
+        client.handle('keydown', KEY_TRAVEL);
+        const exit = house.friends.find((f) => f.type === 'door');
+        assert.strictEqual(exit.pos.x, 7, 'the way out is on the right wall');
+        assert.deepStrictEqual({ x: house.players.hero.pos.x, y: house.players.hero.pos.y }, { x: exit.pos.x - 1, y: exit.pos.y });
+        house.players.hero.pos = { x: exit.pos.x, y: exit.pos.y, direction: 2 };
+        engine.tick();
+        client.handle('keydown', KEY_TRAVEL);
+        assert.deepStrictEqual({ x: town.players.hero.pos.x, y: town.players.hero.pos.y }, d.landing);
     });
 });
