@@ -10,6 +10,7 @@ const { progress, resetProgress } = require('../server/progress.js');
 const { resetRoomsOnSafeArrival, gameLoop } = require('../server/game.js');
 const { findArrivalDoor } = require('../server/friends.js');
 const { createTutorialRoom } = require('../server/db.js');
+const { skipScene } = require('../server/scenes.js');
 
 const states = w.rooms;
 const town = states[0];
@@ -28,6 +29,10 @@ const beat = (index) => { // a boss is beaten when it is gone and a tick goes by
     w.addPlayer(room);
     room.enemies = room.enemies.filter((e) => !e.boss);
     gameLoop(states);
+    if (room.scene){ // a cut scene (the boss's intro) began and froze the room: skip it
+        skipScene(room);
+        gameLoop(states);
+    }
     Object.keys(room.players).forEach((id) => delete room.players[id]);
 };
 

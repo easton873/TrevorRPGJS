@@ -88,3 +88,52 @@ describe('boss', () => {
         assert.ok(player.hp < hp);
     });
 });
+
+describe('the boss intro scene', () => {
+    const { rotateRoom } = require('../server/rotate.js');
+    const { resetScenes, continueScene, describeScene } = require('../server/scenes.js');
+    const { gameLoop } = require('../server/game.js');
+    const states = w.rooms;
+    const BOSS = 4;
+
+    for (const turns of [0, 1, 2, 3]){
+        it('slides the boss level with the player, shoots beside them and talks, room turned ' + turns, () => {
+            const room = states[BOSS];
+            rotateRoom(room, turns);
+            try {
+                resetScenes(room);
+                Object.keys(room.players).forEach((id) => delete room.players[id]);
+                room.projectiles.length = 0;
+                const boss = room.enemies.find((e) => e.boss);
+                const facing = boss.pos.direction;
+                const lateral = facing === 1 || facing === 3 ? 'x' : 'y';
+                const other = lateral === 'x' ? 'y' : 'x';
+                // the player stands in line with the boss on the way across, away from where it starts
+                const spot = { x: 15, y: 15 };
+                spot[other] = boss.pos[other] + (boss.pos[other] < 15 ? 13 : -13);
+                const { player } = w.addPlayer(room, { x: spot.x, y: spot.y });
+                const start = { x: boss.pos.x, y: boss.pos.y };
+                const said = [];
+                let shot = false;
+                for (let i = 0; i < 2000 && (i === 0 || room.scene); i++){
+                    gameLoop(states);
+                    if (room.projectiles.some((p) => p.type === 'magicbolt')) shot = true;
+                    const d = room.scene && describeScene(room);
+                    if (d && d.canContinue){
+                        said.push(d.bubbles.map((b) => b.text).join());
+                        continueScene(room);
+                    }
+                }
+                assert.ok(!room.scene, 'the scene ended');
+                assert.ok(shot, 'a magic bolt was fired');
+                assert.deepStrictEqual(said, ['You cannot stop me', 'Haha, right']);
+                assert.strictEqual(boss.pos[lateral], player.pos[lateral], 'level with the player');
+                assert.strictEqual(boss.pos[other], start[other], 'did not move the other way');
+            } finally {
+                rotateRoom(room, 4 - turns);
+                resetScenes(room);
+                Object.keys(room.players).forEach((id) => delete room.players[id]);
+            }
+        });
+    }
+});

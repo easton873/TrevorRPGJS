@@ -432,13 +432,30 @@ function gate(obstacle){
 // the far wall, back to the safe place) until the boss is dead.
 function initBossTest(){
     let gridsize = 30;
-    let enemies = () => {return [createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100)];};
+    let enemies = () => {return [actor('boss', createBoss(createPos(2, 10), 100, "#FFFFFF", 5, 100))];};
     let obstacles = () => {return createObstacles([
         gate(createHole(createPos(0, 15), createDimensions(gridsize, 2)))
 ])}
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"), 1);
     room.friends.push(bossExitDoor(gridsize));
     room.onTick = bossRoomTick('secondBossBeaten');
+    // A cut scene (see scenes.js): as you come in the camera goes to the boss, who slides over until its middle is level
+    // with you, fires a bolt past you and says its piece. (The scene turns with the room, so it works from any side.)
+    addScene(room, {
+        id: 'boss-intro',
+        trigger: 'enter',
+        steps: [
+            {camera: 'boss', duration: 1.5},
+            {parallel: [
+                {move: 'boss', align: {with: 'trigger', axis: 'x'}, duration: 2},
+                {follow: 'boss', duration: 2},
+            ]},
+            {shoot: 'boss', at: {near: 'trigger', dx: 1, dy: 0}, duration: 1, type: 'magicbolt'},
+            {say: 'boss', text: 'You cannot stop me'},
+            {camera: 'trigger', duration: 1.5},
+            {say: 'trigger', text: 'Haha, right'},
+        ],
+    });
     return room;
 }
 
