@@ -14,6 +14,7 @@ const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
 const { findArrivalDoor } = require('./friends.js');
+const { skipScene, SKIP_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -66,6 +67,11 @@ function createEngine() {
             let currentPlayer = currState.players[clientId];
 
             if (currentPlayer){
+                if (currState.scene){
+                    // a cut scene is playing: the room is frozen, but anyone can skip it
+                    if (keyCode == SKIP_KEY) skipScene(currState);
+                    return;
+                }
                 if (keyCode == 32){ // spacebar
                     shootProjectile(currState, clientId);
                 }
@@ -115,6 +121,7 @@ function createEngine() {
             if (roomName === undefined) return;
             const player = roomOf(game, roomName).players[clientId];
             if (!player || typeof action !== "string") return;
+            if (roomOf(game, roomName).scene) return; // frozen
             npcAction(player, action, arg, extra, teacherCatalog(game), roomOf(game, roomName));
             if (player.npc != null){
                 send('npcTransaction', paintableNpcPlayer(player));

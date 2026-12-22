@@ -9,6 +9,7 @@ import {
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
+import { drawBubble } from '../render/scene.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
     canvas, clientId, gameActive,
@@ -16,7 +17,8 @@ import {
 } from '../state.js';
 import { switchToRespawnScreen } from '../ui/death.js';
 import { byId } from '../ui/dom.js';
-import { drawPlayerDisplay, renderEffects, renderMoves } from '../ui/hud.js';
+import { drawPlayerDisplay, renderEffects, renderMoves, setPrompt } from '../ui/hud.js';
+import { isMobile } from '../util/device.js';
 import { refreshInventory } from '../ui/inventory.js';
 import { showScreen } from '../ui/screens.js';
 import { showToast } from '../ui/toast.js';
@@ -103,7 +105,7 @@ function paintGame(state) {
     if (hint && hint !== lastHint) showToast(hint, 9000);
     lastHint = hint;
     const currPlayer = state.players[clientId];
-    startFrame(currPlayer);
+    startFrame(currPlayer, state.scene && state.scene.camera);
     drawBoard(state);
     drawPlayerDisplay(currPlayer);
     renderMoves(currPlayer);
@@ -128,4 +130,14 @@ function paintGame(state) {
     }
     state.enemies.forEach(drawEnemy);
     state.allies.forEach(drawAlly);
+    paintScene(state.scene);
+}
+
+// A cut scene is playing: the speech bubbles, and a way to skip it (any player can).
+function paintScene(scene) {
+    const skipBtn = byId('skipSceneBtn');
+    skipBtn.hidden = !scene;
+    if (!scene) return;
+    scene.bubbles.forEach(drawBubble);
+    setPrompt(isMobile ? '' : 'Press Esc to skip');
 }

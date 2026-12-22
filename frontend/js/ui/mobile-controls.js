@@ -47,6 +47,7 @@ export function initMobileControls() {
     bind('downBtn', KEY.DOWN, { repeat: true });
     bind('shootingBtn', KEY.SHOOT, { repeat: true });
     bind('toggleMoveBtn', KEY.TOGGLE_MOVE);
+    bind('skipSceneBtn', KEY.SKIP_SCENE);
 }
 
 // The contextual "Tap to talk / travel" button floats above or below the

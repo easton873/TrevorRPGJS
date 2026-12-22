@@ -1,0 +1,402 @@
+// Cut scenes: a bit of story that plays inside a room. (They are not pre-recorded movies: the game keeps
+// running the scene live, which is why a player who walks in half way just watches from where it has got to.)
+//
+// While a scene plays, the whole room holds still (see game.js): players, enemies, allies, projectiles,
+// effects, everything. The scene moves the camera, walks characters around and pops speech bubbles over them.
+//
+// A room lists its scenes in `room.scenes` (add them with addScene). A scene is plain data:
+//
+//   addScene(room, {
+//       id: 'summoner-intro',                          // a name, unique within the room
+//       trigger: {x: 4, y: 8, w: 12, h: 3},            // walk into this area; or 'enter' to start as soon as someone is in the room
+//       steps: [
+//           {camera: 'summoner', duration: 1.5},        // pan the camera over to whoever is called 'summoner'
+//           {say: 'summoner', text: 'Fresh meat!', duration: 2.5},   // a bubble over them for 2.5 seconds
+//           {parallel: [                                // these all happen at the same time
+//               {move: 'summoner', to: {x: 9, y: 8}, duration: 2},
+//               {camera: 'trigger', duration: 2},
+//           ]},
+//           {wait: 0.5},
+//       ],
+//   });
+//
+// Every step says how long it takes in seconds (`duration`, or `wait`), so you decide how long each text block stays up.
+//
+// Steps
+//   {wait: seconds}
+//   {camera: target, duration}      the camera glides to target
+//   {move: who, to: {x, y}, duration}   who walks (glides) there and turns to face the way they went
+//   {say: who, text, duration}      a speech bubble over who
+//   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
+//
+// Names (`who`, and camera targets)
+//   'trigger'  the player whose walking in started the scene     'players'  every player in the room (for `who`)
+//   anything else is an actor: give an enemy, ally or friend a name with actor('summoner', createSummoner(...))
+//   (a camera target can also be a plain {x, y} square)
+//
+// A scene plays once, and starts again only when the room is reset (resetScenes: that happens when the map is
+// rebuilt, after everyone has gone back to the safe place). Any player can skip it (Escape): the rest of the
+// scene happens at once, so characters end up where it would have put them.
+
+const { FRAME_RATE, UP, DOWN, LEFT, RIGHT } = require('./constants.js');
+const { getHeroImage } = require('./animation.js');
+
+// Escape. Any player in a room that is playing a scene can send it.
+const SKIP_KEY = 27;
+
+module.exports = {
+    actor,
+    addScene,
+    runScenes,
+    skipScene,
+    resetScenes,
+    describeScene,
+    rotateScenes,
+    SKIP_KEY,
+};
+
+// ---- Setting scenes up ----
+
+// Names an enemy, ally or friend so that scenes can talk about it. Returns it, so it can wrap where it is made.
+function actor(name, entity){
+    entity.actorId = name;
+    return entity;
+}
+
+function isPoint(point){
+    return !!point && Number.isFinite(point.x) && Number.isFinite(point.y);
+}
+
+function checkDuration(seconds, what){
+    if (!(Number.isFinite(seconds) && seconds > 0)){
+        throw new Error("scene step '" + what + "' needs a duration in seconds above 0");
+    }
+}
+
+function checkName(name, what){
+    if (typeof name !== 'string' || name === ''){
+        throw new Error("scene step '" + what + "' needs the name of who it is for");
+    }
+}
+
+function checkTarget(target, what){
+    if (!(typeof target === 'string' && target !== '') && !isPoint(target)){
+        throw new Error("scene step '" + what + "' needs a name or an {x, y} to look at");
+    }
+}
+
+// Throws as soon as a scene is added, so a typo is found when the game starts and not when a player gets there.
+function checkStep(step){
+    if (!step || typeof step !== 'object'){
+        throw new Error("a scene step has to be an object");
+    }
+    if ('wait' in step){
+        checkDuration(step.wait, 'wait');
+    }
+    else if ('camera' in step){
+        checkTarget(step.camera, 'camera');
+        checkDuration(step.duration, 'camera');
+    }
+    else if ('move' in step){
+        checkName(step.move, 'move');
+        if (!isPoint(step.to)){
+            throw new Error("scene step 'move' needs a place to go: to: {x, y}");
+        }
+        checkDuration(step.duration, 'move');
+    }
+    else if ('say' in step){
+        checkName(step.say, 'say');
+        if (typeof step.text !== 'string' || step.text === ''){
+            throw new Error("scene step 'say' needs some text");
+        }
+        checkDuration(step.duration, 'say');
+    }
+    else if ('parallel' in step){
+        if (!Array.isArray(step.parallel) || step.parallel.length == 0){
+            throw new Error("scene step 'parallel' needs a list of steps");
+        }
+        step.parallel.forEach(checkBranch);
+    }
+    else {
+        throw new Error("unknown scene step: " + JSON.stringify(step));
+    }
+}
+
+function checkBranch(branch){
+    (Array.isArray(branch) ? branch : [branch]).forEach(checkStep);
+}
+
+function checkTrigger(trigger){
+    if (trigger === 'enter'){
+        return;
+    }
+    if (!trigger || !Number.isFinite(trigger.x) || !Number.isFinite(trigger.y) ||
+        !(trigger.w > 0) || !(trigger.h > 0)){
+        throw new Error("a scene's trigger is 'enter' or an area {x, y, w, h}");
+    }
+}
+
+// Adds a scene to a room and returns the room. See the top of this file for what a scene looks like.
+function addScene(room, scene){
+    if (!scene || typeof scene.id !== 'string' || scene.id === ''){
+        throw new Error("a scene needs an id");
+    }
+    if ((room.scenes || []).some((other) => other.id === scene.id)){
+        throw new Error("this room already has a scene called " + scene.id);
+    }
+    checkTrigger(scene.trigger);
+    if (!Array.isArray(scene.steps) || scene.steps.length == 0){
+        throw new Error("scene " + scene.id + " needs a list of steps");
+    }
+    scene.steps.forEach(checkStep);
+    room.scenes = room.scenes || [];
+    room.scenes.push(scene);
+    return room;
+}
+
+// Makes the room forget which scenes it has played, and stops one that is playing. Called when the room is reset.
+function resetScenes(room){
+    room.scene = null;
+    room.scenesSeen = {};
+}
+
+// ---- Turning a room ----
+// Rooms are turned to face each other (rotate.js), and everything in a scene that is a place turns with them.
+
+function turnPoint(point, size){
+    return {x: size - point.y - 1, y: point.x};
+}
+
+function turnStep(step, size){
+    if (isPoint(step.to)){
+        step.to = turnPoint(step.to, size);
+    }
+    if (isPoint(step.camera)){
+        step.camera = turnPoint(step.camera, size);
+    }
+    if (step.parallel){
+        step.parallel.forEach((branch) => (Array.isArray(branch) ? branch : [branch]).forEach((s) => turnStep(s, size)));
+    }
+}
+
+// Turns every scene in `room` a quarter turn clockwise (a room is a square of `size`).
+function rotateScenes(room, size){
+    (room.scenes || []).forEach(function(scene){
+        const trigger = scene.trigger;
+        if (trigger !== 'enter'){
+            scene.trigger = {x: size - trigger.y - trigger.h, y: trigger.x, w: trigger.h, h: trigger.w};
+        }
+        scene.steps.forEach((step) => turnStep(step, size));
+    });
+}
+
+// ---- The timeline ----
+// A scene's steps are laid out once, when it starts, as a flat list of "parts", each with the frame it starts
+// on and the frame it ends on. Everything that is in `parallel` just starts on the same frame.
+
+function framesFor(seconds){
+    return Math.max(1, Math.round(seconds * FRAME_RATE));
+}
+
+function layOut(steps, start, parts){
+    let at = start;
+    steps.forEach(function(step){
+        if (step.parallel){
+            let latest = at;
+            step.parallel.forEach(function(branch){
+                latest = Math.max(latest, layOut(Array.isArray(branch) ? branch : [branch], at, parts));
+            });
+            at = latest;
+            return;
+        }
+        const length = framesFor('wait' in step ? step.wait : step.duration);
+        parts.push({step: step, start: at, end: at + length, done: false});
+        at += length;
+    });
+    return at;
+}
+
+// ---- Who is who ----
+
+function playersOf(room){
+    return Object.values(room.players);
+}
+
+// The things in the room that a name stands for.
+function whoIs(room, name){
+    if (name === 'players'){
+        return playersOf(room);
+    }
+    if (name === 'trigger'){
+        const player = room.players[room.scene.triggerId] || playersOf(room)[0];
+        return player ? [player] : [];
+    }
+    return room.enemies.concat(room.allies, room.friends).filter((guy) => guy.actorId === name);
+}
+
+// A camera target is a name (the first one it stands for) or a square.
+function placeOf(room, target){
+    if (typeof target !== 'string'){
+        return {x: target.x, y: target.y};
+    }
+    const guy = whoIs(room, target).find((one) => one.pos);
+    return guy ? {x: guy.pos.x, y: guy.pos.y} : null; // null: they are not here (dead before the scene began, say)
+}
+
+// ---- Playing ----
+
+function inside(area, pos){
+    return pos.x >= area.x && pos.x < area.x + area.w && pos.y >= area.y && pos.y < area.y + area.h;
+}
+
+function triggered(room, scene){
+    if (scene.trigger === 'enter'){
+        return playersOf(room)[0] || null;
+    }
+    return playersOf(room).find((player) => inside(scene.trigger, player.pos)) || null;
+}
+
+function start(room, scene, player){
+    const parts = [];
+    const total = layOut(scene.steps, 0, parts);
+    room.scenesSeen[scene.id] = true; // seen from the moment it starts: nobody gets to start it a second time
+    room.scene = {
+        id: scene.id,
+        triggerId: player.id,
+        time: 0,
+        total: total,
+        parts: parts,
+        camera: {x: player.pos.x, y: player.pos.y},
+    };
+}
+
+function face(guy, from, to){
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
+    if (dx == 0 && dy == 0){
+        return;
+    }
+    guy.pos.direction = Math.abs(dx) >= Math.abs(dy) ? (dx > 0 ? RIGHT : LEFT) : (dy > 0 ? DOWN : UP);
+    if (guy.animation && guy.hotbar){ // a player: turn the picture too, since nobody is running their animation now
+        guy.image = getHeroImage(guy.pos.direction, guy.animation);
+    }
+}
+
+function ease(progress){
+    return progress * progress * (3 - 2 * progress);
+}
+
+// Does a part's work for this frame; `progress` is how far through it is, 0 to 1.
+function doPart(room, part, progress){
+    const scene = room.scene;
+    const step = part.step;
+    if ('move' in step){
+        if (!part.from){
+            part.from = new Map(); // where each of them was when it began
+            whoIs(room, step.move).forEach((guy) => part.from.set(guy, {x: guy.pos.x, y: guy.pos.y}));
+        }
+        part.from.forEach(function(from, guy){
+            if (progress >= 1){
+                guy.pos.x = step.to.x;
+                guy.pos.y = step.to.y;
+            }
+            else {
+                guy.pos.x = from.x + (step.to.x - from.x) * progress;
+                guy.pos.y = from.y + (step.to.y - from.y) * progress;
+            }
+            face(guy, from, step.to);
+        });
+    }
+    else if ('camera' in step){
+        part.from = part.from || {x: scene.camera.x, y: scene.camera.y};
+        const target = placeOf(room, step.camera);
+        if (target){
+            const along = ease(progress);
+            scene.camera.x = part.from.x + (target.x - part.from.x) * along;
+            scene.camera.y = part.from.y + (target.y - part.from.y) * along;
+        }
+    }
+}
+
+function finish(room){
+    room.scene = null;
+}
+
+// One frame. Returns true while the scene is on.
+function advance(room){
+    const scene = room.scene;
+    scene.time += 1;
+    scene.parts.forEach(function(part){
+        if (part.done || scene.time <= part.start){
+            return;
+        }
+        const progress = Math.min(1, (scene.time - part.start) / (part.end - part.start));
+        doPart(room, part, progress);
+        part.done = progress >= 1;
+    });
+    if (scene.time >= scene.total){
+        finish(room);
+        return false;
+    }
+    return true;
+}
+
+// Called every frame for a room with players in it. Returns true if a scene is playing (or has just begun),
+// which means the room must not do anything else this frame.
+function runScenes(room){
+    if (!room.scene){
+        const scenes = room.scenes || [];
+        for (let i = 0; i < scenes.length; ++i){
+            if (room.scenesSeen && room.scenesSeen[scenes[i].id]){
+                continue;
+            }
+            const player = triggered(room, scenes[i]);
+            if (player){
+                start(room, scenes[i], player);
+                break;
+            }
+        }
+        if (!room.scene){
+            return false;
+        }
+    }
+    advance(room);
+    return true;
+}
+
+// Plays the rest of the scene at once: everyone and the camera end up where it would have left them.
+function skipScene(room){
+    const scene = room.scene;
+    if (!scene){
+        return;
+    }
+    scene.parts.forEach(function(part){
+        if (!part.done){
+            doPart(room, part, 1);
+            part.done = true;
+        }
+    });
+    finish(room);
+}
+
+// ---- What clients are told ----
+
+// The camera and the speech bubbles of the scene that is playing (nothing if none is).
+function describeScene(room){
+    const scene = room.scene;
+    if (!scene){
+        return undefined;
+    }
+    const bubbles = [];
+    scene.parts.forEach(function(part){
+        if (!('say' in part.step) || scene.time <= part.start || scene.time > part.end){
+            return;
+        }
+        whoIs(room, part.step.say).forEach(function(guy){
+            if (guy.pos){
+                bubbles.push({x: guy.pos.x, y: guy.pos.y, text: part.step.text});
+            }
+        });
+    });
+    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, skipKey: SKIP_KEY};
+}

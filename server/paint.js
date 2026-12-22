@@ -2,6 +2,7 @@
 
 const { NECRO_CLASS } = require('./constants.js');
 const { roomOf } = require('./rooms.js');
+const { describeScene } = require('./scenes.js');
 
 module.exports = { gamePaint, paintableNpcPlayer };
 
@@ -186,6 +187,7 @@ function paintRoom(currState){
         killCount: currState.killCount,
         hint: currState.hint,
         music: currState.music,
+        scene: describeScene(currState),
     };
 }
 

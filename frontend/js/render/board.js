@@ -8,8 +8,10 @@ import { createImage } from './images.js';
 // What shows past the walls of the room.
 const OUTSIDE_COLOR = "#000000";
 
-export function startFrame(player){
-    if (player) setCamera(player.pos.x + 0.5 - VIEW_SIZE / 2, player.pos.y + 0.5 - VIEW_SIZE / 2);
+// `camera` is the square a cut scene points the camera at; without one the camera follows the player.
+export function startFrame(player, camera){
+    const center = camera || (player && player.pos);
+    if (center) setCamera(center.x + 0.5 - VIEW_SIZE / 2, center.y + 0.5 - VIEW_SIZE / 2);
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.fillStyle = OUTSIDE_COLOR;
     ctx.fillRect(0, 0, canvas.width, canvas.height);

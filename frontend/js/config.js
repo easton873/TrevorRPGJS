@@ -43,6 +43,7 @@ export const KEY = {
     TOGGLE_MOVE: 81, // q
     INTERACT: 72,    // h
     TRAVEL: 84,      // t
+    SKIP_SCENE: 27,  // escape: skips a cut scene (must match SKIP_KEY in server/scenes.js)
 };
 
 // How many spells can be equipped at once, on keys 1-9 and 0 (must match server/constants.js)

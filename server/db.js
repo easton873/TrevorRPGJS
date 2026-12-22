@@ -9,6 +9,7 @@ createBuildingDoor, createBuildingExit} = require('./friends.js');
 const { createDummy, createChaser, createLineWalker, createTrapper, createEnergyDemon, createShockwaver, createSeekerShooter, createChasingShooter, createFreezer, createBoss, createFireballGuy, createSpawner, createRandomEnemies, basicEnemies, createKamakaze, createStagnentShooter, createMagicBoltShooter,
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
+const { actor, addScene } = require('./scenes.js');
 const { createObstacles, createLava, createRoad, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
 
 function emptyList(){
@@ -36,6 +37,9 @@ function createPlace(GRID_SIZE, enemiesFunc, alliesFunc, friends, obstaclesFunc,
         backgroundImage: image,
         type: type,
         music: music,
+        scenes: [],     // the cut scenes this room can play (see scenes.js)
+        scene: null,    // the one playing now
+        scenesSeen: {}, // the ones that have been played since the room was last reset
     }
     return gameState;
 }
@@ -394,11 +398,22 @@ function initBossTest(){
 // the sides and nobody can get within reach of the door, comes down when it dies.
 function initSummonerRoom(){
     const gridsize = 20;
-    const enemies = () => [createSummoner(9, 4)];
+    const enemies = () => [actor('summoner', createSummoner(9, 4))];
     const obstacles = () => createObstacles([gate(createWall(createPos(6, 0), createDimensions(8, 2)))]);
     const room = withEntrance(createBattlePlace(gridsize, enemies, emptyList, [], obstacles, "stone_floor", "bossMusic.m4a"));
     room.friends.push(createExitDoor(gridsize));
     room.onTick = bossRoomTick('firstBossBeaten');
+    // A cut scene (see scenes.js): walk far enough into the room and the summoner has a word first.
+    addScene(room, {
+        id: 'summoner-intro',
+        trigger: {x: 0, y: 12, w: gridsize, h: 3},
+        steps: [
+            {camera: 'summoner', duration: 1.5},
+            {say: 'summoner', text: 'So, another one wants to get past me...', duration: 3},
+            {say: 'summoner', text: 'Let me introduce you to my friends!', duration: 2.5},
+            {camera: 'trigger', duration: 1},
+        ],
+    });
     return room;
 }
 
