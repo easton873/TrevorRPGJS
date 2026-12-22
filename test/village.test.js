@@ -51,7 +51,7 @@ describe('the starting village', () => {
         });
     });
 
-    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it for 20 seconds', () => {
+    it('tells the story when you walk up the road to where the wall and the door are in view, and holds it until you continue', () => {
         const door = castleDoor('a');
         const x = door.pos.x;
         move('a', x, 20);
@@ -60,17 +60,16 @@ describe('the starting village', () => {
         move('a', x, 9);
         engine.tick();
         assert.ok(village('a').scene, 'the scene has started');
-        let shown = 0;
-        for (let i = 0; i < sec(20); ++i) {
-            const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'].scene;
-            if (painted && painted.bubbles.length) {
-                ++shown;
-                assert.strictEqual(painted.bubbles[0].text, STORY);
-            }
-            engine.tick();
-        }
-        assert.ok(shown >= sec(20) - 1 && shown <= sec(20), 'for 20 seconds: ' + shown);
-        assert.strictEqual(village('a').scene, null);
+        const painted = () => JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'].scene;
+        assert.strictEqual(painted().bubbles[0].text, STORY);
+        assert.strictEqual(painted().canContinue, false, 'the button comes after a second');
+        for (let i = 0; i < sec(1); ++i) engine.tick();
+        assert.strictEqual(painted().canContinue, true);
+        for (let i = 0; i < sec(30); ++i) engine.tick();
+        assert.strictEqual(painted().bubbles[0].text, STORY, 'it holds for as long as it takes to read');
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(village('a').scene, null, 'and carries on when the player does');
     });
 
     it('is a plain white square of a villager standing by the road', () => {

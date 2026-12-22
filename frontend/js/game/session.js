@@ -136,8 +136,10 @@ function paintGame(state) {
 // A cut scene is playing: the speech bubbles, and a way to skip it (any player can).
 function paintScene(scene) {
     const skipBtn = byId('skipSceneBtn');
+    const continueBtn = byId('continueSceneBtn');
     skipBtn.hidden = !scene;
+    continueBtn.hidden = !(scene && scene.canContinue);
     if (!scene) return;
     scene.bubbles.forEach(drawBubble);
-    setPrompt(isMobile ? '' : 'Press Esc to skip');
+    setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }

@@ -11,7 +11,7 @@
 //       trigger: {x: 4, y: 8, w: 12, h: 3},            // walk into this area; or 'enter' to start as soon as someone is in the room
 //       steps: [
 //           {camera: 'summoner', duration: 1.5},        // pan the camera over to whoever is called 'summoner'
-//           {say: 'summoner', text: 'Fresh meat!', duration: 2.5},   // a bubble over them for 2.5 seconds
+//           {say: 'summoner', text: 'Fresh meat!'},     // a bubble over them, until a player presses Continue
 //           {parallel: [                                // these all happen at the same time
 //               {move: 'summoner', to: {x: 9, y: 8}, duration: 2},
 //               {camera: 'trigger', duration: 2},
@@ -20,14 +20,16 @@
 //       ],
 //   });
 //
-// Every step says how long it takes in seconds (`duration`, or `wait`), so you decide how long each text block stays up.
+// Moves, camera moves and waits say how long they take in seconds (`duration`, or `wait`). Dialogue has no timer: a bubble
+// stays up until any player presses Continue (Enter, or the button at the bottom of the screen), and the button only
+// shows up a second after the bubble does, so players who press it together don't skip the next line by accident.
 //
 // Steps
 //   {wait: seconds}
 //   {camera: target, duration}      the camera moves to target a square at a time, like a character (see move)
 //   {move: who, to: {x, y}, duration}   who walks there one square at a time, like moving in the game (across first, then
 //                                   up or down), the squares spread evenly over the duration, facing the way they are going
-//   {say: who, text, duration}      a speech bubble over who
+//   {say: who, text}                a speech bubble over who, until a player presses Continue
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
 //   {parallel: [step | [steps...], ...]}   branches run together; the step lasts as long as the longest branch
 //
@@ -43,8 +45,12 @@
 const { FRAME_RATE, UP, DOWN, LEFT, RIGHT } = require('./constants.js');
 const { getHeroImage } = require('./animation.js');
 
-// Escape. Any player in a room that is playing a scene can send it.
+// Escape skips the whole scene; Enter carries on past the line that is being said. Any player in a room that is
+// playing a scene can send either.
 const SKIP_KEY = 27;
+const CONTINUE_KEY = 13;
+// How long a line is up before its Continue button shows (and a press counts).
+const CONTINUE_DELAY_SECONDS = 1;
 
 module.exports = {
     actor,
@@ -54,7 +60,9 @@ module.exports = {
     resetScenes,
     describeScene,
     rotateScenes,
+    continueScene,
     SKIP_KEY,
+    CONTINUE_KEY,
 };
 
 // ---- Setting scenes up ----
@@ -111,7 +119,9 @@ function checkStep(step){
         if (typeof step.text !== 'string' || step.text === ''){
             throw new Error("scene step 'say' needs some text");
         }
-        checkDuration(step.duration, 'say');
+        if ('duration' in step){
+            throw new Error("scene step 'say' has no duration: it stays up until a player presses Continue");
+        }
     }
     else if ('remove' in step){
         checkName(step.remove, 'remove');
@@ -214,7 +224,8 @@ function layOut(steps, start, parts){
             at = latest;
             return;
         }
-        const length = 'remove' in step ? 1 : framesFor('wait' in step ? step.wait : step.duration); // taking someone away is instant
+        // taking someone away is instant, and a line of dialogue is only on its own until its Continue button shows
+        const length = 'remove' in step ? 1 : 'say' in step ? framesFor(CONTINUE_DELAY_SECONDS) : framesFor('wait' in step ? step.wait : step.duration);
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
     });
@@ -343,9 +354,17 @@ function finish(room){
     room.scene = null;
 }
 
+// The lines being said whose Continue button is showing: time stands still until a player presses it.
+function lineWaiting(scene){
+    return scene.parts.filter((part) => 'say' in part.step && !part.continued && scene.time >= part.end);
+}
+
 // One frame. Returns true while the scene is on.
 function advance(room){
     const scene = room.scene;
+    if (lineWaiting(scene).length > 0){
+        return true;
+    }
     scene.time += 1;
     scene.parts.forEach(function(part){
         if (part.done || scene.time <= part.start){
@@ -355,11 +374,20 @@ function advance(room){
         doPart(room, part, progress);
         part.done = progress >= 1;
     });
-    if (scene.time >= scene.total){
+    if (scene.time >= scene.total && lineWaiting(scene).length == 0){
         finish(room);
         return false;
     }
     return true;
+}
+
+// A player pressed Continue: the lines waiting for it are done and the scene carries on. (A press before the button
+// has shown does nothing.)
+function continueScene(room){
+    if (!room.scene){
+        return;
+    }
+    lineWaiting(room.scene).forEach((part) => { part.continued = true; });
 }
 
 // Called every frame for a room with players in it. Returns true if a scene is playing (or has just begun),
@@ -410,7 +438,7 @@ function describeScene(room){
     }
     const bubbles = [];
     scene.parts.forEach(function(part){
-        if (!('say' in part.step) || scene.time <= part.start || scene.time > part.end){
+        if (!('say' in part.step) || scene.time <= part.start || scene.time > part.end || part.continued){
             return;
         }
         whoIs(room, part.step.say).forEach(function(guy){
@@ -419,5 +447,5 @@ function describeScene(room){
             }
         });
     });
-    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, skipKey: SKIP_KEY};
+    return {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
 }

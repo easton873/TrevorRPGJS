@@ -65,54 +65,53 @@ describe('the intro room', () => {
         assert.ok(evil('a').pos.y < 1, 'in the doorway');
     });
 
-    it('plays out: walks 4 blocks down, says hello for 4 seconds, you answer for 3, it goes back and disappears', () => {
+    it('plays out: walks 4 blocks down, says hello until you continue, you answer until you continue, it goes back and disappears', () => {
         enterIntro(a);
         const door = intro('a').friends.find((friend) => friend.type === 'door');
         const guy = () => evil('a');
-        const speakers = () => bubbles('a');
-        engine.tick();
-        // 3 seconds to walk down 4 blocks
-        for (let i = 1; i < sec(3) - 1; ++i) engine.tick();
-        assert.ok(guy().pos.y > door.pos.y && guy().pos.y < door.pos.y + 4, 'still on its way');
-        assert.deepStrictEqual(speakers(), []);
-        engine.tick();
-        assert.strictEqual(guy().pos.y, door.pos.y + 4);
+        const frame = () => JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a').states['intro:a'].scene || { bubbles: [] }));
+        const tickUntil = (done, limit = 400) => {
+            let n = 0;
+            while (!done() && n < limit) { engine.tick(); ++n; }
+            assert.ok(done(), 'it happened');
+            return n;
+        };
 
-        // the evil one speaks, for 4 seconds
-        let shown = 0;
-        for (let i = 0; i < sec(4); ++i) {
-            engine.tick();
-            const now = speakers();
-            if (now.length) {
-                ++shown;
-                assert.strictEqual(now[0].text, "Hello I'm evil. Well well well.");
-                assert.strictEqual(now[0].y, guy().pos.y);
-            }
-        }
-        assert.strictEqual(shown, sec(4));
+        // 4 blocks down, a square at a time, over 3 seconds
+        engine.tick();
+        const walked = tickUntil(() => guy().pos.y == door.pos.y + 4);
+        assert.ok(walked >= sec(3) - 3 && walked <= sec(3), 'took about 3 seconds: ' + walked);
+        assert.deepStrictEqual(frame().bubbles, [], 'no speech yet');
 
-        // then the player's character, for 3
-        shown = 0;
-        for (let i = 0; i < sec(3); ++i) {
-            engine.tick();
-            const now = speakers();
-            if (now.length) {
-                ++shown;
-                assert.strictEqual(now[0].text, "We'll have to add real dialogue here soon");
-                assert.strictEqual(now[0].y, intro('a').players.a.pos.y);
-            }
-        }
-        assert.strictEqual(shown, sec(3));
+        // the evil one speaks, and stays up until someone continues
+        engine.tick();
+        assert.strictEqual(frame().bubbles[0].text, "Hello I'm evil. Well well well.");
+        assert.strictEqual(frame().bubbles[0].y, guy().pos.y);
+        a.handle('keydown', 13);
+        engine.tick();
+        assert.strictEqual(frame().bubbles.length, 1, 'a press before the button is there does nothing');
+        assert.strictEqual(frame().canContinue, false);
+        tickUntil(() => frame().canContinue);
+        for (let i = 0; i < sec(10); ++i) engine.tick();
+        assert.strictEqual(frame().bubbles[0].text, "Hello I'm evil. Well well well.", 'still up after ten seconds');
+        a.handle('keydown', 13);
+        engine.tick();
+
+        // then the player's character
+        assert.strictEqual(frame().bubbles[0].text, "We'll have to add real dialogue here soon");
+        assert.strictEqual(frame().bubbles[0].y, intro('a').players.a.pos.y);
+        a.handle('keydown', 13);
+        for (let i = 0; i < sec(0.5); ++i) engine.tick();
+        assert.strictEqual(frame().bubbles.length, 1, 'a second press, too soon after the line came up, does nothing');
+        tickUntil(() => frame().canContinue);
+        a.handle('keydown', 13);
 
         // and it walks back to the door and is gone
-        for (let i = 0; i < sec(3) - 1; ++i) engine.tick();
-        assert.ok(guy(), 'still walking');
         engine.tick();
-        assert.ok(intro('a').scene, 'the last frame of the scene');
-        engine.tick();
+        assert.ok(guy(), 'walking back');
+        tickUntil(() => intro('a').scene === null);
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
-        assert.strictEqual(intro('a').scene, null, 'the scene is over');
     });
 
     it('can be skipped, and then the door leads to the shared town', () => {

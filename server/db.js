@@ -229,7 +229,7 @@ function createStartingVillage(){
     addScene(village, {
         id: 'castle-story',
         trigger: {x: road, y: 0, w: 2, h: 10}, // on the road, once the wall and the door are in view
-        steps: [{say: 'villager', text: CASTLE_STORY, duration: 20}],
+        steps: [{say: 'villager', text: CASTLE_STORY}],
     });
     return village;
 }
@@ -448,8 +448,8 @@ function initSummonerRoom(){
         trigger: {x: 0, y: 12, w: gridsize, h: 3},
         steps: [
             {camera: 'summoner', duration: 1.5},
-            {say: 'summoner', text: 'So, another one wants to get past me...', duration: 3},
-            {say: 'summoner', text: 'Let me introduce you to my friends!', duration: 2.5},
+            {say: 'summoner', text: 'So, another one wants to get past me...'},
+            {say: 'summoner', text: 'Let me introduce you to my friends!'},
             {camera: 'trigger', duration: 1},
         ],
     });
@@ -495,8 +495,8 @@ function createIntroRoom(){
         trigger: 'enter',
         steps: [
             {move: 'evil', to: {x: x, y: exit.pos.y + 4}, duration: 3},
-            {say: 'evil', text: "Hello I'm evil. Well well well.", duration: 4},
-            {say: 'trigger', text: "We'll have to add real dialogue here soon", duration: 3},
+            {say: 'evil', text: "Hello I'm evil. Well well well."},
+            {say: 'trigger', text: "We'll have to add real dialogue here soon"},
             {move: 'evil', to: {x: x, y: exit.pos.y}, duration: 3},
             {remove: 'evil'},
         ],

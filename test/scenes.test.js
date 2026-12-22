@@ -2,13 +2,22 @@
 const { describe, it, beforeEach, afterEach } = require('node:test');
 const assert = require('node:assert');
 const w = require('./helpers/world.js');
-const { addScene, actor, resetScenes } = require('../server/scenes.js');
+const { addScene, actor, resetScenes, continueScene } = require('../server/scenes.js');
 const { rotateRoom } = require('../server/rotate.js');
 const { resetRoomsOnSafeArrival } = require('../server/game.js');
 const { FRAME_RATE } = require('../server/constants.js');
 
 const room = () => w.rooms[w.BATTLE_ROOM];
 const sec = (seconds) => seconds * FRAME_RATE;
+
+// Plays the room on, pressing Continue as soon as the button is there, until the scene is over (or `limit` frames).
+function playOut(limit = 2000) {
+    w.tick(1); // (the scene begins on the first frame)
+    for (let i = 0; i < limit && room().scene; ++i) {
+        if (w.paintedRoom(w.BATTLE_ROOM).scene.canContinue) continueScene(room());
+        w.tick(1);
+    }
+}
 
 describe('cut scenes', () => {
     let foe;
@@ -30,7 +39,7 @@ describe('cut scenes', () => {
         id: 'hello',
         trigger: { x: 8, y: 8, w: 4, h: 4 },
         steps: [
-            { say: 'foe', text: 'Hello there', duration: 2 },
+            { say: 'foe', text: 'Hello there' },
             { move: 'foe', to: { x: 15, y: 14 }, duration: 3 },
             { wait: 1 },
         ],
@@ -60,19 +69,67 @@ describe('cut scenes', () => {
         assert.strictEqual(player.pos.x, 9);
     });
 
-    it('shows a speech bubble for exactly as long as its step lasts, then moves on', () => {
+    const painted = () => w.paintedRoom(w.BATTLE_ROOM).scene;
+
+    it('keeps a speech bubble up until a player presses Continue, which only shows after a second', () => {
         addScene(room(), speech);
         w.addPlayer(room(), { x: 9, y: 9 });
-        const bubbleFrames = [];
-        for (let i = 0; i < sec(2) + 5; ++i) {
-            w.tick(1);
-            const painted = w.paintedRoom(w.BATTLE_ROOM).scene;
-            bubbleFrames.push(painted.bubbles.length);
-        }
-        assert.strictEqual(bubbleFrames.filter((n) => n > 0).length, sec(2));
-        assert.ok(bubbleFrames.slice(0, sec(2)).every((n) => n == 1));
-        const first = w.paintedRoom(w.BATTLE_ROOM).scene.bubbles;
-        assert.deepStrictEqual(first, []);
+        w.tick(1);
+        assert.strictEqual(painted().bubbles[0].text, 'Hello there');
+        assert.strictEqual(painted().canContinue, false, 'no button yet');
+        w.tick(sec(1) - 2);
+        assert.strictEqual(painted().canContinue, false, 'still no button just before the second is up');
+        w.tick(1);
+        assert.strictEqual(painted().canContinue, true, 'the button is there after a second');
+        // nobody presses it: the bubble stays as long as you like, and nothing else happens
+        w.tick(sec(60));
+        assert.strictEqual(painted().bubbles.length, 1);
+        assert.strictEqual(foe.pos.y, 10);
+        continueScene(room());
+        w.tick(1);
+        assert.deepStrictEqual(painted().bubbles, []);
+        assert.strictEqual(painted().canContinue, false);
+    });
+
+    it('ignores a Continue pressed before its button shows, so two players pressing together skip only one line', () => {
+        addScene(room(), { id: 'two', trigger: 'enter', steps: [
+            { say: 'foe', text: 'One' }, { say: 'foe', text: 'Two' }] });
+        w.addPlayer(room(), { x: 9, y: 9 });
+        w.tick(sec(1));
+        continueScene(room()); // the first player
+        continueScene(room()); // the second, at the same moment
+        w.tick(1);
+        assert.strictEqual(painted().bubbles[0].text, 'Two', 'the second line is up');
+        assert.strictEqual(painted().canContinue, false, 'with no button yet');
+        continueScene(room()); // a press too soon
+        w.tick(sec(0.5));
+        assert.strictEqual(painted().bubbles[0].text, 'Two', 'still there');
+        w.tick(sec(1));
+        assert.strictEqual(painted().canContinue, true);
+        continueScene(room());
+        w.tick(1);
+        assert.strictEqual(room().scene, null, 'and then the scene is over');
+    });
+
+    it('is carried on by the Enter key from any player in the room', () => {
+        addScene(room(), speech);
+        const engine = w.createEngine();
+        const watcher = w.connect(engine, 'watcher');
+        watcher.joinTown('#ff0000', 'Watcher', 0);
+        foe = actor('foe', room().enemies.find((enemy) => enemy.pos));
+        const joined = engine.game.states[w.SAFE_ROOM].players.watcher;
+        delete engine.game.states[w.SAFE_ROOM].players.watcher;
+        room().players.watcher = joined;
+        engine.game.clientRooms.watcher = w.BATTLE_ROOM;
+        joined.pos = { x: 2, y: 2, direction: w.RIGHT };
+        w.addPlayer(room(), { x: 9, y: 9 });
+        w.tick(sec(1) - 1);
+        watcher.handle('keydown', 13);
+        w.tick(1);
+        assert.strictEqual(painted().canContinue, true, 'a press before the button does nothing');
+        watcher.handle('keydown', 13);
+        w.tick(1);
+        assert.deepStrictEqual(painted().bubbles, [], 'a press from the player who did not start the scene carries on');
     });
 
     it('glides characters to where they are sent, and the camera along with them', () => {
@@ -116,16 +173,18 @@ describe('cut scenes', () => {
     it('ends when its steps are done, and the room runs again', () => {
         addScene(room(), speech);
         w.addPlayer(room(), { x: 9, y: 9 });
-        w.tick(sec(2 + 3 + 1) - 1);
+        w.tick(sec(1)); // the line is up and waiting for Continue
+        continueScene(room());
+        w.tick(sec(3 + 1) - 1);
         assert.ok(room().scene);
-        w.tick(1);
+        w.tick(2);
         assert.strictEqual(room().scene, null);
     });
 
     it('does not restart for a player who walks in half way: they join in watching', () => {
         addScene(room(), speech);
         w.addPlayer(room(), { x: 9, y: 9 });
-        w.tick(sec(2));
+        w.tick(sec(0.5));
         const before = room().scene.time;
         const late = w.addPlayer(room(), { x: 2, y: 2 });
         w.tick(1);
@@ -164,7 +223,7 @@ describe('cut scenes', () => {
     it('plays once, until the room is reset (everybody back in the safe place)', () => {
         addScene(room(), speech);
         const { id } = w.addPlayer(room(), { x: 9, y: 9 });
-        w.tick(sec(6));
+        playOut();
         assert.strictEqual(room().scene, null);
         // walk out and back in: it does not play again
         delete room().players[id];
@@ -194,15 +253,16 @@ describe('cut scenes', () => {
 
     it('carries on if someone it names is gone', () => {
         addScene(room(), { id: 'ghost', trigger: 'enter', steps: [
-            { say: 'nobody', text: 'hi', duration: 1 }, { move: 'nobody', to: { x: 1, y: 1 }, duration: 1 }, { camera: 'nobody', duration: 1 }] });
+            { say: 'nobody', text: 'hi' }, { move: 'nobody', to: { x: 1, y: 1 }, duration: 1 }, { camera: 'nobody', duration: 1 }] });
         w.addPlayer(room(), { x: 9, y: 9 });
-        w.tick(sec(3));
+        playOut();
         assert.strictEqual(room().scene, null);
     });
 
     it('refuses scenes that are not finished being written', () => {
         const bad = (scene, message) => assert.throws(() => addScene(room(), scene), message);
-        bad({ id: 'a', trigger: 'enter', steps: [{ say: 'foe', text: 'hi' }] }, /duration/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ say: 'foe', text: 'hi', duration: 2 }] }, /no duration/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ move: 'foe', to: { x: 1, y: 1 } }] }, /duration/);
         bad({ id: 'a', trigger: 'enter', steps: [{ move: 'foe', duration: 1 }] }, /go/);
         bad({ id: 'a', trigger: 'enter', steps: [{ dance: 1 }] }, /unknown/);
         bad({ id: 'a', trigger: 'sometimes', steps: [{ wait: 1 }] }, /trigger/);

@@ -14,7 +14,7 @@ const { removeAllEffects } = require('./effects.js');
 const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
 const { findArrivalDoor } = require('./friends.js');
-const { skipScene, SKIP_KEY } = require('./scenes.js');
+const { skipScene, continueScene, SKIP_KEY, CONTINUE_KEY } = require('./scenes.js');
 const { movePartyToRoom, dropParty } = require('./allies.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -69,8 +69,9 @@ function createEngine() {
 
             if (currentPlayer){
                 if (currState.scene){
-                    // a cut scene is playing: the room is frozen, but anyone can skip it
+                    // a cut scene is playing: the room is frozen, but anyone can skip it or carry on to the next line
                     if (keyCode == SKIP_KEY) skipScene(currState);
+                    else if (keyCode == CONTINUE_KEY) continueScene(currState);
                     return;
                 }
                 if (keyCode == 32){ // spacebar
