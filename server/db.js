@@ -162,7 +162,7 @@ const TOWN_BUILDINGS = [
 });
 
 // The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
-// front of each building's door and to the teacher.
+// front of each building's door and to each NPC who stands in the open.
 function townRoads(){
     const left = getCenter(TOWN_WIDTH);
     const roads = [createRoad(createPos(left, 1), createDimensions(2, TOWN_HEIGHT - 2))];
@@ -172,8 +172,8 @@ function townRoads(){
         const to = Math.max(landing.x, left + 1);
         roads.push(createRoad(createPos(from, landing.y), createDimensions(to - from + 1, 2)));
     });
-    // and to the teacher, who stands out in the open (once the first boss is beaten): the road is there already
-    [teacherNpc].forEach(function(npc){
+    // and to the teacher and the hirer, who stand out in the open (once the bosses are beaten): the roads are there already
+    [teacherNpc, hirerNpc].forEach(function(npc){
         const from = npc.pos.x < left ? npc.pos.x : left;
         const to = npc.pos.x < left ? left + 1 : npc.pos.x;
         roads.push(createRoad(createPos(from, npc.pos.y), createDimensions(to - from + 1, 2)));

@@ -162,11 +162,14 @@ describe('the town road', () => {
         assert.ok(!(roadAt(top.pos.x, 5) || {}).unpassable, 'you can walk on it');
     });
 
-    it('has a branch to the teacher, who is out in the open', () => {
-        const teacher = town.friends.find((f) => f.type === 'teacher');
-        assert.ok(road(teacher.pos.x - 1, teacher.pos.y) && road(teacher.pos.x - 1, teacher.pos.y + 1), 'right up to the teacher');
-        assert.ok(road(w.rooms[0].friends.find((f) => f.type === 'door' && f.pos.y === 0).pos.x, teacher.pos.y), 'joined to the main road');
-        assert.ok(!(roadAt(teacher.pos.x, teacher.pos.y) || {}).unpassable);
+    it('has a branch to each NPC who is out in the open (the teacher and the hirer)', () => {
+        ['teacher', 'hirer'].forEach((type) => {
+            const npc = town.friends.find((f) => f.type === type);
+            const next = npc.pos.x < w.db.TOWN_SPAWN.x ? npc.pos.x + 1 : npc.pos.x - 1; // the square beside them, toward the main road
+            assert.ok(road(next, npc.pos.y) && road(next, npc.pos.y + 1), `right up to the ${type}`);
+            assert.ok(road(24, npc.pos.y) && road(25, npc.pos.y), `the ${type}'s road joins the main road`);
+            assert.ok(!(roadAt(npc.pos.x, npc.pos.y) || {}).unpassable);
+        });
     });
 
     it('has a branch to the front of every building door, and never runs under a building', () => {
