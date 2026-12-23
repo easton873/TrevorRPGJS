@@ -142,6 +142,6 @@ function paintScene(scene) {
     if (!scene) return;
     scene.bubbles.forEach(drawBubble);
     if (scene.flash) drawFlash(scene.flash);
-    if (scene.title) drawTitle(scene.title);
+    if (scene.title) drawTitle(scene.title, scene.titleOnWhite);
     setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }

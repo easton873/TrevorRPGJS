@@ -322,6 +322,9 @@ describe('cut scenes', () => {
         bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'white' }] }, /duration/);
         bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'purple', duration: 1 }] }, /white/);
         bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'white', hold: -1, duration: 1 }] }, /hold/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ flash: 'white', hold: 0 }] }, /duration/);
+        bad({ id: 'a', trigger: 'enter', steps: [{ title: 'Hi', on: 'red' }] }, /white/);
+        addScene(room(), { id: 'unfading', trigger: 'enter', steps: [{ flash: 'white', hold: 0.5 }, { title: 'Hi', on: 'white' }] });
         bad({ id: 'a', trigger: 'sometimes', steps: [{ wait: 1 }] }, /trigger/);
         bad({ id: 'a', trigger: 'enter', steps: [] }, /steps/);
         addScene(room(), { id: 'a', trigger: 'enter', steps: [{ wait: 1 }] });

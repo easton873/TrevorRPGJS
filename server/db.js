@@ -1,4 +1,4 @@
-const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT,
+const {SAFE_PLACE, BATTLE_PLACE, UP, DOWN, LEFT, RIGHT, FRAME_RATE,
     } = require('./constants.js');
 const { createDimensions, obstacleHash, len, getCenter } = require("./utils");
 const { generateMap, roomGroup, disconnectRooms, seededRandom } = require('./generate.js');
@@ -519,7 +519,7 @@ function createTutorialRoom(){
 // walk out of it. The scene starts as soon as they are in, and the way out (to the town) is open the whole time,
 // though nothing moves while the scene plays. You arrive at the bottom, dead center, and the camera pans up to the door
 // at the far end. The dark wizard (drawn with its picture, res/enemy/dark_wizard.png; a black hexagon until that loads) steps out of it and walks down the middle of the room, with the camera following,
-// until you can see both of you at once, with room above you for your bubble. It speaks, the camera pans to you (half a second) while you answer and back (half a second) for its last line, then it fires a bolt at you: the screen goes white as it hits (half a second solid, half a second fading out) and the wizard is gone. Then the title card, until a player continues.
+// until you can see both of you at once, with room above you for your bubble. It speaks, the camera pans to you (half a second) while you answer and back (half a second) for its last line, then it fires a bolt at you, a square every frame: the screen goes white as it hits (the wizard is gone under it) and the title card comes up in black letters on the white, until a player continues.
 const INTRO_WIDTH = 9;
 const INTRO_HEIGHT = 20;
 const INTRO_SPAWN = {x: getCenter(INTRO_WIDTH), y: INTRO_HEIGHT - 2, direction: UP};
@@ -550,12 +550,12 @@ function createIntroRoom(){
             {say: 'trigger', text: "The castle must be freed from your reign"},
             {camera: 'evil', duration: 0.5},    // ...and back to the wizard
             {say: 'evil', text: "I know you will free me, it is your destiny"},
-            {shoot: 'evil', at: 'trigger', duration: 2}, // the camera stays where it is for the bolt
+            {shoot: 'evil', at: 'trigger', duration: (INTRO_SPAWN.y - stop.y) / FRAME_RATE}, // a square every frame; the camera stays where it is for the bolt
             {parallel: [
-                {flash: 'white', hold: 0.5, duration: 0.5}, // the bolt hits: solid white for half a second, then fading out over half a second; the wizard is gone under it
+                {flash: 'white', hold: 0.5}, // the bolt hits: solid white, and the wizard is gone under it
                 {remove: 'evil'},
             ]},
-            {title: "Multiplayer Trevor"}, // until a player continues, and then the scene is over
+            {title: "Multiplayer Trevor", on: 'white'}, // black letters on the white, until a player continues, and then the scene is over
         ],
     });
     return room;

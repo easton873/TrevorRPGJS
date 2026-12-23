@@ -65,19 +65,21 @@ export function drawBubble({ x, y, text }) {
     lines.forEach((line, i) => ctx.fillText(line, left + pad, top + pad + i * lineHeight));
 }
 
-/** A title card: the whole screen dark, with `text` big in the middle. */
-export function drawTitle(text) {
+/** A title card: the whole screen dark (or white, for one that follows a flash) with `text` big in the middle. */
+export function drawTitle(text, onWhite) {
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.fillStyle = 'rgba(11, 8, 7, 0.96)';
+    ctx.fillStyle = onWhite ? '#ffffff' : 'rgba(11, 8, 7, 0.96)';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     const fontPx = Math.max(24, Math.round(canvas.width / 10));
     ctx.font = 'bold ' + fontPx + 'px serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#e8b64d';
-    ctx.shadowColor = 'rgba(217, 164, 65, .5)';
-    ctx.shadowBlur = fontPx / 3;
+    ctx.fillStyle = onWhite ? '#000000' : '#e8b64d';
+    if (!onWhite) {
+        ctx.shadowColor = 'rgba(217, 164, 65, .5)';
+        ctx.shadowBlur = fontPx / 3;
+    }
     ctx.fillText(text, canvas.width / 2, canvas.height / 2, canvas.width * 0.9);
     ctx.restore();
 }
