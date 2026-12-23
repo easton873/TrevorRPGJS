@@ -67,10 +67,11 @@ export function drawBubble({ x, y, text }) {
 
 // A title's letters fly in one after another, each from just above, below, left or right of its place. When the title
 // goes (a player pressed Continue), they blow away like sand, left to right.
-const LETTER_DELAY_MS = 120;   // between one letter starting and the next
-const LETTER_FLIGHT_MS = 700; // how long one letter takes to arrive
+const LETTER_DELAY_MS = 60;    // between one letter starting and the next
+const LETTER_FLIGHT_MS = 350; // how long one letter takes to arrive
 const LETTER_START_DISTANCE = 1.6; // in letter heights
 const FLY_FROM = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // above, right, below, left
+const BLOW_HOLD_MS = 1000;    // after Continue the title stays as it is for this long before it starts to go
 const BLOW_DELAY_MS = 120;     // between one letter starting to blow away and the next
 const BLOW_MS = 1600;          // how long a letter takes to be gone
 const CARD_FADE_MS = 1200;     // once the last letter is gone, the card fades away over this long
@@ -132,7 +133,7 @@ export function endTitle() {
     blowing = {
         text: titleShown.text,
         onWhite: titleShown.onWhite,
-        start: performance.now(),
+        start: performance.now() + BLOW_HOLD_MS, // (until then `elapsed` is negative: the letters are whole and the card is solid)
         layout: layout,
         grains: layout.places.map((place, i) => grainsOf(layout, place, i)),
     };
