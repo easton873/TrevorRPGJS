@@ -11,6 +11,7 @@ module.exports = {
     createSkeleton,
     createGhost,
     createLich,
+    createMage,
     HIRES,
     PARTY_CAP,
     hireMember,
@@ -23,7 +24,7 @@ const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
 const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
-const { chaseTarget, seekTarget, findClosest, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
+const { chaseTarget, targetInLine, seekTarget, findClosest, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
 const { getDistance } = require('./utils');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 
@@ -88,13 +89,32 @@ function createGhost(player, move, pos){
     return ghost;
 }
 
-// A mage and a lich are the same ally: it walks toward enemies and shoots when one is in line.
-// They only differ in the bolt they shoot.
+// The closest enemy lined up with the ally in any of the four directions (or standing on the same square), within `range`.
+// Unlike findTargetInLine this does not depend on the way the ally happens to be facing.
+function closestInLine(ally, enemies, range){
+    let best = null;
+    let bestDistance = range;
+    enemies.forEach(function(enemy){
+        if (enemy.pos.x != ally.pos.x && enemy.pos.y != ally.pos.y){
+            return;
+        }
+        const distance = getDistance(ally.pos, enemy.pos);
+        if (distance < bestDistance){
+            best = enemy;
+            bestDistance = distance;
+        }
+    });
+    return best;
+}
+
+// A mage and a lich are the same ally: it walks toward enemies and, as soon as one is lined up with it (any side, or on
+// its own square), turns to face it and shoots, the bolt starting on the ally's own square. They only differ in the bolt.
 function createBoltCaster(player, move, pos, type, image, bolt, spellName){
     function casterMove(state, ally){
-        // add a random move around for when there are no targets
-        let proj = createProjectile(state, ally, BAD);
-        if (findTargetInLine(ally, state.enemies, proj.range) != null){
+        const target = closestInLine(ally, state.enemies, ally.moves[ally.currentMove].range);
+        if (target){
+            ally.pos.direction = targetInLine(ally, target) || ally.pos.direction; // (on its square: keep facing)
+            let proj = createProjectile(state, ally, BAD);
             // its hits level up the summoner's spell, like a skeleton's hits do
             proj.xpOwner = ally.summoner;
             proj.xpName = spellName;
