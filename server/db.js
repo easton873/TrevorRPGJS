@@ -233,6 +233,11 @@ function fountain(dried){
     ];
 }
 
+// The castle: its wall runs along the north of the town and the village (with the gap the way in goes through), and the
+// same stone goes on, row after row, past the edge of the map for as far as anyone can see (the client draws it: see
+// drawBoard), so the castle looks as tall as the view is.
+const CASTLE_WALL_IMAGE = "stone";
+
 // The roads, the stone wall along the north (with the gap the way to the rooms goes through), the fountain and the buildings.
 // `dried`: the starter village's fountain has no water.
 function townObstacles(dried){
@@ -247,6 +252,7 @@ function initTownPlace(){
     const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
         obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
     town.spawn = TOWN_SPAWN;
+    town.beyondNorth = CASTLE_WALL_IMAGE;
     return town;
 }
 
@@ -272,6 +278,7 @@ function createStartingVillage(){
     const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, () => townObstacles(true), "dead_grass", SAFE_PLACE, "passiveSong.mp3"),
         TOWN_WIDTH, TOWN_HEIGHT);
     village.spawn = Object.assign({}, VILLAGE_SPAWN);
+    village.beyondNorth = CASTLE_WALL_IMAGE;
     village.decorations = villageCracks();
     const castleDoor = createBuildingExit(village, UP, 0);
     castleDoor.destination = null;
