@@ -185,7 +185,7 @@ export function drawTitle(text, onWhite) {
     ctx.restore();
 }
 
-/** The title that is blowing away, over the room (which has come back under it): the card fades as the letters go. Call every frame. */
+/** The title that is blowing away, over the room (which has come back under it): the card stays solid until the letters are gone. Call every frame. */
 export function drawBlowingTitle() {
     if (!blowing) return;
     const elapsed = performance.now() - blowing.start;
@@ -197,7 +197,7 @@ export function drawBlowingTitle() {
     const { layout, grains, onWhite } = blowing;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = (onWhite ? 1 : 0.96) * (1 - elapsed / length);
+    ctx.globalAlpha = onWhite ? 1 : 0.96; // the card stays as it was until the last grain is gone, and then it is gone
     ctx.fillStyle = onWhite ? '#ffffff' : '#0b0807';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
