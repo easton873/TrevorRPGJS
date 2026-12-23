@@ -149,7 +149,8 @@ describe('the intro room', () => {
         let flew = 1;
         while (room().projectiles.some((p) => p.type === 'evilbolt')) {
             bolt = room().projectiles.find((p) => p.type === 'evilbolt');
-            assert.ok(Number.isInteger(bolt.pos.y) && bolt.pos.y - seen <= 1 && bolt.pos.y >= seen, 'a square at a time');
+            assert.ok(Number.isInteger(bolt.pos.y), 'on a square');
+            if (flew > 1) assert.strictEqual(bolt.pos.y - seen, 1, 'exactly one square every frame');
             seen = bolt.pos.y;
             assert.deepStrictEqual(frame().camera, hexagonCamera, 'the camera stays put for the bolt');
             assert.strictEqual(frame().flash, undefined, 'no flash until it hits');
@@ -159,7 +160,7 @@ describe('the intro room', () => {
         }
         assert.ok(seen >= player.pos.y - 1, 'it got to you: ' + seen);
 
-        // when it hits, the screen goes solid white for half a second, then fades out over half a second, and the hexagon is gone under it
+        // when it hits, the screen goes solid white for half a second (no fade), and the wizard is gone under it
         tickUntil(() => frame().flash !== undefined);
         assert.strictEqual(guy(), undefined, 'the hexagon went under the flash');
         const levels = [frame().flash];
@@ -168,20 +169,16 @@ describe('the intro room', () => {
             if (frame().flash !== undefined) levels.push(frame().flash);
             assert.ok(levels.length < 100);
         }
-        while (levels.length > 1 && levels[levels.length - 1] === 0 && levels[levels.length - 2] === 0) levels.pop(); // (the frame the flash is over is now painted, with the title)
-        const solid = levels.filter((level) => level === 1).length;
-        assert.strictEqual(solid, sec(0.5), 'solid white for half a second');
-        assert.ok(levels.slice(0, solid).every((level) => level === 1), 'and that comes first');
-        const fade = levels.slice(solid);
-        assert.strictEqual(fade.length, sec(0.5), 'then it fades over half a second');
-        fade.forEach((level, i) => i > 0 && assert.ok(level < fade[i - 1], 'dimming all the way'));
-        assert.strictEqual(fade[fade.length - 1], 0, 'to nothing');
+        assert.strictEqual(levels.length, sec(0.5), 'white for half a second');
+        assert.ok(levels.every((level) => level === 1), 'solid, with no fade');
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);
         assert.strictEqual(intro('a').projectiles.length, 0, 'and so is the bolt');
 
         // then the title card, until a player continues, and that is the end of the scene
         assert.strictEqual(frame().title, 'Multiplayer Trevor');
+        assert.strictEqual(frame().titleOnWhite, true, 'black letters on the white');
+        assert.strictEqual(frame().flash, undefined, 'the flash has handed over to the card');
         assert.ok(intro('a').scene, 'the scene is still on');
         tickUntil(() => frame().canContinue);
         assert.strictEqual(frame().title, 'Multiplayer Trevor', 'it holds');

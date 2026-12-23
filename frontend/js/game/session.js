@@ -1,6 +1,5 @@
 // Server -> client game flow: joining, room changes, and the per-frame paint.
 
-import { VIEW_SIZE } from '../config.js';
 import { playMusic } from '../audio/music.js';
 import { drawBoard, startFrame } from '../render/board.js';
 import {
@@ -9,10 +8,10 @@ import {
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
-import { drawBubble, drawFlash, drawTitle } from '../render/scene.js';
+import { drawBubble, drawFlash, drawBlowingTitle, drawTitle, endTitle, titleAnimating } from '../render/scene.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
-    canvas, clientId, gameActive,
+    canvas, clientId, gameActive, viewSize,
     setBgColor, setCanvas, setClientId, setGameActive, setSize, ctx, bgColor
 } from '../state.js';
 import { switchToRespawnScreen } from '../ui/death.js';
@@ -53,7 +52,7 @@ export function init(game, id) {
 
     setBgColor(gameState.color);
     ctx.fillStyle = bgColor;
-    setSize(canvas.width / VIEW_SIZE);
+    setSize(canvas.width / viewSize);
     startFrame(null);
     drawBoard(gameState);
     document.addEventListener('keydown', keydown);
@@ -65,7 +64,7 @@ export function init(game, id) {
 export function handleChangeRoom(game) {
     const gameState = game.states[game.clientRooms[clientId]];
     playMusic(gameState);
-    setSize(canvas.width / VIEW_SIZE);
+    setSize(canvas.width / viewSize);
 }
 
 let latestState = null;
@@ -80,13 +79,17 @@ export function handleGameState(game) {
     // Paint only the newest state once per animation frame. (A hidden tab stops
     // animation frames, and we don't want a backlog of stale frames to replay.)
     latestState = game.states[game.clientRooms[clientId]];
-    if (!paintScheduled) {
-        paintScheduled = true;
-        requestAnimationFrame(() => {
-            paintScheduled = false;
-            paintGame(latestState);
-        });
-    }
+    schedulePaint();
+}
+
+function schedulePaint() {
+    if (paintScheduled) return;
+    paintScheduled = true;
+    requestAnimationFrame(() => {
+        paintScheduled = false;
+        paintGame(latestState);
+        if (titleAnimating()) schedulePaint(); // smooth, rather than a step at each of the server's ticks
+    });
 }
 
 export function handleGameOver(data) {
@@ -139,9 +142,18 @@ function paintScene(scene) {
     const continueBtn = byId('continueSceneBtn');
     skipBtn.hidden = !scene;
     continueBtn.hidden = !(scene && scene.canContinue);
+    if (scene && scene.title) {
+        scene.bubbles.forEach(drawBubble);
+        if (scene.flash) drawFlash(scene.flash);
+        drawTitle(scene.title, scene.titleOnWhite);
+    } else {
+        endTitle(); // a title that was up now blows away, over the room
+        if (scene) {
+            scene.bubbles.forEach(drawBubble);
+            if (scene.flash) drawFlash(scene.flash);
+        }
+        drawBlowingTitle();
+    }
     if (!scene) return;
-    scene.bubbles.forEach(drawBubble);
-    if (scene.flash) drawFlash(scene.flash);
-    if (scene.title) drawTitle(scene.title);
     setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }

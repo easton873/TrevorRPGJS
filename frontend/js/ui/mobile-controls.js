@@ -1,6 +1,6 @@
-import { KEY, VIEW_SIZE } from '../config.js';
+import { KEY } from '../config.js';
 import { sendKey } from '../net/socket.js';
-import { cameraY } from '../state.js';
+import { cameraY, viewSize } from '../state.js';
 import { byId } from './dom.js';
 
 const interactBtn = byId('interactBtn');
@@ -54,7 +54,7 @@ export function initMobileControls() {
 // The contextual "Tap to talk / travel" button floats above or below the
 // player, whichever keeps it from covering them.
 export function setupInteractBtn(message, keyCode, y) {
-    const nearTop = y - cameraY <= VIEW_SIZE / 2;   // where the player is on the screen
+    const nearTop = y - cameraY <= viewSize / 2;   // where the player is on the screen
     interactBtn.classList.toggle('interact-btn--bottom', nearTop);
     interactBtn.classList.toggle('interact-btn--top', !nearTop);
     interactBtn.hidden = false;

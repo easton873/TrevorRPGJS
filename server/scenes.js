@@ -37,7 +37,9 @@
 //                                   time, and is gone when it gets there. `type` is how it looks (default 'evilbolt': a
 //                                   white square with a dark one inside; see render/projectiles.js)
 //   {say: who, text}                a speech bubble over who, until a player presses Continue
-//   {title: text}                   the whole screen goes dark with `text` big in the middle, until a player presses Continue
+//   {title: text, on: 'white'}      the whole screen goes dark with `text` big in the middle, until a player presses Continue
+//                                   (`on: 'white'`: white, with black letters, so it can follow a flash without a break)
+//   {flash: 'white', hold}          the whole screen goes solid white for `hold` seconds, and the next step takes over from that (a title card on white)
 //   {flash: 'white', hold, duration}   the whole screen goes solid white for `hold` seconds (none if left out), then fades back
 //                                   to the room over `duration` seconds (a hit, a blast)
 //   {remove: who}                   who disappears from the room (an enemy, ally or friend; never a player)
@@ -158,6 +160,9 @@ function checkStep(step){
         if (typeof step.title !== 'string' || step.title === ''){
             throw new Error("scene step 'title' needs some text");
         }
+        if ('on' in step && step.on !== 'white'){
+            throw new Error("scene step 'title' only knows on: 'white'");
+        }
     }
     else if ('remove' in step){
         checkName(step.remove, 'remove');
@@ -166,7 +171,9 @@ function checkStep(step){
         if (step.flash !== 'white'){
             throw new Error("scene step 'flash' only knows 'white'");
         }
-        checkDuration(step.duration, 'flash');
+        if ('duration' in step || !(step.hold > 0)){ // with no duration it does not fade: it is white for `hold` and that is all
+            checkDuration(step.duration, 'flash');
+        }
         if ('hold' in step && !(Number.isFinite(step.hold) && step.hold >= 0)){
             throw new Error("scene step 'flash' needs a hold in seconds, 0 or more");
         }
@@ -289,7 +296,7 @@ function layOut(steps, start, parts){
         // taking someone away is instant, and a line of dialogue is only on its own until its Continue button shows
         // (a flash is a frame longer than it looks: the frame a scene ends on is not painted)
         const length = 'remove' in step ? 1 : 'say' in step || 'title' in step ? framesFor(CONTINUE_DELAY_SECONDS) :
-            'flash' in step ? framesFor((step.hold || 0) + step.duration) + 1 : framesFor('wait' in step ? step.wait : step.duration);
+            'flash' in step ? framesFor((step.hold || 0) + (step.duration || 0)) + (step.duration ? 1 : 0) : framesFor('wait' in step ? step.wait : step.duration);
         parts.push({step: step, start: at, end: at + length, done: false});
         at += length;
     });
@@ -568,15 +575,23 @@ function describeScene(room){
     const described = {camera: {x: scene.camera.x, y: scene.camera.y}, bubbles: bubbles, canContinue: lineWaiting(scene).length > 0};
     if (card){
         described.title = card.step.title;
+        if (card.step.on === 'white'){
+            described.titleOnWhite = true;
+        }
     }
     // a flash that is going on: full white when it starts, fading out to nothing by its end
     const flashing = scene.parts.find((part) => 'flash' in part.step && scene.time > part.start && scene.time <= part.end);
     if (flashing){
         // solid white for the hold, then a straight fade down to nothing by the last frame
         const held = flashing.step.hold ? framesFor(flashing.step.hold) : 0;
-        const fading = flashing.end - flashing.start - 1 - held;
-        const into = scene.time - flashing.start - 1; // 0 on the first frame of the flash
-        described.flash = into < held ? 1 : Math.max(0, 1 - (into - held + 1) / fading);
+        if (!flashing.step.duration){
+            described.flash = 1; // no fade: white all the way to its end
+        }
+        else {
+            const fading = flashing.end - flashing.start - 1 - held;
+            const into = scene.time - flashing.start - 1; // 0 on the first frame of the flash
+            described.flash = into < held ? 1 : Math.max(0, 1 - (into - held + 1) / fading);
+        }
     }
     return described;
 }

@@ -311,5 +311,37 @@
   border-radius: 999px;
   cursor: pointer;
 }
+.options-btn {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: var(--gold-bright);
+  background: rgba(11, 8, 7, .72);
+  border: 1px solid var(--border-gold);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.options-btn:hover { background: rgba(11, 8, 7, .95); }
+.options-menu {
+  position: absolute;
+  top: 54px;
+  left: 10px;
+  width: 260px;
+  padding: 14px 16px;
+  line-height: 1.4;
+  font-size: .9rem;
+  color: var(--text);
+}
+.options-menu__title { margin: 0 0 10px; font-family: var(--font-display); color: var(--gold-bright); }
+.options-menu__field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.options-menu__field input { width: 100%; }
+.options-menu__hint { font-size: .75rem; color: var(--text-dim); }
+.is-mobile .options-btn, .is-mobile .options-menu { display: none; }
 .continue-scene-btn:hover { background: rgba(11, 8, 7, 1); }
 .is-mobile .continue-scene-btn { bottom: 12px; }
