@@ -149,19 +149,20 @@ describe('the fountain', () => {
     };
     const of = (room, image) => room.obstacles.content.filter((o) => o.image === image);
 
-    it('is a 4x4 pool in a ring of stone tile, just south of the path to the trainer\'s house, and dried out in the village', () => {
+    it('is a 4x4 pool in a ring of stone tile, just south of the teacher and the path to him, and dried out in the village', () => {
         const town = w.rooms[0];
         const water = of(town, 'water_flowing');
         assert.strictEqual(water.length, 1);
         assert.deepStrictEqual([water[0].dimensions.x, water[0].dimensions.y], [4, 4]);
         const ring = of(town, 'stone_tile');
         assert.strictEqual(ring.flatMap(cells).length, 20, 'the 6x6 ring is 20 squares');
-        // its top row touches the path to the house: the path is two deep and the ring starts right below it
-        const house = w.db.TOWN_BUILDINGS.find((b) => b.name === 'house');
-        const path = town.obstacles.content.find((o) => o.image === 'cobblestone' && o.pos.y === house.door.landing.y && o.dimensions.y === 2);
+        // its top row touches the path to the teacher: the path is two deep and the ring starts right below it, under the teacher
+        const teacher = w.db.TOWN_NPCS.find((npc) => npc.type === 'teacher');
+        const path = town.obstacles.content.find((o) => o.image === 'cobblestone' && o.pos.y === teacher.pos.y && o.dimensions.y === 2);
         const top = Math.min(...ring.map((o) => o.pos.y));
         assert.strictEqual(top, path.pos.y + path.dimensions.y, 'right below the path');
-        assert.ok(ring.some((o) => o.pos.y === top && o.pos.x >= path.pos.x && o.pos.x < path.pos.x + path.dimensions.x), 'under the path');
+        assert.ok(ring.some((o) => o.pos.y === top && o.pos.x <= teacher.pos.x && teacher.pos.x < o.pos.x + o.dimensions.x), 'under the teacher');
+        assert.ok(ring.filter((o) => o.pos.y === top).every((o) => o.pos.x >= path.pos.x && o.pos.x + o.dimensions.x <= path.pos.x + path.dimensions.x), 'and under the path');
         // nothing else is on top of it: no road, wall or person
         const fountain = new Set(ring.concat(water).flatMap(cells));
         town.obstacles.content.filter((o) => !ring.includes(o) && !water.includes(o)).flatMap(cells)

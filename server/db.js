@@ -78,7 +78,7 @@ const teacherNpc = createTeacher(38, 16);
 const nurseNpc = createNurse(8, 4);
 const upgraderNpc = createUpgrader(3, 1);
 const bankerNpc = createBanker(4, 2);
-const hirerNpc = createHirer(20, 29); // (south of the fountain)
+const hirerNpc = createHirer(20, 26);
 const TOWN_NPCS = [teacherNpc, hirerNpc];
 const TOWN_UNLOCKED_BY = new Map([
     [teacherNpc, 'firstBossBeaten'],
@@ -207,15 +207,15 @@ function townRoads(){
     return roads;
 }
 
-// The fountain: a 4x4 pool with a ring of stone tile round it (so 6x6), just south of the path to the trainer's house, the
+// The fountain: a 4x4 pool with a ring of stone tile round it (so 6x6), just south of the teacher and the path to him, the
 // ring's top row touching the path. In the starter village it has dried out: the stone floor shows where the water is.
 // (The water slows you, as water does; the rest is only to look at.)
 const FOUNTAIN_POOL = 4;
 const FOUNTAIN_SIZE = FOUNTAIN_POOL + 2;
 function fountainSpot(){
-    const house = TOWN_BUILDINGS.find((building) => building.name == "house");
-    const landing = house.door.landing;
-    return {x: landing.x, y: landing.y + 2}; // the path to the house is two squares deep, from the landing down
+    // the path to the teacher runs along the teacher's row and the one below, ending at the teacher: the ring goes right below
+    // it, its last column under the teacher
+    return {x: teacherNpc.pos.x - (FOUNTAIN_SIZE - 1), y: teacherNpc.pos.y + 2};
 }
 
 function fountain(dried){
