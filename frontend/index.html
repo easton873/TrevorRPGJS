@@ -73,6 +73,19 @@
             <p id="currentText" class="prompt" hidden></p>
             <button id="skipSceneBtn" class="skip-scene-btn" type="button" hidden>Skip</button>
             <button id="continueSceneBtn" class="continue-scene-btn" type="button" hidden>Continue</button>
+            <!-- Options (computers only; js/ui/options.js) -->
+            <button id="optionsBtn" class="options-btn" type="button" aria-label="Options" aria-expanded="false" hidden>
+              <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+            </button>
+            <div id="optionsMenu" class="options-menu panel" hidden>
+              <h3 class="options-menu__title">Options</h3>
+              <label class="options-menu__field" for="viewSizeSlider">
+                <span>View size: <strong id="viewSizeValue"></strong></span>
+                <input id="viewSizeSlider" type="range">
+                <span class="options-menu__hint">Squares across and down. The smallest is the most zoomed in.</span>
+              </label>
+              <button id="optionsCloseBtn" class="btn btn--sm" type="button">Close</button>
+            </div>
           </div>
           <ul id="effectList" class="effects" aria-label="Active effects" hidden></ul>
         </div>

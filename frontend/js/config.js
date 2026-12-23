@@ -7,6 +7,8 @@ export const LEFT = 4;
 // How many grid squares the camera shows across and down. The player stays in the middle of the view;
 // whatever lies past the edge of the room is drawn as empty space.
 export const VIEW_SIZE = 20;
+// The most zoomed out the options menu lets a player on a computer go (VIEW_SIZE is the most zoomed in).
+export const MAX_VIEW_SIZE = 40;
 
 // Asset folders
 export const RES_DIR = "./res/";
