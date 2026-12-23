@@ -1,4 +1,4 @@
-import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, ENEMY_IMAGE_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
+import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, ENEMY_IMAGE_DIR, DECOR_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
 import { ctx, size, bgColor } from '../state.js';
 import { RED_COLOR, BLUE_COLOR, LIME_COLOR, WHITE_COLOR } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
@@ -99,6 +99,13 @@ export function paintPlayer(playerState){
     // ctx.fillStyle = playerState.color;
     // ctx.fillRect(x, y, size, size);
     // drawDirection(position, size);
+}
+
+// A picture over one square (a crack in a wall).
+export function drawDecoration(decoration){
+    const picture = createImage(DECOR_DIR + decoration.image + ".png");
+    if (!picture.complete || !picture.naturalWidth) return; // not loaded yet
+    ctx.drawImage(picture, decoration.x * size, decoration.y * size, size, size);
 }
 
 export function drawObstacle(obstacle, player){

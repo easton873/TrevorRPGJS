@@ -3,7 +3,7 @@
 import { playMusic } from '../audio/music.js';
 import { drawBoard, startFrame } from '../render/board.js';
 import {
-    drawAlly, drawEnemy, drawFriend, drawObstacle, paintMyPlayer, paintPlayer
+    drawAlly, drawDecoration, drawEnemy, drawFriend, drawObstacle, paintMyPlayer, paintPlayer
 } from '../render/entities.js';
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
@@ -115,6 +115,7 @@ function paintGame(state) {
     renderEffects(currPlayer);
     refreshInventory(currPlayer);
     state.obstacles.forEach(function (obstacle) { drawObstacle(obstacle, currPlayer); });
+    (state.decorations || []).forEach(drawDecoration);
     state.projectiles.forEach(paintProjectiles);
     state.friends.forEach(drawFriend);
     for (var key in state.players) {

@@ -118,3 +118,60 @@ describe('the starting village', () => {
         assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 5, y: 10 });
     });
 });
+
+describe('the cracks in the starter village', () => {
+    it('are pictures over squares of building wall (never a doorway), painted with the room', () => {
+        const engine = w.createEngine();
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        const village = engine.game.instances['village:a'];
+        assert.strictEqual(village.decorations.length, 20);
+        assert.strictEqual(new Set(village.decorations.map((crack) => crack.x + ',' + crack.y)).size, 20, 'no two on one square');
+        assert.strictEqual(village.backgroundImage, 'dead_grass');
+        const wallAt = (x, y) => village.obstacles.content.some((o) => o.picture &&
+            x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
+        village.decorations.forEach((crack) => {
+            assert.match(crack.image, /^crack_[123]$/);
+            assert.ok(wallAt(crack.x, crack.y), 'a crack at ' + crack.x + ',' + crack.y + ' is on a wall');
+        });
+        const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'];
+        assert.strictEqual(painted.decorations.length, village.decorations.length);
+        assert.strictEqual(w.rooms[0].decorations, undefined, 'the real town has none');
+    });
+});
+
+describe('the fountain', () => {
+    const { createObstacles } = require('../server/obstacles.js');
+    const cells = (obstacle) => {
+        const out = [];
+        for (let x = 0; x < obstacle.dimensions.x; ++x) for (let y = 0; y < obstacle.dimensions.y; ++y) out.push((obstacle.pos.x + x) + ',' + (obstacle.pos.y + y));
+        return out;
+    };
+    const of = (room, image) => room.obstacles.content.filter((o) => o.image === image);
+
+    it('is a 4x4 pool in a ring of stone tile, just south of the teacher and the path to him, and dried out in the village', () => {
+        const town = w.rooms[0];
+        const water = of(town, 'water_flowing');
+        assert.strictEqual(water.length, 1);
+        assert.deepStrictEqual([water[0].dimensions.x, water[0].dimensions.y], [4, 4]);
+        const ring = of(town, 'stone_tile');
+        assert.strictEqual(ring.flatMap(cells).length, 20, 'the 6x6 ring is 20 squares');
+        // its top row touches the path to the teacher: the path is two deep and the ring starts right below it, under the teacher
+        const teacher = w.db.TOWN_NPCS.find((npc) => npc.type === 'teacher');
+        const path = town.obstacles.content.find((o) => o.image === 'cobblestone' && o.pos.y === teacher.pos.y && o.dimensions.y === 2);
+        const top = Math.min(...ring.map((o) => o.pos.y));
+        assert.strictEqual(top, path.pos.y + path.dimensions.y, 'right below the path');
+        assert.ok(ring.some((o) => o.pos.y === top && o.pos.x <= teacher.pos.x && teacher.pos.x < o.pos.x + o.dimensions.x), 'under the teacher');
+        assert.ok(ring.filter((o) => o.pos.y === top).every((o) => o.pos.x >= path.pos.x && o.pos.x + o.dimensions.x <= path.pos.x + path.dimensions.x), 'and under the path');
+        // nothing else is on top of it: no road, wall or person
+        const fountain = new Set(ring.concat(water).flatMap(cells));
+        town.obstacles.content.filter((o) => !ring.includes(o) && !water.includes(o)).flatMap(cells)
+            .forEach((cell) => assert.ok(!fountain.has(cell), 'something else is on ' + cell));
+        [...town.friends, ...w.db.TOWN_NPCS].forEach((who) => who.pos && assert.ok(!fountain.has(who.pos.x + ',' + who.pos.y), who.type + ' stands in the fountain'));
+        // the starter village's has no water: the stone floor shows instead
+        const village = w.db.createStartingVillage();
+        assert.strictEqual(of(village, 'water_flowing').length, 0);
+        assert.strictEqual(of(village, 'stone_floor').length, 1);
+        assert.strictEqual(of(village, 'stone_tile').flatMap(cells).length, 20);
+    });
+});

@@ -10,7 +10,7 @@ const { createDummy, createEvilHexagon, createChaser, createLineWalker, createTr
     createMagicOrbShooter, createLichBoltShooter, createLightningShooter, createSiphonShooter, createSummoner } = require('./enemy.js');
 const { createPos, randomDirection } = require('./algorithm/move.js');
 const { actor, addScene } = require('./scenes.js');
-const { createObstacles, createLava, createRoad, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
+const { createObstacles, createLava, createRoad, createFloor, createWall, createHole, createWater, removeObstacle } = require('./obstacles.js');
 
 function emptyList(){
     return [];
@@ -171,6 +171,22 @@ const TOWN_BUILDINGS = [
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
 });
 
+// Cracks in the walls of the buildings in the starter village (which is run down, with dead grass: nobody has moved in). Each is
+// [building, squares along from its left edge, squares down from its top, which of the three pictures]. A crack
+// is a picture over one square of wall (a decoration: see paint.js), so none of them may be a doorway.
+const VILLAGE_CRACKS = [
+    ["bank", 1, 1, 1], ["bank", 4, 3, 2], ["bank", 1, 5, 3], ["bank", 3, 0, 1], ["bank", 0, 3, 3], ["bank", 5, 4, 2],
+    ["hospital", 2, 2, 3], ["hospital", 6, 4, 1], ["hospital", 3, 6, 2], ["hospital", 7, 7, 3],
+    ["hospital", 0, 5, 2], ["hospital", 5, 1, 2], ["hospital", 1, 7, 1], ["hospital", 4, 3, 3],
+    ["house", 1, 2, 2], ["house", 4, 1, 3], ["house", 3, 4, 1], ["house", 0, 5, 3], ["house", 2, 0, 1], ["house", 4, 5, 2],
+];
+function villageCracks(){
+    return VILLAGE_CRACKS.map(function([name, across, down, picture]){
+        const building = TOWN_BUILDINGS.find((one) => one.name == name);
+        return {image: "crack_" + picture, x: building.x + across, y: building.y + down};
+    });
+}
+
 // The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
 // front of each building's door and to each NPC who stands in the open.
 function townRoads(){
@@ -191,16 +207,43 @@ function townRoads(){
     return roads;
 }
 
-// The roads, the stone wall along the north (with the gap the way to the rooms goes through) and the buildings.
-function townObstacles(){
+// The fountain: a 4x4 pool with a ring of stone tile round it (so 6x6), just south of the teacher and the path to him, the
+// ring's top row touching the path. In the starter village it has dried out: the stone floor shows where the water is.
+// (The water slows you, as water does; the rest is only to look at.)
+const FOUNTAIN_POOL = 4;
+const FOUNTAIN_SIZE = FOUNTAIN_POOL + 2;
+function fountainSpot(){
+    // the path to the teacher runs along the teacher's row and the one below, ending at the teacher: the ring goes right below
+    // it, its last column under the teacher
+    return {x: teacherNpc.pos.x - (FOUNTAIN_SIZE - 1), y: teacherNpc.pos.y + 2};
+}
+
+function fountain(dried){
+    const at = fountainSpot();
+    const strip = (x, y, across, down) => createFloor(createPos(x, y), createDimensions(across, down), "stone_tile");
+    const inside = createPos(at.x + 1, at.y + 1);
+    const pool = createDimensions(FOUNTAIN_POOL, FOUNTAIN_POOL);
+    const water = dried ? createFloor(inside, pool, "stone_floor") : Object.assign(createWater(inside, pool), {image: "water_flowing"});
+    return [
+        strip(at.x, at.y, FOUNTAIN_SIZE, 1),
+        strip(at.x, at.y + FOUNTAIN_SIZE - 1, FOUNTAIN_SIZE, 1),
+        strip(at.x, at.y + 1, 1, FOUNTAIN_POOL),
+        strip(at.x + FOUNTAIN_SIZE - 1, at.y + 1, 1, FOUNTAIN_POOL),
+        water,
+    ];
+}
+
+// The roads, the stone wall along the north (with the gap the way to the rooms goes through), the fountain and the buildings.
+// `dried`: the starter village's fountain has no water.
+function townObstacles(dried){
     return createObstacles(townRoads().concat([
         createWall(createPos(0, 0), createDimensions(getCenter(TOWN_WIDTH), 1)),
         createWall(createPos(getCenter(TOWN_WIDTH) + 2, 0), createDimensions(TOWN_WIDTH - getCenter(TOWN_WIDTH) - 2, 1)),
-    ]).concat(...TOWN_BUILDINGS.map(buildingWalls)));
+    ]).concat(fountain(dried)).concat(...TOWN_BUILDINGS.map(buildingWalls)));
 }
 
 function initTownPlace(){
-    const obstacles = townObstacles;
+    const obstacles = () => townObstacles(false);
     const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
         obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
     town.spawn = TOWN_SPAWN;
@@ -226,9 +269,10 @@ function createStartingVillage(){
         door.disabled = true;
         return door;
     });
-    const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, townObstacles, "grass", SAFE_PLACE, "passiveSong.mp3"),
+    const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, () => townObstacles(true), "dead_grass", SAFE_PLACE, "passiveSong.mp3"),
         TOWN_WIDTH, TOWN_HEIGHT);
     village.spawn = Object.assign({}, VILLAGE_SPAWN);
+    village.decorations = villageCracks();
     const castleDoor = createBuildingExit(village, UP, 0);
     castleDoor.destination = null;
     castleDoor.instance = 'tutorial'; // a tutorial of their own
@@ -258,7 +302,7 @@ function applyTownPhase(){
 
 // The inside of the bank: 10 wide, 12 deep, the banker at the far end and the way out at the bottom.
 function initBankPlace(){
-    const bank = sized(createPlace(12, emptyList, emptyList, [bankerNpc], emptyObstacles, "bank_floor", SAFE_PLACE,
+    const bank = sized(createPlace(12, emptyList, emptyList, [bankerNpc], emptyObstacles, "stone_tile", SAFE_PLACE,
         "passiveSong.mp3"), 10, 12);
     bank.friends.push(createBuildingExit(bank, DOWN, 0));
     return bank;
@@ -814,6 +858,8 @@ module.exports = {
     createStartingVillage,
     INSTANCE_ROOMS,
     TOWN_SPAWN,
+    TOWN_BUILDINGS,
+    TOWN_NPCS,
     roomInfo,
     currentTier,
 }
