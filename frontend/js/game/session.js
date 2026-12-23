@@ -8,7 +8,7 @@ import {
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
-import { drawBubble, drawFlash, drawTitle, endTitle, titleAnimating } from '../render/scene.js';
+import { drawBubble, drawFlash, drawBlowingTitle, drawTitle, endTitle, titleAnimating } from '../render/scene.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
     canvas, clientId, gameActive, viewSize,
@@ -142,10 +142,18 @@ function paintScene(scene) {
     const continueBtn = byId('continueSceneBtn');
     skipBtn.hidden = !scene;
     continueBtn.hidden = !(scene && scene.canContinue);
-    if (!scene) { endTitle(); return; }
-    scene.bubbles.forEach(drawBubble);
-    if (scene.flash) drawFlash(scene.flash);
-    if (scene.title) drawTitle(scene.title, scene.titleOnWhite);
-    else endTitle();
+    if (scene && scene.title) {
+        scene.bubbles.forEach(drawBubble);
+        if (scene.flash) drawFlash(scene.flash);
+        drawTitle(scene.title, scene.titleOnWhite);
+    } else {
+        endTitle(); // a title that was up now blows away, over the room
+        if (scene) {
+            scene.bubbles.forEach(drawBubble);
+            if (scene.flash) drawFlash(scene.flash);
+        }
+        drawBlowingTitle();
+    }
+    if (!scene) return;
     setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }
