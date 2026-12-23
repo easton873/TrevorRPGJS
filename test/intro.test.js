@@ -160,7 +160,7 @@ describe('the intro room', () => {
         }
         assert.ok(seen >= player.pos.y - 1, 'it got to you: ' + seen);
 
-        // when it hits, the screen goes solid white for half a second (no fade), and the wizard is gone under it
+        // when it hits, the screen goes solid white (no fade) for half a second, and a second more before the title comes in, and the wizard is gone under it
         tickUntil(() => frame().flash !== undefined);
         assert.strictEqual(guy(), undefined, 'the hexagon went under the flash');
         const levels = [frame().flash];
@@ -169,7 +169,7 @@ describe('the intro room', () => {
             if (frame().flash !== undefined) levels.push(frame().flash);
             assert.ok(levels.length < 100);
         }
-        assert.strictEqual(levels.length, sec(0.5), 'white for half a second');
+        assert.strictEqual(levels.length, sec(1.5), 'white for a second and a half');
         assert.ok(levels.every((level) => level === 1), 'solid, with no fade');
         assert.strictEqual(guy(), undefined, 'gone');
         assert.strictEqual(intro('a').enemies.length, 0);

@@ -552,7 +552,7 @@ function createIntroRoom(){
             {say: 'evil', text: "I know you will free me, it is your destiny"},
             {shoot: 'evil', at: 'trigger', duration: (INTRO_SPAWN.y - stop.y) / FRAME_RATE}, // a square every frame; the camera stays where it is for the bolt
             {parallel: [
-                {flash: 'white', hold: 0.5}, // the bolt hits: solid white, and the wizard is gone under it
+                {flash: 'white', hold: 1.5}, // the bolt hits: solid white (half a second for the hit, a second more before the title starts coming in), and the wizard is gone under it
                 {remove: 'evil'},
             ]},
             {title: "Multiplayer Trevor", on: 'white'}, // black letters on the white, until a player continues, and then the scene is over
