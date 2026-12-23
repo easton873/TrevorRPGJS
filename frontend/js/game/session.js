@@ -8,7 +8,7 @@ import {
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
 import { paintProjectiles } from '../render/projectiles.js';
-import { drawBubble, drawFlash, drawTitle } from '../render/scene.js';
+import { drawBubble, drawFlash, drawTitle, endTitle, titleAnimating } from '../render/scene.js';
 import { sendKey, socket } from '../net/socket.js';
 import {
     canvas, clientId, gameActive, viewSize,
@@ -79,13 +79,17 @@ export function handleGameState(game) {
     // Paint only the newest state once per animation frame. (A hidden tab stops
     // animation frames, and we don't want a backlog of stale frames to replay.)
     latestState = game.states[game.clientRooms[clientId]];
-    if (!paintScheduled) {
-        paintScheduled = true;
-        requestAnimationFrame(() => {
-            paintScheduled = false;
-            paintGame(latestState);
-        });
-    }
+    schedulePaint();
+}
+
+function schedulePaint() {
+    if (paintScheduled) return;
+    paintScheduled = true;
+    requestAnimationFrame(() => {
+        paintScheduled = false;
+        paintGame(latestState);
+        if (titleAnimating()) schedulePaint(); // smooth, rather than a step at each of the server's ticks
+    });
 }
 
 export function handleGameOver(data) {
@@ -138,9 +142,10 @@ function paintScene(scene) {
     const continueBtn = byId('continueSceneBtn');
     skipBtn.hidden = !scene;
     continueBtn.hidden = !(scene && scene.canContinue);
-    if (!scene) return;
+    if (!scene) { endTitle(); return; }
     scene.bubbles.forEach(drawBubble);
     if (scene.flash) drawFlash(scene.flash);
     if (scene.title) drawTitle(scene.title, scene.titleOnWhite);
+    else endTitle();
     setPrompt(isMobile ? '' : (scene.canContinue ? 'Press Enter to continue, Esc to skip' : 'Press Esc to skip'));
 }
