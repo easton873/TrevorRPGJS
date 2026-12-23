@@ -15,7 +15,8 @@ const { skipScene } = require('../server/scenes.js');
 const states = w.rooms;
 const town = states[0];
 const SUMMONER = 16, BANK = 17, HOSPITAL = 18, HOUSE = 19, BOSS = 4, STARTER = 1, BASIC = 12;
-const doors = (room) => room.friends.filter((f) => f.type == 'door');
+const doors = (room) => room.friends.filter((f) => f.type == 'door' && !f.disabled); // (a disabled door is there to look at and does nothing)
+const allDoors = (room) => room.friends.filter((f) => f.type == 'door');
 const npcs = (room) => room.friends.filter((f) => f.type != 'door').map((f) => f.type).sort();
 const arriveInTown = () => resetRoomsOnSafeArrival(states, town);
 const reachable = () => {
@@ -44,8 +45,26 @@ describe('the first run', () => {
         assert.deepStrictEqual(npcs(states[HOUSE]), ['trainer', 'upgrader']);
         assert.deepStrictEqual(npcs(states[HOSPITAL]), ['nurse']);
         assert.ok(!doors(town).some((d) => d.building && d.destination === BANK), 'the bank is built but its door is shut');
+        const bankDoor = allDoors(town).find((d) => d.building && d.destination === BANK);
+        assert.ok(bankDoor && bankDoor.disabled, 'but it is drawn: it is there, and does nothing');
+        assert.ok(allDoors(town).filter((d) => d.building).length === 3, 'all three buildings have their doors in the wall');
         assert.ok(doors(town).some((d) => d.building && d.destination === HOSPITAL), 'the hospital is open from the start');
         assert.ok(doors(town).some((d) => d.building && d.destination === HOUSE), 'and so is the house');
+    });
+
+    it('gives no prompt at the bank door until the first boss is beaten, and then it works', () => {
+        const stand = () => {
+            const door = allDoors(town).find((d) => d.building && d.destination === BANK);
+            const { player } = w.addPlayer(town, { x: door.landing.x, y: door.landing.y });
+            gameLoop(states);
+            const prompted = player.door !== null && player.door !== undefined;
+            delete town.players[Object.keys(town.players).find((id) => town.players[id] === player)];
+            return prompted;
+        };
+        assert.strictEqual(stand(), false, 'a shut door does nothing');
+        beat(SUMMONER);
+        arriveInTown();
+        assert.strictEqual(stand(), true, 'once the first boss is beaten it is a door like the others');
     });
 
     it('goes starter, basic spawner, summoner, and the summoner leads back to the safe place', () => {
