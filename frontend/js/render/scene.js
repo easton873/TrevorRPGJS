@@ -73,6 +73,7 @@ const LETTER_START_DISTANCE = 1.6; // in letter heights
 const FLY_FROM = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // above, right, below, left
 const BLOW_DELAY_MS = 60;     // between one letter starting to blow away and the next
 const BLOW_MS = 800;          // how long a letter takes to be gone
+const CARD_FADE_MS = 600;     // once the last letter is gone, the card fades away over this long
 const GRAIN = 3;              // pixels: a letter is blown away as grains this big
 let titleShown = null; // {text, onWhite, since}: which title is up, and when it appeared
 let blowing = null;    // {text, onWhite, start, layout, grains}: a title that is blowing away
@@ -138,8 +139,12 @@ export function endTitle() {
     titleShown = null;
 }
 
-function blowingLength(effect) {
+function blowingLettersLength(effect) {
     return (effect.layout.places.length - 1) * BLOW_DELAY_MS + BLOW_MS;
+}
+
+function blowingLength(effect) {
+    return blowingLettersLength(effect) + CARD_FADE_MS;
 }
 
 /** Whether a title is still flying in or blowing away (the game repaints every frame, not just on the server's ticks, while it is). */
@@ -185,7 +190,7 @@ export function drawTitle(text, onWhite) {
     ctx.restore();
 }
 
-/** The title that is blowing away, over the room (which has come back under it): the card stays solid until the letters are gone. Call every frame. */
+/** The title that is blowing away, over the room (which has come back under it): the card stays solid until the letters are gone, then fades. Call every frame. */
 export function drawBlowingTitle() {
     if (!blowing) return;
     const elapsed = performance.now() - blowing.start;
@@ -197,7 +202,11 @@ export function drawBlowingTitle() {
     const { layout, grains, onWhite } = blowing;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.globalAlpha = onWhite ? 1 : 0.96; // the card stays as it was until the last grain is gone, and then it is gone
+    // the card stays as it was until the last grain is gone, and then it fades away (the room, which the camera has
+    // already put back on you, shows through)
+    const lettersLength = blowingLettersLength(blowing);
+    const cardFade = elapsed <= lettersLength ? 1 : 1 - (elapsed - lettersLength) / CARD_FADE_MS;
+    ctx.globalAlpha = (onWhite ? 1 : 0.96) * cardFade;
     ctx.fillStyle = onWhite ? '#ffffff' : '#0b0807';
     ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.globalAlpha = 1;
