@@ -107,13 +107,20 @@ function closestInLine(ally, enemies, range){
     return best;
 }
 
-// A mage and a lich are the same ally: it walks toward enemies and, as soon as one is lined up with it (any side, or on
-// its own square), turns to face it and shoots, the bolt starting on the ally's own square. They only differ in the bolt.
+// A mage and a lich are the same ally: it walks toward enemies and shoots one it is facing and lined up with. If none is in
+// front it can pivot on the spot to one lined up on another side (or on its own square) and shoot it in the same turn. The
+// bolt starts on the ally's own square. They only differ in the bolt.
 function createBoltCaster(player, move, pos, type, image, bolt, spellName){
     function casterMove(state, ally){
-        const target = closestInLine(ally, state.enemies, ally.moves[ally.currentMove].range);
+        const range = ally.moves[ally.currentMove].range;
+        // As it always did, it shoots what it is facing. If that is nothing, it pivots on the spot (free, in the same turn)
+        // to whichever enemy is lined up on another side and shoots that instead, rather than walking to get the facing right.
+        const facing = findTargetInLine(ally, state.enemies, range);
+        const target = facing || closestInLine(ally, state.enemies, range);
         if (target){
-            ally.pos.direction = targetInLine(ally, target) || ally.pos.direction; // (on its square: keep facing)
+            if (!facing){
+                ally.pos.direction = targetInLine(ally, target) || ally.pos.direction; // (on its square: keep facing)
+            }
             let proj = createProjectile(state, ally, BAD);
             // its hits level up the summoner's spell, like a skeleton's hits do
             proj.xpOwner = ally.summoner;

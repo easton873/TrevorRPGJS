@@ -36,6 +36,14 @@ describe('the summoned lich', () => {
         });
     }
 
+    it('keeps shooting what it is facing, even if another enemy is closer behind it', () => {
+        enemyAt(10, 4);  // 6 up, the way it faces
+        enemyAt(10, 12); // 2 down, closer, behind it
+        act();
+        assert.strictEqual(bolts().length, 1);
+        assert.strictEqual(lich.pos.direction, w.UP, 'did not turn away from the one in front');
+    });
+
     it('hits an enemy standing on its own square', () => {
         const enemy = enemyAt(10, 10);
         const hp = enemy.hp;
