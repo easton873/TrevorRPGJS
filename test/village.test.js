@@ -125,7 +125,9 @@ describe('the cracks in the starter village', () => {
         const a = w.connect(engine, 'a');
         a.handle('joinGame', '#ff0000', 'Alice', 0);
         const village = engine.game.instances['village:a'];
-        assert.ok(village.decorations.length >= 9);
+        assert.strictEqual(village.decorations.length, 20);
+        assert.strictEqual(new Set(village.decorations.map((crack) => crack.x + ',' + crack.y)).size, 20, 'no two on one square');
+        assert.strictEqual(village.backgroundImage, 'dead_grass');
         const wallAt = (x, y) => village.obstacles.content.some((o) => o.picture &&
             x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
         village.decorations.forEach((crack) => {

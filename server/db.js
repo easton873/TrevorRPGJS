@@ -171,13 +171,14 @@ const TOWN_BUILDINGS = [
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
 });
 
-// Cracks in the walls of the buildings in the starter village (which is run down: nobody has moved in). Each is
+// Cracks in the walls of the buildings in the starter village (which is run down, with dead grass: nobody has moved in). Each is
 // [building, squares along from its left edge, squares down from its top, which of the three pictures]. A crack
 // is a picture over one square of wall (a decoration: see paint.js), so none of them may be a doorway.
 const VILLAGE_CRACKS = [
-    ["bank", 1, 1, 1], ["bank", 4, 3, 2], ["bank", 1, 5, 3],
+    ["bank", 1, 1, 1], ["bank", 4, 3, 2], ["bank", 1, 5, 3], ["bank", 3, 0, 1], ["bank", 0, 3, 3], ["bank", 5, 4, 2],
     ["hospital", 2, 2, 3], ["hospital", 6, 4, 1], ["hospital", 3, 6, 2], ["hospital", 7, 7, 3],
-    ["house", 1, 2, 2], ["house", 4, 1, 3], ["house", 3, 4, 1],
+    ["hospital", 0, 5, 2], ["hospital", 5, 1, 2], ["hospital", 1, 7, 1], ["hospital", 4, 3, 3],
+    ["house", 1, 2, 2], ["house", 4, 1, 3], ["house", 3, 4, 1], ["house", 0, 5, 3], ["house", 2, 0, 1], ["house", 4, 5, 2],
 ];
 function villageCracks(){
     return VILLAGE_CRACKS.map(function([name, across, down, picture]){
@@ -241,7 +242,7 @@ function createStartingVillage(){
         door.disabled = true;
         return door;
     });
-    const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, townObstacles, "grass", SAFE_PLACE, "passiveSong.mp3"),
+    const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, townObstacles, "dead_grass", SAFE_PLACE, "passiveSong.mp3"),
         TOWN_WIDTH, TOWN_HEIGHT);
     village.spawn = Object.assign({}, VILLAGE_SPAWN);
     village.decorations = villageCracks();
