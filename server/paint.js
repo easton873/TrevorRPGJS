@@ -182,6 +182,7 @@ function paintRoom(currState){
         friends: makePaintableFriends(currState.friends),
         allies: makePaintableGuys(currState.allies),
         obstacles: makePaintableObstacles(currState.obstacles),
+        decorations: currState.decorations, // pictures over squares (the cracks in the starter village's walls); most rooms have none
         gridsize: currState.gridsize,
         width: currState.width,
         height: currState.height,

@@ -171,6 +171,21 @@ const TOWN_BUILDINGS = [
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
 });
 
+// Cracks in the walls of the buildings in the starter village (which is run down: nobody has moved in). Each is
+// [building, squares along from its left edge, squares down from its top, which of the three pictures]. A crack
+// is a picture over one square of wall (a decoration: see paint.js), so none of them may be a doorway.
+const VILLAGE_CRACKS = [
+    ["bank", 1, 1, 1], ["bank", 4, 3, 2], ["bank", 1, 5, 3],
+    ["hospital", 2, 2, 3], ["hospital", 6, 4, 1], ["hospital", 3, 6, 2], ["hospital", 7, 7, 3],
+    ["house", 1, 2, 2], ["house", 4, 1, 3], ["house", 3, 4, 1],
+];
+function villageCracks(){
+    return VILLAGE_CRACKS.map(function([name, across, down, picture]){
+        const building = TOWN_BUILDINGS.find((one) => one.name == name);
+        return {image: "crack_" + picture, x: building.x + across, y: building.y + down};
+    });
+}
+
 // The cobblestone road: down the middle from the way to the rooms to where you spawn, with a branch to the
 // front of each building's door and to each NPC who stands in the open.
 function townRoads(){
@@ -229,6 +244,7 @@ function createStartingVillage(){
     const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, townObstacles, "grass", SAFE_PLACE, "passiveSong.mp3"),
         TOWN_WIDTH, TOWN_HEIGHT);
     village.spawn = Object.assign({}, VILLAGE_SPAWN);
+    village.decorations = villageCracks();
     const castleDoor = createBuildingExit(village, UP, 0);
     castleDoor.destination = null;
     castleDoor.instance = 'tutorial'; // a tutorial of their own

@@ -118,3 +118,22 @@ describe('the starting village', () => {
         assert.deepStrictEqual({ x: player.pos.x, y: player.pos.y }, { x: 5, y: 10 });
     });
 });
+
+describe('the cracks in the starter village', () => {
+    it('are pictures over squares of building wall (never a doorway), painted with the room', () => {
+        const engine = w.createEngine();
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        const village = engine.game.instances['village:a'];
+        assert.ok(village.decorations.length >= 9);
+        const wallAt = (x, y) => village.obstacles.content.some((o) => o.picture &&
+            x >= o.pos.x && x < o.pos.x + o.dimensions.x && y >= o.pos.y && y < o.pos.y + o.dimensions.y);
+        village.decorations.forEach((crack) => {
+            assert.match(crack.image, /^crack_[123]$/);
+            assert.ok(wallAt(crack.x, crack.y), 'a crack at ' + crack.x + ',' + crack.y + ' is on a wall');
+        });
+        const painted = JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states['village:a'];
+        assert.strictEqual(painted.decorations.length, village.decorations.length);
+        assert.strictEqual(w.rooms[0].decorations, undefined, 'the real town has none');
+    });
+});
