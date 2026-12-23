@@ -175,3 +175,15 @@ describe('the fountain', () => {
         assert.strictEqual(of(village, 'stone_tile').flatMap(cells).length, 20);
     });
 });
+
+describe('the castle going on past the map', () => {
+    it('is told to the client for the town and the village, and for no other room', () => {
+        const engine = w.createEngine();
+        const a = w.connect(engine, 'a');
+        a.handle('joinGame', '#ff0000', 'Alice', 0);
+        const painted = (id) => JSON.parse(JSON.stringify(w.gamePaint(engine.game, 'a'))).states[id];
+        assert.strictEqual(painted('village:a').beyondNorth, 'stone');
+        assert.strictEqual(w.rooms[0].beyondNorth, 'stone', 'the real town too');
+        assert.ok(w.rooms.slice(1).every((room) => room.beyondNorth === undefined));
+    });
+});

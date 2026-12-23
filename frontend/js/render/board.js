@@ -30,4 +30,20 @@ export function drawBoard(gameState){
             ctx.drawImage(image, x, y, size, size);
         }
     }
+    drawBeyondNorth(gameState);
+}
+
+// Past the north edge of the map: the same picture over and over, as far up as the view reaches (the castle going on and on).
+function drawBeyondNorth(gameState){
+    if (!gameState.beyondNorth || cameraY >= 0){
+        return;
+    }
+    const image = createImage(BACKGROUND_DIR + gameState.beyondNorth + ".png");
+    const left = Math.floor(cameraX);
+    const right = Math.ceil(cameraX + viewSize);
+    for (let row = Math.floor(cameraY); row < 0; ++row){
+        for (let column = left; column <= right; ++column){
+            ctx.drawImage(image, column * size, row * size, size, size);
+        }
+    }
 }

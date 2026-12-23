@@ -233,6 +233,11 @@ function fountain(dried){
     ];
 }
 
+// The castle: its wall runs along the north of the town and the village (with the gap the way in goes through), and the
+// same stone goes on, row after row, past the edge of the map for as far as anyone can see (the client draws it: see
+// drawBoard), so the castle looks as tall as the view is.
+const CASTLE_WALL_IMAGE = "stone";
+
 // The roads, the stone wall along the north (with the gap the way to the rooms goes through), the fountain and the buildings.
 // `dried`: the starter village's fountain has no water.
 function townObstacles(dried){
@@ -247,6 +252,7 @@ function initTownPlace(){
     const town = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, townFriends(false),
         obstacles, "grass", SAFE_PLACE, "passiveSong.mp3"), TOWN_WIDTH, TOWN_HEIGHT);
     town.spawn = TOWN_SPAWN;
+    town.beyondNorth = CASTLE_WALL_IMAGE;
     return town;
 }
 
@@ -272,6 +278,7 @@ function createStartingVillage(){
     const village = sized(createPlace(TOWN_WIDTH, emptyList, emptyList, doors, () => townObstacles(true), "dead_grass", SAFE_PLACE, "passiveSong.mp3"),
         TOWN_WIDTH, TOWN_HEIGHT);
     village.spawn = Object.assign({}, VILLAGE_SPAWN);
+    village.beyondNorth = CASTLE_WALL_IMAGE;
     village.decorations = villageCracks();
     const castleDoor = createBuildingExit(village, UP, 0);
     castleDoor.destination = null;
@@ -288,11 +295,14 @@ function createStartingVillage(){
     return village;
 }
 
-// The town's NPCs and building doors: all of them, or just whoever the bosses have unlocked so far.
+// The town's NPCs and building doors: all of them, or just whoever the bosses have unlocked so far. Every building's door is
+// always there to look at, but one that isn't unlocked yet is disabled (it does nothing, not even a prompt: see doorAction),
+// so a building can be added with `unlockedBy` and nothing else.
 function townFriends(onlyUnlocked){
     const open = (key) => !onlyUnlocked || !key || progress[key];
+    TOWN_BUILDINGS.forEach((building) => { building.door.disabled = !open(building.unlockedBy); });
     return TOWN_NPCS.filter((npc) => open(TOWN_UNLOCKED_BY.get(npc)))
-        .concat(TOWN_BUILDINGS.filter((building) => open(building.unlockedBy)).map((building) => building.door));
+        .concat(TOWN_BUILDINGS.map((building) => building.door));
 }
 
 // Puts in the town whoever has been unlocked so far. Only call it with the town's doors off (it keeps the NPCs).

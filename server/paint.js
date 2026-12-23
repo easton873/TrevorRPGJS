@@ -182,6 +182,7 @@ function paintRoom(currState){
         friends: makePaintableFriends(currState.friends),
         allies: makePaintableGuys(currState.allies),
         obstacles: makePaintableObstacles(currState.obstacles),
+        beyondNorth: currState.beyondNorth, // a picture that repeats past the north edge of the map, as far as can be seen (the castle)
         decorations: currState.decorations, // pictures over squares (the cracks in the starter village's walls); most rooms have none
         gridsize: currState.gridsize,
         width: currState.width,
