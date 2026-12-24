@@ -123,10 +123,9 @@
 
       <!-- Touch controls (shown on mobile only) -->
       <div id="phoneControls" class="touch-controls">
-        <button id="upBtn" class="touch-btn touch-btn--dpad touch-btn--up" type="button" aria-label="Up">&#9650;</button>
-        <button id="leftBtn" class="touch-btn touch-btn--dpad touch-btn--left" type="button" aria-label="Left">&#9664;</button>
-        <button id="rightBtn" class="touch-btn touch-btn--dpad touch-btn--right" type="button" aria-label="Right">&#9654;</button>
-        <button id="downBtn" class="touch-btn touch-btn--dpad touch-btn--down" type="button" aria-label="Down">&#9660;</button>
+        <div id="joystick" class="joystick" aria-hidden="true">
+          <div id="joystickKnob" class="joystick__knob"></div>
+        </div>
         <button id="toggleMoveBtn" class="touch-btn touch-btn--toggle" type="button" aria-label="Switch move">&#8644;</button>
         <div id="currentSpell" class="spell-badge" aria-live="polite" hidden>
           <span id="currentSpellName"></span>
