@@ -165,7 +165,7 @@ function stackRuns(walls){
 const TOWN_BUILDINGS = [
     {name: "bank", x: 13, y: 5, size: 6, side: DOWN, picture: "bank", unlockedBy: 'firstBossBeaten'},
     {name: "hospital", x: 29, y: 5, size: 8, side: LEFT, doorAt: 1, picture: "hospital"},
-    {name: "house", x: 12, y: 18, size: 6, side: RIGHT, picture: "house"},
+    {name: "house", x: 12, y: 18, size: 6, side: DOWN, picture: "house"},
 ].map(function(building){
     const spot = buildingDoorSpot(building);
     return Object.assign(building, {door: createBuildingDoor(spot.x, spot.y, building.side, null)});
@@ -326,12 +326,12 @@ function initHospitalPlace(){
     return hospital;
 }
 
-// The inside of the house: 8 by 8 on a wooden floor, you come in by the door on the right, the upgrader is at the north
+// The inside of the house: 8 by 8 on a wooden floor, you come in by the door at the bottom, the upgrader is at the north
 // end and the trainer at the west end.
 function initHousePlace(){
     const house = sized(createPlace(8, emptyList, emptyList, [upgraderNpc, trainerNpc], emptyObstacles, "wood_floor", SAFE_PLACE,
         "passiveSong.mp3"), 8, 8);
-    house.friends.push(createBuildingExit(house, RIGHT, 0));
+    house.friends.push(createBuildingExit(house, DOWN, 0));
     return house;
 }
 
