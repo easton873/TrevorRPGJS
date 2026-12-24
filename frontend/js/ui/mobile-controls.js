@@ -2,13 +2,10 @@ import { KEY } from '../config.js';
 import { sendKey } from '../net/socket.js';
 import { cameraY, viewSize } from '../state.js';
 import { byId } from './dom.js';
+import { initJoystick } from './joystick.js';
+import { startRepeat } from './key-repeat.js';
 
 const interactBtn = byId('interactBtn');
-
-// Mimic keyboard auto-repeat: fire once on press, then after a short delay
-// keep firing at a steady rate until the button is released.
-const REPEAT_DELAY_MS = 400;
-const REPEAT_INTERVAL_MS = 100;
 
 function bind(id, keyCode, { repeat = false } = {}) {
     const btn = byId(id);
@@ -17,22 +14,16 @@ function bind(id, keyCode, { repeat = false } = {}) {
         return;
     }
 
-    let delayTimer = null;
-    let repeatTimer = null;
-
+    let held = null;
     const stop = () => {
-        clearTimeout(delayTimer);
-        clearInterval(repeatTimer);
-        delayTimer = repeatTimer = null;
+        if (held) held.stop();
+        held = null;
     };
 
     btn.addEventListener('pointerdown', (e) => {
         e.preventDefault();
         stop();
-        sendKey(keyCode);
-        delayTimer = setTimeout(() => {
-            repeatTimer = setInterval(() => sendKey(keyCode), REPEAT_INTERVAL_MS);
-        }, REPEAT_DELAY_MS);
+        held = startRepeat(() => sendKey(keyCode));
     });
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
         btn.addEventListener(type, stop);
@@ -41,10 +32,7 @@ function bind(id, keyCode, { repeat = false } = {}) {
 }
 
 export function initMobileControls() {
-    bind('upBtn', KEY.UP, { repeat: true });
-    bind('leftBtn', KEY.LEFT, { repeat: true });
-    bind('rightBtn', KEY.RIGHT, { repeat: true });
-    bind('downBtn', KEY.DOWN, { repeat: true });
+    initJoystick();
     bind('shootingBtn', KEY.SHOOT, { repeat: true });
     bind('toggleMoveBtn', KEY.TOGGLE_MOVE);
     bind('skipSceneBtn', KEY.SKIP_SCENE);

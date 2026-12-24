@@ -6,8 +6,6 @@
 .is-mobile {
   --btn: clamp(52px, 19vh, 80px);
   --btn-border: 2px;
-  --dpad-left: 4vw;
-  --dpad-bottom: 4vh;
 }
 
 /* No double-tap zoom, pinch zoom, text selection or long-press callouts */
@@ -27,7 +25,7 @@
 
 .is-mobile .game-layout { padding: 2.5vh 8px; }
 /* Sit the map right up against the HUD (which is on the right), so the HUD never covers the map.
-   On a small phone that leaves the map reaching under the d-pad, which is the lesser evil. */
+   On a small phone that leaves the map reaching under the joystick, which is the lesser evil. */
 .is-mobile .canvas-wrap {
   justify-content: flex-end;
   padding-right: calc(min(24vw, 240px) + 16px);
@@ -142,26 +140,33 @@
 }
 .touch-btn:active { background: rgba(217, 164, 65, .45); }
 
-/* The d-pad: up above down with a small gap between them (half the old middle button's), and left and right at the sides,
-   centered between them. Where buttons touch they sit edge to edge with their borders overlapping, rounded only on the
-   outside, so there is no space between those. */
-.touch-btn--dpad { border-radius: 0; }
-.touch-btn--up    { border-top-left-radius: 16px; border-top-right-radius: 16px; }
-.touch-btn--left  { border-top-left-radius: 16px; border-bottom-left-radius: 16px; }
-.touch-btn--right { border-top-right-radius: 16px; border-bottom-right-radius: 16px; }
-.touch-btn--down  { border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
-.is-mobile {
-  --dpad-btn: calc(var(--btn) * .85); /* a smidge smaller than the other buttons, so the pad sits tighter */
-  --pitch: calc(var(--dpad-btn) - var(--btn-border)); /* one button along, less the border they share */
-  --dpad-gap: calc(var(--dpad-btn) / 2 - var(--btn-border)); /* between up and down: half of what a button between them took */
-  --dpad-side-bottom: calc(var(--dpad-bottom) + var(--dpad-btn) / 2 + var(--dpad-gap) / 2); /* left and right: level with the middle of that gap */
+/* The floating joystick (js/ui/joystick.js). It rests faintly in the bottom left corner to show where to go, and jumps
+   to the thumb when it comes down. It never takes touches itself: the whole left half of the screen does. */
+.is-mobile .screen--game { touch-action: none; } /* dragging must not scroll the page, which would cancel the touch */
+.is-mobile .joystick {
+  --stick: calc(var(--btn) * 1.8);
+  position: fixed;
+  left: calc(4vw + var(--stick) / 2); /* where its middle is */
+  top: calc(100% - 6vh - var(--stick) / 2);
+  width: var(--stick);
+  height: var(--stick);
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  border: var(--btn-border) solid var(--border-gold);
+  border-radius: 50%;
+  background: rgba(27, 21, 16, .45);
+  opacity: .5;
+  pointer-events: none;
 }
-.touch-btn--up    { left: calc(var(--dpad-left) + var(--pitch));     bottom: calc(var(--dpad-bottom) + var(--dpad-btn) + var(--dpad-gap)); }
-.touch-btn--down  { left: calc(var(--dpad-left) + var(--pitch));     bottom: var(--dpad-bottom); }
-.touch-btn--left  { left: var(--dpad-left);                          bottom: var(--dpad-side-bottom); }
-.touch-btn--right { left: calc(var(--dpad-left) + var(--pitch) * 2); bottom: var(--dpad-side-bottom); }
-
-.touch-btn--dpad { width: var(--dpad-btn); height: var(--dpad-btn); font-size: calc(var(--dpad-btn) * .4); }
+.is-mobile .joystick--active { opacity: 1; }
+.joystick__knob {
+  position: absolute;
+  inset: 27%;
+  border-radius: 50%;
+  background: rgba(217, 164, 65, .7);
+  border: var(--btn-border) solid var(--gold-bright);
+  box-sizing: border-box;
+}
 
 .touch-btn--shoot  { right: 4vw; bottom: 6vh; border-color: var(--hp-light); color: var(--hp-light); }
 .touch-btn--toggle { right: calc(4vw + var(--btn) + 12px); bottom: 6vh; border-color: #e0802a; color: #e0802a; }
