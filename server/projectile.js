@@ -6,6 +6,7 @@ const { createSkeleton, createGhost, createLich } = require('./allies.js');
 const {UP, LEFT, DOWN, RIGHT, EVERYONE, SAFE_PLACE, BATTLE_PLACE} = require('./constants.js');
 const { createSlowEffect, createSpeedBoostEffect, createFreezeEffect, createInvincibleEffect, createRegenEffect, createFireWardEffect, createHealthBoostEffect, createManaBoostEffect, createManaRegenBoostEffect, giveEffect } = require('./effects.js');
 const { lookUpObstacle, removeObstacle, createWallRing, placeTemporaryWall } = require('./obstacles.js');
+const { giveShield } = require('./shield.js');
 const {removeItem, returnTargets, getDistance, containsAttribute} = require("./utils");
 
 module.exports = {
@@ -38,6 +39,7 @@ function fireOrbBolt(orb, state){
     bolt.damage = orb.boltDamage;
     bolt.range = orb.boltRange;
     bolt.numUses = 1;
+    bolt.blockable = true;
     bolt.xpName = "magicorb"; // its hits level up the orb spell, not magic bolt
     state.projectiles.push(bolt);
 }
@@ -85,6 +87,7 @@ function createProjectile(state, player, targets, startPos){
         proj.damage = move.damage;
         proj.range = move.range;
         proj.numUses = numUses;
+        proj.blockable = true; // a shield stops it (see shield.js)
         return proj;
     }
 
@@ -119,11 +122,13 @@ function createProjectile(state, player, targets, startPos){
         proj.numUses = numUses;
         proj.duration = move.duration;
         proj.magnitude = move.magnitude;
+        proj.blockable = true;
         return proj;
     }
 
     function targetedProj(pos, targetTeam, numUses, moveFunc, target, checkCollision, onCollision){
         let proj = simpleProj(pos, targetTeam, numUses, moveFunc, checkCollision, onCollision);
+        proj.blockable = moveFunc === seekerSeekTarget; // beams and chains land at once; only a seeker flies
         proj.target = target;
         return proj;
     }
@@ -169,6 +174,7 @@ function createProjectile(state, player, targets, startPos){
             // Handled like the area spells: it hurts whatever it overlaps on every collision check and
             // is never used up (numUses stays 1).
             let orb = simpleProj(playersPosPos, targets, 1, moveOrb, checkSingleCollision, singleAreaOnCollision);
+            orb.blockable = false;  // it goes through what it touches; a shield only takes its damage
             orb.ticks = 0;          // frames since it was cast; it moves on every other one
             orb.shots = 0;          // bolts fired so far, which picks the next direction
             orb.boltDamage = move.boltDamage;
@@ -231,6 +237,15 @@ function createProjectile(state, player, targets, startPos){
             return ghostseeker;
         case "invincible":
             return effectProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, invincibleOnCollision);
+        case "give shield": {
+            // starts on the caster's own square but can't hit them
+            let giver = effectProj(playersPosPos, targets * -1, 1, moveStraight, checkOtherThanShooterCollision, giveShieldOnCollision);
+            giver.blockable = false;
+            giver.spell = move;
+            giver.shieldHp = move.hp;
+            giver.shieldRange = move.shieldRange;
+            return giver;
+        }
         case "regen":
             let regen = simpleProj(inFront(player.pos, player.pos.direction), targets * -1, 1, moveStraight, checkSingleCollision, regenOnCollision);
             regen.duration = move.duration;
@@ -446,6 +461,15 @@ function checkSingleCollision(proj, enemy, state){
     }
 }
 
+function checkOtherThanShooterCollision(proj, guy, state){
+    return guy === proj.shooter ? null : checkSingleCollision(proj, guy, state);
+}
+
+function giveShieldOnCollision(proj, guy, state){
+    baseOnCollision(proj, guy, state);
+    giveShield(guy, proj.shieldHp, proj.shieldRange, proj.spell);
+}
+
 function checkCorpseCollision(proj, obstacle, state){
     if(obstacle.dead && proj.numUses > 0 && posEqual(obstacle.pos, proj.pos)){
         return obstacle;
@@ -540,6 +564,7 @@ function ghostCorpseOnCollision(proj, corpse, state){
 
 // A projectile that hurts what it hits, sets off `explosion` right there and is used up.
 function burstOnCollision(proj, enemy, state, explosion){
+    explosion.shooter = proj.shooter; // so a shield knows whose blast it is (it doesn't hurt the shooter's own side)
     enemy.takeDamage(enemy, proj.damage);
     state.projectiles.push(explosion);
     proj.range = 1;

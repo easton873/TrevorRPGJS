@@ -9,6 +9,7 @@ const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard } = r
 const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
+const { applyShields } = require('./shield.js');
 const { runScenes, resetScenes } = require('./scenes.js');
 
 module.exports = {
@@ -52,6 +53,10 @@ function moveAllProjectiles(state){
 
 function checkProjectileCollisions(state){
     state.projectiles.forEach(function(proj){
+        applyShields(state, proj); // a shield between the proj and its target takes the hit first
+        if (proj.blockable && proj.numUses <= 0){
+            return; // a shield used it up
+        }
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){

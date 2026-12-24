@@ -3,7 +3,7 @@
 import { playMusic } from '../audio/music.js';
 import { drawBoard, startFrame } from '../render/board.js';
 import {
-    drawAlly, drawDecoration, drawEnemy, drawFriend, drawObstacle, paintMyPlayer, paintPlayer
+    drawAlly, drawDecoration, drawEnemy, drawFriend, drawObstacle, drawShield, paintMyPlayer, paintPlayer
 } from '../render/entities.js';
 import { loadAllImages, preloadMoveImages } from '../render/images.js';
 import { fetchStatic } from '../net/static-data.js';
@@ -134,6 +134,8 @@ function paintGame(state) {
     }
     state.enemies.forEach(drawEnemy);
     state.allies.forEach(drawAlly);
+    // shields go over everyone, so they can be seen through
+    Object.values(state.players).concat(state.allies, state.enemies).forEach(drawShield);
     paintScene(state.scene);
 }
 

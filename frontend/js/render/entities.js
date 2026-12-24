@@ -1,6 +1,6 @@
 import { UP, DOWN, LEFT, RIGHT, NPC_IMAGE_DIR, ENEMY_IMAGE_DIR, DECOR_DIR, BACKGROUND_DIR, ALLY_DIR } from '../config.js';
 import { ctx, size, bgColor } from '../state.js';
-import { RED_COLOR, BLUE_COLOR, LIME_COLOR, WHITE_COLOR } from './colors.js';
+import { RED_COLOR, BLUE_COLOR, LIME_COLOR, WHITE_COLOR, YELLOW_COLOR } from './colors.js';
 import { createImage, getDirectionInFileName } from './images.js';
 import { getHeroSprite, heroStillImage } from './hero-sprites.js';
 import { isMobile } from '../util/device.js';
@@ -19,6 +19,28 @@ export function drawPlayer(player){
     if (sprite){
         ctx.drawImage(sprite, x, y, size, size);
     }
+}
+
+// A shield: yellow squares in a ring `range` squares out from whoever has it (the 8 squares around them
+// at range 1). It fades as its health runs down.
+export function drawShield(guy){
+    const shield = guy.shield;
+    if (!shield || !guy.pos){
+        return;
+    }
+    const range = shield.range;
+    const strength = Math.max(0, Math.min(1, shield.hp / shield.totalHp));
+    ctx.save();
+    ctx.globalAlpha = 0.3 + 0.5 * strength;
+    ctx.fillStyle = YELLOW_COLOR;
+    for (let dy = -range; dy <= range; ++dy){
+        for (let dx = -range; dx <= range; ++dx){
+            if (Math.max(Math.abs(dx), Math.abs(dy)) === range){
+                ctx.fillRect((guy.pos.x + dx) * size, (guy.pos.y + dy) * size, size, size);
+            }
+        }
+    }
+    ctx.restore();
 }
 
 export function paintMyPlayer(state, playerState){

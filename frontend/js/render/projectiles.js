@@ -171,6 +171,9 @@ export function drawProjectile(proj){
             case "regen":
                 drawMagicbolt(proj, PINK_COLOR);
                 break;
+            case "give shield":
+                drawMagicbolt(proj, YELLOW_COLOR);
+                break;
             case "damageauraproj":
                 drawMagicbolt(proj, PURPLE_COLOR);
                 break;

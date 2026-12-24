@@ -243,6 +243,7 @@ function removeAllEffects(guy){
         endEffect(guy.effects[key]);
     }
     guy.effects = {};
+    guy.shield = null; // a shield goes the same way: town and respawning cleanse it
 }
 
 

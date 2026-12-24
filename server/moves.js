@@ -33,6 +33,8 @@ module.exports = {
     createShadowball,
     createPlaceWall,
     createRemoveWall,
+    createShield,
+    createGiveShield,
     spellPrice,
 }
 
@@ -42,6 +44,7 @@ const {UP, LEFT, DOWN, RIGHT, MAGIC_BOLT_COST, FIRE_BALL_COST,
     CLASSIC_CLASS, HEAL_CLASS, EFFECT_CLASS, SUMMON_CLASS, NECRO_CLASS, DEFENSE_CLASS} = require('./constants.js');
 const {createSummon} = require('./allies');
 const { createProjectile, createWallWaveProjectile } = require('./projectile.js');
+const { giveShield } = require('./shield.js');
 const { createWallRing, createMoatRing, placeTemporaryWall } = require('./obstacles.js');
 const { inFront, checkMove, createStateBounds } = require('./algorithm/move.js');
 
@@ -54,6 +57,7 @@ const WALL_WAVE_TYPE = "wallwave";
 const TELEPORT_TYPE = "teleport";
 const TELEPORT_ROOM_TYPE = "teleport room";
 const SET_TIER_TYPE = "set tier";
+const SHIELD_TYPE = "shield";
 
 const TELEPORT_DISTANCE = 5;
 // How far each teleport turns from the way the player is facing: the directions run clockwise
@@ -90,6 +94,9 @@ function doMove(state, player, targets){
             break;
         case SUM_TYPE:
             state.allies.push(createSummon(state, player, move));
+            break;
+        case SHIELD_TYPE:
+            giveShield(player, move.hp, move.range, move); // no xp for casting it: it levels as it blocks
             break;
         case WALL_TYPE:
             createWallRing(state, player.pos, move.duration, move.range);
@@ -312,6 +319,36 @@ function createRingOfWalls(duration){
     move.range = 2; // how far out the walls stand (the ring's radius): 2 leaves a 3x3 clear space
     move.upgrades = [createAmountUpgrade("duration", 10, UP),
     createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
+}
+
+// A ring of yellow squares around the caster that moves with them and has `hp` of its own. It stops the
+// single shots aimed at the caster (a shot with several uses left only loses one per tick it overlaps, so
+// it can get through), while waves only damage it. Enemies walk through it. `range` is how far out the ring
+// stands: 1 is the 8 squares around the caster, and each point makes it a bigger ring. Every hit on the
+// shield levels the spell. A new cast brings it back to full health.
+function createShield(hp, range){
+    let move = createMove("shield", SHIELD_TYPE, 10, 600);
+    move.hp = hp;
+    move.range = range;
+    move.upgrades = [createAmountUpgrade("hp", 5, UP),
+    createUpgrade("range", UP),
+    createMaxUpgrade("cost", DOWN, 1)];
+    return tagDefense(move);
+}
+
+// Flies up to `range` squares (it starts on the caster's square but can't hit the caster) and gives the
+// first ally it hits a shield, like the shield spell's. `hp` and `shieldRange` are the shield's health and
+// distance out. Every hit on one of those shields levels this spell.
+function createGiveShield(range, hp, shieldRange){
+    let move = createMove("give shield", PROJ_TYPE, 8, 500);
+    move.range = range;
+    move.hp = hp;
+    move.shieldRange = shieldRange;
+    move.upgrades = [createUpgrade("range", UP),
+    createAmountUpgrade("hp", 5, UP),
+    createUpgrade("shieldRange", UP),
     createMaxUpgrade("cost", DOWN, 1)];
     return tagDefense(move);
 }
@@ -819,6 +856,8 @@ function createAll(){
         moat: createMoat(2, 200),
         "hole moat": createHoleMoat(200),
         "remove wall": createRemoveWall(15),
+        shield: createShield(10, 1),
+        "give shield": createGiveShield(20, 10, 1),
         "remove wall wave": createRemoveWallWave(WAVE_RANGE),
         "wall wave": createWallWave(6, 100),
         heal: createHeal(-3, 15),

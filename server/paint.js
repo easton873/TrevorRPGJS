@@ -2,6 +2,7 @@
 
 const { NECRO_CLASS } = require('./constants.js');
 const { roomOf } = require('./rooms.js');
+const { paintableShield } = require('./shield.js');
 const { describeScene } = require('./scenes.js');
 
 module.exports = { gamePaint, paintableNpcPlayer };
@@ -55,6 +56,7 @@ function makePaintableGuys(enemies){
             segments: enemy.segments,
             shape: enemy.shape,
             picture: enemy.picture,
+            shield: paintableShield(enemy),
         }
         if (enemy.pos){
             paintableEnemy.pos = enemy.pos;
@@ -168,6 +170,7 @@ function makePaintablePlayers(players){
             seesDead: seesDead(currPlayer),
             effects: effectNames(currPlayer),
             image: currPlayer.image,
+            shield: paintableShield(currPlayer),
         };
         paintablePlayers[key] = player;
     }
