@@ -34,13 +34,34 @@ describe('bank runner', () => {
         p.pos.y = 12;
     });
 
-    it('is hired at the hirer, one at a time', () => {
-        const runner = hire();
-        assert.strictEqual(runner.type, 'runner');
-        atHirer(500);
+    it('is hired at the hirer for 50 gold, and you can have more than one', () => {
+        assert.strictEqual(HIRES.runner.cost, 50);
+        assert.strictEqual(hire().type, 'runner');
+        atHirer(80);
         ask('hire', 'runner');
-        assert.strictEqual(p.party.length, 1);
-        assert.strictEqual(p.gold, 500);
+        assert.strictEqual(p.party.length, 2);
+        assert.strictEqual(p.gold, 30);
+    });
+
+    it('sends one runner at a time, the nearest, even when two share a square', () => {
+        const first = hire();
+        hire();
+        const second = p.party[1];
+        goOut();
+        field.enemies.length = 0;
+        p.gold = 10;
+        w.tick();
+        assert.strictEqual(p.npc.pos, first.pos, 'both on your square: the first one');
+        ask('sendRunner');
+        assert.deepStrictEqual(p.party, [second]);
+        assert.deepStrictEqual([p.gold, p.savings], [0, 10]);
+
+        p.gold = 5;
+        w.tick();
+        assert.strictEqual(p.npc.pos, second.pos);
+        ask('sendRunner');
+        assert.strictEqual(p.party.length, 0);
+        assert.deepStrictEqual([p.savings, p.away.length], [15, 2]);
     });
 
     it('takes your gold to the bank from out in the field, and is back when you are', () => {

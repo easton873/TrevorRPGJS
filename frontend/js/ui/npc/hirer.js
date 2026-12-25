@@ -16,8 +16,7 @@ function refresh() {
     partyView.textContent = player.roster.length + " / " + getPlayer().partyCap;
     const full = player.roster.length >= getPlayer().partyCap;
     rows.forEach(({ hire, button }) => {
-        const hasOne = hire.runner && player.roster.includes(hire.name); // one runner each
-        button.disabled = full || hasOne || player.gold < hire.cost;
+        button.disabled = full || player.gold < hire.cost;
     });
 }
 

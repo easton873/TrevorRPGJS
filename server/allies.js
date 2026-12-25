@@ -2,8 +2,8 @@ const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
     // Fights like the dog but tougher and harder-hitting (sprites: frontend/res/ally/soldier_*.png)
     soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3},
-    // Doesn't fight: takes your gold to the bank when you tell him to (see runner.js for how he moves). One at a time.
-    runner: {name: "runner", cost: 100, hp: 30, damage: 0, range: 0, speed: 1, runner: true},
+    // Doesn't fight: takes your gold to the bank when you tell him to (see runner.js for how he moves).
+    runner: {name: "runner", cost: 50, hp: 30, damage: 0, range: 0, speed: 1, runner: true},
 };
 const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new player can hire; the trainer raises it (player.partyCap)
 
@@ -200,7 +200,6 @@ function createPartyMember(player, hire){
 function hireMember(player, state, name){
     if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
     if (player.roster.length >= player.partyCap) return null; // fallen members still count: they come back
-    if (HIRES[name].runner && player.roster.includes(name)) return null; // one runner, so one trip to the bank
     player.roster.push(name);
     return addMember(player, state, name);
 }
@@ -248,8 +247,16 @@ function dropParty(player, state){
 const TALKING_DISTANCE = 1.5; // next to you, corners included
 const SENDING_DISTANCE = 3;   // he may have dodged a step or two while you were reading
 
-function runnerOf(player, state){
-    return player.party.find((member) => HIRES[member.type] && HIRES[member.type].runner && state.allies.includes(member));
+// However many of their runners are around, a player deals with one at a time: the nearest (the first hired, if
+// two are as near as each other). Null if none is within `range`.
+function nearestRunner(player, state, range){
+    let nearest = null;
+    for (const member of player.party){
+        if (!HIRES[member.type] || !HIRES[member.type].runner || !state.allies.includes(member)) continue;
+        const distance = getDistance(member.pos, player.pos);
+        if (distance <= range && (!nearest || distance < getDistance(nearest.pos, player.pos))) nearest = member;
+    }
+    return nearest;
 }
 
 /**
@@ -257,9 +264,8 @@ function runnerOf(player, state){
  * place in the party) until the player is back in a safe place. Returns true if he went.
  */
 function sendRunner(player, state){
-    const runner = runnerOf(player, state);
+    const runner = nearestRunner(player, state, SENDING_DISTANCE);
     if (player.hp <= 0 || !runner || !(player.gold > 0)) return false;
-    if (getDistance(runner.pos, player.pos) > SENDING_DISTANCE) return false;
     player.savings += player.gold;
     player.gold = 0;
     if (state.type != SAFE_PLACE){
@@ -281,8 +287,8 @@ function handleRunners(state){
             });
         }
         if (player.npc && player.npc.type === "runner") player.npc = null;
-        const runner = runnerOf(player, state);
-        if (runner && !player.npc && getDistance(runner.pos, player.pos) <= TALKING_DISTANCE){
+        const runner = nearestRunner(player, state, TALKING_DISTANCE);
+        if (runner && !player.npc){
             player.npc = {type: "runner", pos: runner.pos};
         }
     }
