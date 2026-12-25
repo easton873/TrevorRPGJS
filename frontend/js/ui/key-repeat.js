@@ -15,7 +15,6 @@ export function startRepeat(fire, { delayed = true } = {}) {
     else run();
 
     return {
-        running: () => repeatTimer !== null,
         stop() {
             clearTimeout(delayTimer);
             clearInterval(repeatTimer);

@@ -54,15 +54,14 @@ export function initJoystick() {
 
     const walk = (key) => {
         if (key === held) return;
-        // Turning while already on the run carries straight on; otherwise it's one step, a pause, then running.
-        const running = repeat !== null && repeat.running();
         stopWalking();
         if (key === null) return;
         held = key;
+        // Walks steadily from the start, as a held key does once it's repeating: no single step and pause first.
         repeat = startRepeat(() => {
             if (screen.hidden) release(); // e.g. died with the thumb still down
             else sendKey(key);
-        }, { delayed: !running });
+        }, { delayed: false });
     };
 
     screen.addEventListener('pointerdown', (e) => {
