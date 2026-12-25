@@ -290,7 +290,7 @@ export function drawAlly(ally){
         drawDurationBar(ally, x, y);
         return;
     }
-    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer" || ally.type == "mage"){
+    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer" || ally.type == "mage" || ally.type == "runner"){
         // the wizard sprite, in the ally's color (the caster's own, for copies of the caster)
         const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
         if (sprite){

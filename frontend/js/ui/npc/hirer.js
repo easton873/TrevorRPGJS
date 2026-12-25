@@ -16,7 +16,8 @@ function refresh() {
     partyView.textContent = player.roster.length + " / " + getPlayer().partyCap;
     const full = player.roster.length >= getPlayer().partyCap;
     rows.forEach(({ hire, button }) => {
-        button.disabled = full || player.gold < hire.cost;
+        const hasOne = hire.runner && player.roster.includes(hire.name); // one runner each
+        button.disabled = full || hasOne || player.gold < hire.cost;
     });
 }
 
@@ -26,7 +27,10 @@ function createRows() {
             class: 'btn btn--sm', type: 'button', text: 'Hire for ' + hire.cost,
             onclick: () => act('hire', hire.name),
         });
-        const stats = hire.hp + " HP \u00b7 " + hire.damage + " damage \u00b7 fights enemies within " + hire.range + " squares of you";
+        const does = hire.runner
+            ? "doesn't fight \u00b7 takes your gold to the bank when you tell him to"
+            : hire.damage + " damage \u00b7 fights enemies within " + hire.range + " squares of you";
+        const stats = hire.hp + " HP \u00b7 " + does;
         hireList.append(el('div', { class: 'hire' }, [
             el('div', {}, [el('div', { class: 'hire__name', text: hire.name }), el('div', { class: 'hire__stats', text: stats })]),
             button,

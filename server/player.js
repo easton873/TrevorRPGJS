@@ -31,6 +31,7 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.door = null;
     player.npc = null;
     player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
+    player.away = []; // the bank runner while he is on his way to the bank (see allies.js)
     player.partyCap = START_PARTY_CAP; // how many people they can hire; the trainer sells more
     player.roster = []; // the names of everyone hired: the dead come back when the player reaches a safe place
     player.id = id;

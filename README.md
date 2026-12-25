@@ -55,6 +55,14 @@ The start of the game is a chain of cut scenes in rooms made for just one player
 the castle as you walk up the road), then the tutorial, then the intro (a black hexagon, a short talk and a shot),
 and then the shared town. The first boss room has a small example too.
 
+## The bank runner
+
+A hire for people who want to save their gold without walking back. Stand next to him, talk to him and he takes all
+the gold you are carrying to your savings. Out in the field he is then gone until you are back in a safe place, so it
+is one deposit per trip, and you can only have one runner. He takes a place in your party and doesn't fight: until you
+send him, he side steps shots, hides from enemies and stays near you (`server/runner.js`). If he falls, the nurse can
+bring him back.
+
 ## Architecture: the browser tab hosts the game
 
 The game engine (`server/`) doesn't care how players connect:

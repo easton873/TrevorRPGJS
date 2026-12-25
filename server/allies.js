@@ -2,6 +2,8 @@ const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
     // Fights like the dog but tougher and harder-hitting (sprites: frontend/res/ally/soldier_*.png)
     soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3},
+    // Doesn't fight: takes your gold to the bank when you tell him to (see runner.js for how he moves). One at a time.
+    runner: {name: "runner", cost: 100, hp: 30, damage: 0, range: 0, speed: 1, runner: true},
 };
 const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new player can hire; the trainer raises it (player.partyCap)
 
@@ -18,15 +20,18 @@ module.exports = {
     reviveMember,
     movePartyToRoom,
     dropParty,
+    sendRunner,
+    handleRunners,
 }
 
-const {GOOD, BAD, UP, RIGHT, DOWN, LEFT} = require('./constants');
+const {GOOD, BAD, UP, RIGHT, DOWN, LEFT, SAFE_PLACE} = require('./constants');
 const { createMagicBolt, createLichBolt, createHeal, createAll, xpBusiness } = require('./moves');
 const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
 const { chaseTarget, targetInLine, seekTarget, findClosest, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
 const { getDistance } = require('./utils');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
+const { runnerMove } = require('./runner.js');
 
 function createSummon(state, player, move){
     switch(player.currentMove){
@@ -185,8 +190,9 @@ function createPartyMember(player, hire){
         }
     }
     const stats = {hp: hire.hp, speed: hire.speed, duration: Infinity};
-    let member = createAlly(player.pos, hire.name, stats, hire.name, memberMove, player);
+    let member = createAlly(player.pos, hire.name, stats, hire.name, hire.runner ? runnerMove : memberMove, player);
     member.damage = hire.damage;
+    if (hire.runner) member.color = RUNNER_COLOR; // drawn as the wizard sprite in gold
     return member;
 }
 
@@ -194,6 +200,7 @@ function createPartyMember(player, hire){
 function hireMember(player, state, name){
     if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
     if (player.roster.length >= player.partyCap) return null; // fallen members still count: they come back
+    if (HIRES[name].runner && player.roster.includes(name)) return null; // one runner, so one trip to the bank
     player.roster.push(name);
     return addMember(player, state, name);
 }
@@ -233,6 +240,52 @@ function dropParty(player, state){
     });
     player.party.length = 0;
     player.roster.length = 0;
+    player.away.length = 0;
+}
+
+// ---- The bank runner ----
+
+const TALKING_DISTANCE = 1.5; // next to you, corners included
+const SENDING_DISTANCE = 3;   // he may have dodged a step or two while you were reading
+
+function runnerOf(player, state){
+    return player.party.find((member) => HIRES[member.type] && HIRES[member.type].runner && state.allies.includes(member));
+}
+
+/**
+ * The player's runner takes all their gold to the bank. Out in a battle room he is then gone (he keeps his
+ * place in the party) until the player is back in a safe place. Returns true if he went.
+ */
+function sendRunner(player, state){
+    const runner = runnerOf(player, state);
+    if (player.hp <= 0 || !runner || !(player.gold > 0)) return false;
+    if (getDistance(runner.pos, player.pos) > SENDING_DISTANCE) return false;
+    player.savings += player.gold;
+    player.gold = 0;
+    if (state.type != SAFE_PLACE){
+        player.away.push({name: runner.type, hp: runner.hp});
+        player.party.splice(player.party.indexOf(runner), 1);
+        state.allies.splice(state.allies.indexOf(runner), 1);
+        player.npc = null;
+    }
+    return true;
+}
+
+/** Brings runners back to players who are in a safe place, and lets the others talk to the one beside them. */
+function handleRunners(state){
+    for (const id in state.players){
+        const player = state.players[id];
+        if (state.type == SAFE_PLACE){
+            player.away.splice(0).forEach(function(gone){
+                reviveMember(player, state, gone.name, gone.hp);
+            });
+        }
+        if (player.npc && player.npc.type === "runner") player.npc = null;
+        const runner = runnerOf(player, state);
+        if (runner && !player.npc && getDistance(runner.pos, player.pos) <= TALKING_DISTANCE){
+            player.npc = {type: "runner", pos: runner.pos};
+        }
+    }
 }
 
 // Members that died (checkAllies already took them out of the room) are gone from the party too.
@@ -283,6 +336,7 @@ function createDecoy(player, move, invincible){
 
 const HEALER_COLOR = "#f2f2f2";
 const MAGE_COLOR = "#8a2a2a";
+const RUNNER_COLOR = "#d4af37";
 
 function createHealer(player, move){
     function healerMove(state, ally){

@@ -294,6 +294,27 @@
       </div>
     </section>
 
+    <!-- Bank runner (in your party) -->
+    <section id="runnerScreen" class="screen" data-screen="runner" hidden>
+      <div class="panel npc">
+        <figure class="npc__portrait">
+          <img src="res/npc/banker_0.png" alt="" width="128" height="128">
+          <figcaption class="npc__name">Runner</figcaption>
+        </figure>
+        <div class="npc__body">
+          <div class="bank-balances">
+            <div class="gold">Gold <strong id="runnerGold" class="gold__amount"></strong></div>
+            <div class="gold">Savings <strong id="runnerSavings" class="gold__amount"></strong></div>
+          </div>
+          <p>He takes all your gold to the bank and is gone until you are back in a safe place.</p>
+          <button id="runnerSendBtn" class="btn" type="button">Take my money to the bank</button>
+          <footer class="npc__footer npc__footer--end">
+            <button id="runnerDoneBtn" class="btn btn--primary" type="button">Done</button>
+          </footer>
+        </div>
+      </div>
+    </section>
+
     <!-- Hirer -->
     <section id="hirerScreen" class="screen" data-screen="hirer" hidden>
       <div class="panel npc">

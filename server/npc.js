@@ -4,7 +4,7 @@
 
 const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
-const { HIRES, hireMember, reviveMember } = require('./allies.js');
+const { HIRES, hireMember, reviveMember, sendRunner } = require('./allies.js');
 const { trainingFor } = require('./training.js');
 
 module.exports = {
@@ -37,6 +37,7 @@ function npcAction(player, action, arg, extra, catalog, state) {
         case "upgradeMove": return upgradeMove(player, arg, extra);
         case "respecMove": return respecMove(player, arg);
         case "hire": return hire(player, arg, state);
+        case "sendRunner": return !!state && sendRunner(player, state); // your own runner, so no NPC to be at
         case "heal": return nurseHeal(player, arg, state);
         case "healAll": return nurseHealAll(player, state);
     }
