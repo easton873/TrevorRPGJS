@@ -10,10 +10,10 @@ const ENGAGE = 0.4;
 const RELEASE = 0.25;
 // Near a diagonal, the other axis has to win by this much before the direction changes.
 const AXIS_BIAS = 1.25;
-// Time between steps: careful at first, then twice as fast once the stick has been walking for a while.
+// Time between steps: careful at first, then twice as fast once the stick has been held one way for a while.
 const WALK_INTERVAL_MS = 200;
 const RUN_INTERVAL_MS = 100;
-const RUN_AFTER_MS = 2000;
+const RUN_AFTER_MS = 500;
 
 const isHorizontal = (key) => key === KEY.LEFT || key === KEY.RIGHT;
 
@@ -40,7 +40,7 @@ export function initJoystick() {
     let originY = 0;
     let held = null;   // the arrow key being walked, if any
     let stepTimer = null;
-    let walkingSince = 0;
+    let headingSince = 0; // when the thumb last set off or turned
 
     const stopWalking = () => {
         clearTimeout(stepTimer);
@@ -58,17 +58,17 @@ export function initJoystick() {
     const step = () => {
         if (screen.hidden) { release(); return; } // e.g. died with the thumb still down
         sendKey(held);
-        const running = performance.now() - walkingSince >= RUN_AFTER_MS;
+        const running = performance.now() - headingSince >= RUN_AFTER_MS;
         stepTimer = setTimeout(step, running ? RUN_INTERVAL_MS : WALK_INTERVAL_MS);
     };
 
-    // Steps as soon as the stick is pushed. Turning carries on at the same pace; only stopping starts it slow again.
+    // Steps as soon as the stick is pushed. Turning, like stopping, starts it slow again.
     const walk = (key) => {
         if (key === held) return;
-        if (held === null) walkingSince = performance.now();
         stopWalking();
         if (key === null) return;
         held = key;
+        headingSince = performance.now();
         step();
     };
 
