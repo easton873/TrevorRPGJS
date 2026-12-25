@@ -172,32 +172,42 @@ function changeMove(state, id, key){
     return currentPlayer.currentMove;
 }
 
+// An arrow (or WASD) press. Pressing a way you aren't facing only turns you to face it; pressing the way you are
+// facing steps that way.
 function getUpdatedPos(keyCode, player, state){
     let pos = player.pos;
-    if (playerActionReady(player)){
-        let direction = null;
-        switch(keyCode) {
-            case 65:
-            case 37: //left
-                direction = left;
-                break;
-            case 87:
-            case 38: //up
-                direction = up;
-                break;
-            case 68:
-            case 39: //right
-                direction = right;
-                break;
-            case 83:
-            case 40: //down
-                direction = down;
-                break;
-            default:
-                return pos;
-        }
-        bounds = createStateBounds(state);
-        move(pos, direction, bounds, state.obstacles);
+    let step = null;
+    let facing = null;
+    switch(keyCode) {
+        case 65:
+        case 37: //left
+            step = left;
+            facing = LEFT;
+            break;
+        case 87:
+        case 38: //up
+            step = up;
+            facing = UP;
+            break;
+        case 68:
+        case 39: //right
+            step = right;
+            facing = RIGHT;
+            break;
+        case 83:
+        case 40: //down
+            step = down;
+            facing = DOWN;
+            break;
+        default:
+            return pos;
+    }
+    if (pos.direction !== facing){
+        // turning costs no action, so you can cast or step straight after it (but a frozen player can't turn)
+        if (player.counter >= getSpeed(player)) pos.direction = facing;
+    }
+    else if (playerActionReady(player)){
+        move(pos, step, createStateBounds(state), state.obstacles);
     }
     return pos;
 }
