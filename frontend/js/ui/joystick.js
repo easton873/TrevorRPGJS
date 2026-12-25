@@ -3,7 +3,6 @@
 import { KEY } from '../config.js';
 import { sendKey } from '../net/socket.js';
 import { byId } from './dom.js';
-import { startRepeat } from './key-repeat.js';
 
 // Fractions of the stick's radius: how far the thumb has to push before walking starts, and how close to the
 // middle it has to come back to stop. The gap keeps a thumb resting on the edge from stuttering.
@@ -11,6 +10,10 @@ const ENGAGE = 0.4;
 const RELEASE = 0.25;
 // Near a diagonal, the other axis has to win by this much before the direction changes.
 const AXIS_BIAS = 1.25;
+// Time between steps: careful at first, then twice as fast once the stick has been walking for a while.
+const WALK_INTERVAL_MS = 200;
+const RUN_INTERVAL_MS = 100;
+const RUN_AFTER_MS = 2000;
 
 const isHorizontal = (key) => key === KEY.LEFT || key === KEY.RIGHT;
 
@@ -36,11 +39,11 @@ export function initJoystick() {
     let originX = 0;
     let originY = 0;
     let held = null;   // the arrow key being walked, if any
-    let repeat = null; // its auto-repeat
+    let stepTimer = null;
+    let walkingSince = 0;
 
     const stopWalking = () => {
-        if (repeat) repeat.stop();
-        repeat = null;
+        clearTimeout(stepTimer);
         held = null;
     };
 
@@ -52,16 +55,21 @@ export function initJoystick() {
         knob.style.transform = '';
     };
 
+    const step = () => {
+        if (screen.hidden) { release(); return; } // e.g. died with the thumb still down
+        sendKey(held);
+        const running = performance.now() - walkingSince >= RUN_AFTER_MS;
+        stepTimer = setTimeout(step, running ? RUN_INTERVAL_MS : WALK_INTERVAL_MS);
+    };
+
+    // Steps as soon as the stick is pushed. Turning carries on at the same pace; only stopping starts it slow again.
     const walk = (key) => {
         if (key === held) return;
+        if (held === null) walkingSince = performance.now();
         stopWalking();
         if (key === null) return;
         held = key;
-        // Walks steadily from the start, as a held key does once it's repeating: no single step and pause first.
-        repeat = startRepeat(() => {
-            if (screen.hidden) release(); // e.g. died with the thumb still down
-            else sendKey(key);
-        }, { delayed: false });
+        step();
     };
 
     screen.addEventListener('pointerdown', (e) => {

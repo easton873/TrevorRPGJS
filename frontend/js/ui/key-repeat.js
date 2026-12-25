@@ -3,16 +3,13 @@
 const REPEAT_DELAY_MS = 400;
 const REPEAT_INTERVAL_MS = 100;
 
-/** `delayed: false` skips the pause after the first press and goes straight to the steady rate. */
-export function startRepeat(fire, { delayed = true } = {}) {
-    let delayTimer = null;
+export function startRepeat(fire) {
     let repeatTimer = null;
 
-    const run = () => { repeatTimer = setInterval(fire, REPEAT_INTERVAL_MS); };
-
     fire();
-    if (delayed) delayTimer = setTimeout(run, REPEAT_DELAY_MS);
-    else run();
+    const delayTimer = setTimeout(() => {
+        repeatTimer = setInterval(fire, REPEAT_INTERVAL_MS);
+    }, REPEAT_DELAY_MS);
 
     return {
         stop() {
