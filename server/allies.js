@@ -10,6 +10,8 @@ const { START_PARTY_CAP: PARTY_CAP } = require('./constants'); // what a new pla
 
 module.exports = {
     createSummon,
+    controlledScout,
+    endScout,
     handleAllies,
     createSkeleton,
     createGhost,
@@ -35,6 +37,7 @@ const { createProjectile, directionlessShot } = require('./projectile.js');
 const { findTargetInLine } = require('./algorithm/projectile');
 const { chaseTarget, targetInLine, seekTarget, findClosest, readyToMove, createPos, burnOut, inVicinity, move: stepForward, up, right, down, left, createStateBounds } = require('./algorithm/move');
 const { getDistance } = require('./utils');
+const { getSpeed } = require('./chain');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 const { runnerMove } = require('./runner.js');
 const { progress } = require('./progress.js');
@@ -53,6 +56,8 @@ function createSummon(state, player, move){
             return createDecoy(player, move, true);
         case "summon healer":
             return createHealer(player, move);
+        case "summon scout":
+            return createScout(player, move);
     }
 }
 
@@ -402,6 +407,48 @@ function createDecoy(player, move, invincible){
     return decoy;
 }
 
+// ---- The scout ----
+// An ally with no mind of its own: while its summoner has one (player.scout), their movement keys steer it instead of
+// them (see engine.js). Their own body stays where it was, and can still be hurt.
+
+function createScout(player, move){
+    // it walks at the same speed as its summoner
+    const stats = {hp: move.hp, speed: player.speed, duration: move.duration};
+    let scout = createAlly(player.pos, "scout", stats, "hero", null, player);
+    scout.color = SCOUT_COLOR; // drawn as the wizard sprite in green
+    player.scout = scout;
+    return scout;
+}
+
+/** Takes the scout `player` is steering (if any) out of `state`, and gives them their own body back. */
+function endScout(player, state){
+    const i = state.allies.indexOf(player.scout);
+    if (i >= 0) state.allies.splice(i, 1);
+    player.scout = null;
+}
+
+/**
+ * The scout `player` is steering in `state`, or null. One that is gone (dead, out of time, left behind in another
+ * room, or its summoner is dead) stops being theirs here.
+ */
+function controlledScout(player, state){
+    const scout = player.scout;
+    if (!scout) return null;
+    if (player.hp > 0 && !checkDead(scout) && !checkDuration(scout) && state.allies.includes(scout)) return scout;
+    endScout(player, state);
+    return null;
+}
+
+// A scout nobody is steering any more (its summoner died or left the room) goes away. So do any whose time is up.
+function checkScouts(state){
+    for (const id in state.players){
+        controlledScout(state.players[id], state);
+    }
+    const steered = (scout) => Object.values(state.players).some((player) => player.scout === scout);
+    state.allies = state.allies.filter((ally) => ally.type !== "scout" || steered(ally));
+}
+
+const SCOUT_COLOR = "#3c9a5f";
 const HEALER_COLOR = "#f2f2f2";
 const MAGE_COLOR = "#8a2a2a";
 const RUNNER_COLOR = "#d4af37";
@@ -430,6 +477,10 @@ function createHealer(player, move){
 function moveAllies(state){
     state.allies.forEach(function(ally){
         ally.duration -= 1;
+        // a scout is moved by key presses, so like a player it only counts up to its next step
+        if (ally.type === "scout" && ally.counter < getSpeed(ally)){
+            ally.counter++;
+        }
         if (ally.moveFunc != null){
             if (readyToMove(ally)){
                 ally.moveFunc(state, ally);
@@ -461,6 +512,7 @@ function handleAllies(state){
     // spawnEnemies(state);
     // moveEnemies(state);
     checkAllies(state);
+    checkScouts(state);
     pruneParties(state);
     moveAllies(state);
 }

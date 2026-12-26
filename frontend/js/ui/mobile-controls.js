@@ -35,6 +35,7 @@ export function initMobileControls() {
     initJoystick();
     bind('shootingBtn', KEY.SHOOT, { repeat: true });
     bind('toggleMoveBtn', KEY.TOGGLE_MOVE);
+    bind('endScoutBtn', KEY.END_SCOUT); // (on computers too)
     bind('skipSceneBtn', KEY.SKIP_SCENE);
     bind('continueSceneBtn', KEY.CONTINUE_SCENE);
 }

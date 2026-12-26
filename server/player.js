@@ -31,6 +31,7 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.gold = 0;
     player.door = null;
     player.npc = null;
+    player.scout = null; // the scout they are steering in place of themselves (see allies.js)
     player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
     player.away = []; // the bank runner while he is on his way to the bank (see allies.js)
     player.partyCap = START_PARTY_CAP; // how many hires can be in their party; the trainer sells more

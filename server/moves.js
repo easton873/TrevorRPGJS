@@ -12,6 +12,7 @@ module.exports = {
     createAfterImage,
     createDecoy,
     createInvincibleDecoy,
+    createSummonScout,
     createSiphonHealth,
     createHeal,
     createSlow,
@@ -90,7 +91,7 @@ function doMove(state, player, targets){
             break;
         case SUM_TYPE:
             state.allies.push(createSummon(state, player, move));
-            if (move.name === "afterimage"){
+            if (move.name === "afterimage" || move.name === "summon scout"){
                 xpBusiness(move); // it does nothing that could earn it, so casting it is what levels it up
             }
             break;
@@ -467,6 +468,15 @@ function createInvincibleDecoy(duration){
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
+// A scout the caster steers in place of themselves until it dies, its time is up or they end it (see allies.js). It
+// only walks, at the caster's own speed, so there is no speed to upgrade.
+function createSummonScout(){
+    return tagClasses(createSummonMove("summon scout", 8, 150, null, null, null, 5, 150,
+    [createAmountUpgrade("hp", 5, UP),
+    createAmountUpgrade("duration", 50, UP),
+    createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
+}
+
 // A ring of fire around the caster, like ring of walls: its first row is `range` squares out and it is
 // `thickness` squares thick (each extra row a square further out). A defense spell, but it levels like
 // the normal spells do.
@@ -813,6 +823,7 @@ function createAll(){
         afterimage: createAfterImage(20),
         decoy: createDecoy(20, 10),
         "invincible decoy": createInvincibleDecoy(10),
+        "summon scout": createSummonScout(),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
         firewall: createFireWall(.2, 2, 50, 1, 5),
         landmine: createLandmine(10),

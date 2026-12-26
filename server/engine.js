@@ -15,7 +15,7 @@ const { gamePaint, paintableNpcPlayer } = require('./paint.js');
 const { npcAction } = require('./npc.js');
 const { findArrivalDoor, findEntrance } = require('./friends.js');
 const { skipScene, continueScene, SKIP_KEY, CONTINUE_KEY } = require('./scenes.js');
-const { movePartyToRoom, dropParty } = require('./allies.js');
+const { movePartyToRoom, dropParty, controlledScout, endScout } = require('./allies.js');
 const { progress } = require('./progress.js');
 const { createStaticRoutes, teacherCatalog } = require('./static-data.js');
 const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestination, validateHotbar } = require('./validate.js');
@@ -23,6 +23,7 @@ const { createRateLimiter, validateJoin, validateKeyCode, validateDeathDestinati
 module.exports = { createEngine };
 
 const TIERS = [1, 2]; // what the debug spell "set tier" can set
+const END_SCOUT_KEY = 88; // 'x'
 
 function createEngine() {
     // clientRooms: clientId -> the id of the room they are in (see rooms.js)
@@ -75,6 +76,13 @@ function createEngine() {
                     // a cut scene is playing: the room is frozen, but anyone can skip it or carry on to the next line
                     if (keyCode == SKIP_KEY) skipScene(currState);
                     else if (keyCode == CONTINUE_KEY) continueScene(currState);
+                    return;
+                }
+                const scout = controlledScout(currentPlayer, currState);
+                if (scout){
+                    // steering a scout: the movement keys walk it instead, and nothing else does anything
+                    if (keyCode == END_SCOUT_KEY) endScout(currentPlayer, currState);
+                    else getUpdatedPos(keyCode, scout, currState, shift === true);
                     return;
                 }
                 if (keyCode == 32){ // spacebar
@@ -305,7 +313,10 @@ function createEngine() {
                 const roomName = game.clientRooms[clientId];
                 if (roomName || roomName == 0){
                     let state = roomOf(game, roomName);
-                    if (state.players[clientId]) dropParty(state.players[clientId], state);
+                    if (state.players[clientId]){
+                        dropParty(state.players[clientId], state);
+                        endScout(state.players[clientId], state);
+                    }
                     delete state.players[clientId];
                     if (isInstanceId(roomName)) removeInstance(game, roomName);
                     // if that was the last player still out in a battle room, everyone is now in a safe place

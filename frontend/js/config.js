@@ -47,9 +47,13 @@ export const KEY = {
     TOGGLE_MOVE: 81, // q
     INTERACT: 72,    // h
     TRAVEL: 84,      // t
+    END_SCOUT: 88,   // x: stops steering a scout (must match END_SCOUT_KEY in server/engine.js)
     SKIP_SCENE: 27,  // escape: skips a cut scene (must match SKIP_KEY in server/scenes.js)
     CONTINUE_SCENE: 13, // enter: carries on past a line of a cut scene's dialogue (must match CONTINUE_KEY there)
 };
+
+// The game's ticks a second (must match server/constants.js)
+export const FRAME_RATE = 10;
 
 // How many spells can be equipped at once, on keys 1-9 and 0 (must match server/constants.js)
 export const HOTBAR_SIZE = 10;

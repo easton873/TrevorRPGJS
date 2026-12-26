@@ -1,6 +1,7 @@
 import { byId, el, setMeter } from './dom.js';
 import { keyLabel } from './hotbar.js';
 import { effectLabels } from './effects.js';
+import { FRAME_RATE } from '../config.js';
 
 const playerInfo = byId('playerInfo');
 const levelBar = byId('levelBar');
@@ -23,6 +24,21 @@ export function setPrompt(text) {
     promptText = text;
     prompt.textContent = text;
     prompt.hidden = !text;
+}
+
+// ---- Steering a scout ----
+// Also says how your own body is doing: it is off screen, and can still be hurt.
+
+const scoutBar = byId('scoutBar');
+const scoutStatus = byId('scoutStatus');
+
+export function renderScout(player) {
+    const scout = player.scout;
+    scoutBar.hidden = !scout;
+    if (!scout) return;
+    const seconds = Math.ceil(scout.duration / FRAME_RATE);
+    const text = "Scout " + seconds + "s · Your health " + player.hp + "/" + player.totalHp;
+    if (scoutStatus.textContent !== text) scoutStatus.textContent = text;
 }
 
 // ---- Player stats ----

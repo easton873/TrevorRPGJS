@@ -71,6 +71,11 @@
           <div class="canvas-frame">
             <canvas id="canvas"></canvas>
             <p id="currentText" class="prompt" hidden></p>
+            <!-- While you steer a scout (summon scout) -->
+            <div id="scoutBar" class="scout-bar" hidden>
+              <span id="scoutStatus"></span>
+              <button id="endScoutBtn" class="btn btn--sm" type="button">End scout</button>
+            </div>
             <button id="skipSceneBtn" class="skip-scene-btn" type="button" hidden>Skip</button>
             <button id="continueSceneBtn" class="continue-scene-btn" type="button" hidden>Continue</button>
             <!-- Options (computers only; js/ui/options.js) -->

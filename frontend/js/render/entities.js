@@ -27,6 +27,10 @@ export function paintMyPlayer(state, playerState){
     const x = position.x * size;
     const y = position.y * size;
     drawPlayer(playerState);
+    if (playerState.scout){ // no talking or travelling while you are away
+        resetInteractBtn();
+        return;
+    }
     // ctx.fillStyle = playerState.color;
     // ctx.fillRect(x, y, size, size);
     // drawDirection(position, size);
@@ -290,7 +294,7 @@ export function drawAlly(ally){
         drawDurationBar(ally, x, y);
         return;
     }
-    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer" || ally.type == "mage" || ally.type == "runner"){
+    if (ally.type == "afterimage" || ally.type == "decoy" || ally.type == "healer" || ally.type == "mage" || ally.type == "runner" || ally.type == "scout"){
         // the wizard sprite, in the ally's color (the caster's own, for copies of the caster)
         const sprite = getHeroSprite(heroStillImage(position.direction), ally.color);
         if (sprite){

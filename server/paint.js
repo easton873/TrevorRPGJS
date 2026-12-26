@@ -107,6 +107,7 @@ function paintableNpcPlayer(player){
     const paintable = Object.assign({}, player, { npc: withoutMoves(player.npc) });
     delete paintable.effects;
     delete paintable.chains;
+    delete paintable.scout; // it points back at the player too
     // party members point back at the player (a cycle JSON can't hold): the screens only need the kinds
     paintable.party = player.party.map((member) => member.type);
     paintable.roster = player.roster.slice();
@@ -132,6 +133,12 @@ function seesDead(player){
         const move = name && player.moves[name];
         return !!move && (move.classes || []).includes(NECRO_CLASS);
     });
+}
+
+// The scout a player is steering: what the camera follows and the banner shows.
+function paintableScout(scout){
+    if (!scout) return null;
+    return {pos: scout.pos, hp: scout.hp, totalHp: scout.totalHp, duration: scout.duration};
 }
 
 // The names of the effects on someone, each once however many hits of it are active (the HUD list).
@@ -175,6 +182,7 @@ function makePaintablePlayers(players){
             seesDead: seesDead(currPlayer),
             effects: effectNames(currPlayer),
             image: currPlayer.image,
+            scout: paintableScout(currPlayer.scout),
         };
         paintablePlayers[key] = player;
     }

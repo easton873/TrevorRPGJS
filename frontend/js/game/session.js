@@ -16,7 +16,7 @@ import {
 } from '../state.js';
 import { switchToRespawnScreen } from '../ui/death.js';
 import { byId } from '../ui/dom.js';
-import { drawPlayerDisplay, renderEffects, renderMoves, setPrompt } from '../ui/hud.js';
+import { drawPlayerDisplay, renderEffects, renderMoves, renderScout, setPrompt } from '../ui/hud.js';
 import { isMobile } from '../util/device.js';
 import { refreshInventory } from '../ui/inventory.js';
 import { showScreen } from '../ui/screens.js';
@@ -108,11 +108,13 @@ function paintGame(state) {
     if (hint && hint !== lastHint) showToast(hint, 9000);
     lastHint = hint;
     const currPlayer = state.players[clientId];
-    startFrame(currPlayer, state.scene && state.scene.camera);
+    // steering a scout, the view follows it
+    startFrame(currPlayer.scout || currPlayer, state.scene && state.scene.camera);
     drawBoard(state);
     drawPlayerDisplay(currPlayer);
     renderMoves(currPlayer);
     renderEffects(currPlayer);
+    renderScout(currPlayer);
     refreshInventory(currPlayer);
     state.obstacles.forEach(function (obstacle) { drawObstacle(obstacle, currPlayer); });
     (state.decorations || []).forEach(drawDecoration);
