@@ -3,8 +3,8 @@
 // the map are laid out from them every time everyone is back in the safe place.
 
 const progress = {
-    firstBossBeaten: false,  // the summoner after the basic spawner: unlocks the banker and teacher
-    secondBossBeaten: false, // the boss at the end of the difficulty 2 rooms: unlocks the hirer
+    firstBossBeaten: false,  // the summoner after the basic spawner: unlocks the banker, teacher and hirer (with dogs and bank runners)
+    secondBossBeaten: false, // the boss at the end of the difficulty 2 rooms: unlocks the hirer's soldiers
 };
 
 function resetProgress(){

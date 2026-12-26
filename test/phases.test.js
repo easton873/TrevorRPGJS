@@ -1,7 +1,7 @@
 'use strict';
 // The game's flow: a short first run (starter, basic spawner, summoner) while the safe place has only
 // the upgrader, trainer and nurse; beating the summoner brings the banker and teacher and the difficulty 2
-// rooms; beating the boss at the end of those brings the hirer, and they repeat.
+// rooms; they repeat after the boss at the end of those.
 const { describe, it, beforeEach } = require('node:test');
 const assert = require('node:assert');
 delete process.env.HAND_BUILT_MAP; // these tests are about the generated map
@@ -184,7 +184,7 @@ describe('after the summoner', () => {
     it('brings the banker and teacher to the safe place and deals out the difficulty 2 rooms and the boss', () => {
         beat(SUMMONER);
         arriveInTown();
-        assert.deepStrictEqual(npcs(town), ['teacher']);
+        assert.deepStrictEqual(npcs(town), ['hirer', 'teacher']);
         assert.ok(doors(town).some((d) => d.building && d.destination === BANK), 'and the bank opens');
         const seen = reachable();
         assert.ok(seen.has(BOSS));
@@ -192,10 +192,9 @@ describe('after the summoner', () => {
         assert.strictEqual(seen.size, 1 + 12 + 1 + 3, 'the town, the twelve difficulty 2 rooms, the boss, the bank, the hospital and the house');
     });
 
-    it('brings the hirer when the boss at the end of those is beaten, and keeps dealing the same rooms', () => {
+    it('keeps dealing the same rooms once the boss at the end of those is beaten', () => {
         beat(SUMMONER);
         arriveInTown();
-        assert.ok(!npcs(town).includes('hirer'));
         w.resetRoom(states[BOSS]);
         beat(BOSS);
         assert.ok(states[BOSS].obstacles.content.every((o) => !o.gate), 'the hole is gone');

@@ -1,7 +1,8 @@
+// What the hirer sells. One with `unlockedBy` is only for sale once that boss has been beaten (see progress.js).
 const HIRES = {
     dog: {name: "dog", cost: 50, hp: 15, damage: 1, range: 10, speed: 3},
     // Fights like the dog but tougher and harder-hitting (sprites: frontend/res/ally/soldier_*.png)
-    soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3},
+    soldier: {name: "soldier", cost: 250, hp: 30, damage: 2, range: 10, speed: 3, unlockedBy: "secondBossBeaten"},
     // Doesn't fight: takes your gold to the bank when you tell him to (see runner.js for how he moves).
     runner: {name: "runner", cost: 50, hp: 30, damage: 0, range: 0, speed: 1, runner: true},
 };
@@ -15,6 +16,7 @@ module.exports = {
     createLich,
     createMage,
     HIRES,
+    hiresForSale,
     PARTY_CAP,
     hireMember,
     reviveMember,
@@ -32,6 +34,7 @@ const { chaseTarget, targetInLine, seekTarget, findClosest, readyToMove, createP
 const { getDistance } = require('./utils');
 const { entitySingleCollision, makeEntity, doDamage } = require('./entity');
 const { runnerMove } = require('./runner.js');
+const { progress } = require('./progress.js');
 
 function createSummon(state, player, move){
     switch(player.currentMove){
@@ -194,6 +197,11 @@ function createPartyMember(player, hire){
     member.damage = hire.damage;
     if (hire.runner) member.color = RUNNER_COLOR; // drawn as the wizard sprite in gold
     return member;
+}
+
+/** The names of the hires for sale, as far as the game has got. */
+function hiresForSale(){
+    return Object.keys(HIRES).filter((name) => !HIRES[name].unlockedBy || progress[HIRES[name].unlockedBy]);
 }
 
 /** Adds a hire to the player's party, standing in `state` where the player is. Returns it, or null if it can't be. */
