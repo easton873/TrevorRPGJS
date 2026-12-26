@@ -69,14 +69,14 @@ describe('engine', () => {
         const a = w.connect(engine, 'a');
         a.joinTown('#ff0000', 'Alice', 0);
         const x0 = w.rooms[0].players.a.pos.x;
-        a.handle('keydown', 39); // facing down: this only turns
+        a.handle('keydown', 39, true); // shift: facing down, this only turns
         assert.strictEqual(w.rooms[0].players.a.pos.x, x0);
         assert.strictEqual(w.rooms[0].players.a.pos.direction, w.RIGHT);
         a.handle('keydown', 39);
         a.handle('keydown', 39);
         assert.strictEqual(w.rooms[0].players.a.pos.x, x0 + 2);
-        a.handle('keydown', 37); // turning back doesn't move either
-        assert.strictEqual(w.rooms[0].players.a.pos.x, x0 + 2);
+        a.handle('keydown', 37); // without shift, turning back moves straight away
+        assert.strictEqual(w.rooms[0].players.a.pos.x, x0 + 1);
         assert.strictEqual(w.rooms[0].players.a.pos.direction, w.LEFT);
         a.handle('keydown', 49);
         assert.ok(a.last('changeMove'));

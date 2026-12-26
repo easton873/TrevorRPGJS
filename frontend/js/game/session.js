@@ -29,7 +29,7 @@ function isTypingTarget(target) {
 function keydown(event) {
     // Don't send keystrokes typed into form fields (e.g. the banker's amount box).
     if (isTypingTarget(event.target)) return;
-    sendKey(event.keyCode);
+    sendKey(event.keyCode, event.shiftKey); // Shift + a direction turns in place
 }
 
 /** Server accepted our join request. */
