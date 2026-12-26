@@ -53,9 +53,9 @@ function hire(player, name, state) {
     if (typeof name !== "string" || RESERVED_KEYS.has(name) || !state) return false;
     if (!isAt(player, "hirer") || !hiresForSale().includes(name)) return false;
     const cost = HIRES[name].cost;
-    if (!isSafeNumber(player.gold) || player.gold < cost) return false;
+    if (!isSafeNumber(funds(player)) || funds(player) < cost) return false;
     if (!hireMember(player, state, name)) return false;
-    player.gold -= cost;
+    pay(player, cost);
     return true;
 }
 
@@ -101,7 +101,7 @@ function respecTraining(player, state) {
 }
 
 // ---- Money ----
-// The teacher and the nurse can be paid out of your savings too: what you carry goes first.
+// The teacher, the nurse and the hirer can be paid out of your savings too: what you carry goes first.
 
 const funds = (player) => player.gold + player.savings;
 

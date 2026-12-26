@@ -43,11 +43,12 @@ function refresh() {
     const player = getPlayer();
     const { party, bench } = player.manage;
     const full = party.length >= player.partyCap; // fallen members still take a place
-    goldView.textContent = player.gold;
+    const funds = player.gold + player.savings; // savings can pay too, so it is all one amount here
+    goldView.textContent = funds;
     partyView.textContent = party.length + " / " + player.partyCap;
     rows.forEach(({ hire, row, button }) => {
         row.hidden = !player.forSale.includes(hire.name); // the rest come with later bosses
-        button.disabled = player.gold < hire.cost;
+        button.disabled = funds < hire.cost;
         // with a full party they wait in your pool: say so, as nothing else on this view will change
         button.textContent = 'Hire for ' + hire.cost + (full ? ' (to pool)' : '');
     });

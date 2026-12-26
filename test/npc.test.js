@@ -306,6 +306,14 @@ describe('NPC transactions (server-checked)', () => {
             assert.deepStrictEqual([p.gold, p.savings], [0, 4]);
         });
 
+        it('at the hirer', () => {
+            at('hirer', 20);
+            p.savings = 40;
+            ask('hire', 'dog');
+            assert.deepStrictEqual(p.roster, ['dog']);
+            assert.deepStrictEqual([p.gold, p.savings], [0, 10]);
+        });
+
         it('at the nurse', () => {
             at('nurse', 1);
             p.totalHp = 20;
