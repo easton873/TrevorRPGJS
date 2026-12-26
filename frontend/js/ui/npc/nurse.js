@@ -3,7 +3,6 @@ import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const list = byId('nurseList');
 const goldView = byId('nurseGold');
-const savingsView = byId('nurseSavings');
 const healAllBtn = byId('nurseHealAllBtn');
 
 const healLabel = (cost) => 'Heal for ' + cost + ' gold';
@@ -23,8 +22,7 @@ function row(name, healthText, cost, canHeal, label, who) {
 function refresh() {
     const player = getPlayer();
     const offer = player.nurse;
-    goldView.textContent = player.gold;
-    savingsView.textContent = player.savings;
+    goldView.textContent = player.gold + player.savings; // savings can pay too, so it is all one amount here
 
     const rows = [];
     // gold buys some healing even when it can't pay in full, so only no money (or nothing to heal) disables a button

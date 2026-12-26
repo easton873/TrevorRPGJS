@@ -7,7 +7,6 @@ import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const moveList = byId('moveDiv');
 const goldView = byId('teacherGold');
-const savingsView = byId('teacherSavings');
 
 const views = { menu: byId('teacherMenu'), shop: byId('teacherShop'), rearrange: byId('teacherRearrange') };
 const backBtn = byId('teacherBackBtn');
@@ -63,8 +62,7 @@ function back() {
 
 function refresh() {
     const player = getPlayer();
-    goldView.textContent = player.gold;
-    savingsView.textContent = player.savings;
+    goldView.textContent = player.gold + player.savings; // savings can pay too, so it is all one amount here
     rows.forEach(({ move, button, cost }) => {
         const owned = !!player.moves[move.name];
         const price = priceFor(move);
