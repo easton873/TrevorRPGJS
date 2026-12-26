@@ -263,6 +263,7 @@
 
 /* ---------- Steering a scout ---------- */
 .scout-bar {
+  line-height: 1.3;
   position: absolute;
   left: 50%;
   top: 10px;
