@@ -13,6 +13,7 @@ const healthBtn = byId('trainerHealthUpgradeBtn');
 const manaBtn = byId('trainerManaUpgradeBtn');
 const regenBtn = byId('trainerRegenUpgradeBtn');
 const partyBtn = byId('trainerPartyUpgradeBtn');
+const respecBtn = byId('trainerRespecBtn');
 
 // Every upgrade costs one skill point (earned by levelling up); how much it adds depends on the class,
 // which the server sends as player.training.
@@ -35,6 +36,7 @@ function refresh() {
     manaBtn.disabled = noPoints;
     regenBtn.disabled = noPoints;
     partyBtn.disabled = noPoints || player.partyCap >= MAX_PARTY_CAP;
+    respecBtn.disabled = !player.canRespec;
 }
 
 export function initTrainer() {
@@ -43,6 +45,7 @@ export function initTrainer() {
     manaBtn.addEventListener('click', () => act('trainMana'));
     regenBtn.addEventListener('click', () => act('trainRegen'));
     partyBtn.addEventListener('click', () => act('trainParty'));
+    respecBtn.addEventListener('click', () => act('respecTraining'));
 }
 
 export function openTrainer() {

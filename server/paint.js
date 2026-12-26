@@ -112,6 +112,8 @@ function paintableNpcPlayer(player){
     paintable.roster = player.roster.slice();
     if (player.npc && player.npc.type === "trainer"){
         paintable.training = require('./training.js').trainingFor(player);
+        const { health, mana, regen } = player.trained;
+        paintable.canRespec = health + mana + regen + require('./npc.js').refundablePartyPoints(player) > 0;
     }
     if (player.npc && player.npc.type === "hirer"){
         // sent with the player, not with the list of hires: that is only asked for once, and this changes as bosses fall

@@ -172,7 +172,10 @@
           </ul>
           <footer class="npc__footer">
             <div class="gold">Skill points <strong id="trainerPoints" class="gold__amount"></strong></div>
-            <button id="trainerDoneBtn" class="btn btn--primary" type="button">Done</button>
+            <div class="npc__actions">
+              <button id="trainerRespecBtn" class="btn" type="button" title="Take back everything you trained and get the skill points back">Respec</button>
+              <button id="trainerDoneBtn" class="btn btn--primary" type="button">Done</button>
+            </div>
           </footer>
         </div>
       </div>
@@ -213,7 +216,10 @@
           </div>
 
           <footer class="npc__footer">
-            <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
+            <div class="npc__actions">
+              <div class="gold">Gold <strong id="teacherGold" class="gold__amount"></strong></div>
+              <div class="gold">Savings <strong id="teacherSavings" class="gold__amount"></strong></div>
+            </div>
             <div class="npc__actions">
               <button id="teacherBackBtn" class="btn" type="button" hidden>Back</button>
               <button id="teacherDoneBtn" class="btn btn--primary" type="button">Done</button>
@@ -284,6 +290,7 @@
         <div class="npc__body">
           <div class="bank-balances">
             <div class="gold">Gold <strong id="nurseGold" class="gold__amount"></strong></div>
+            <div class="gold">Savings <strong id="nurseSavings" class="gold__amount"></strong></div>
           </div>
           <button id="nurseHealAllBtn" class="btn" type="button"></button>
           <div id="nurseList" class="hire-list"></div>

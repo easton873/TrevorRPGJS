@@ -27,6 +27,7 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.xp = 0;
     player.nextLevel = 10;
     player.skillPoints = 0;
+    player.trained = {health: 0, mana: 0, regen: 0, party: 0}; // points spent at the trainer, for a respec
     player.gold = 0;
     player.door = null;
     player.npc = null;

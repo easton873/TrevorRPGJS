@@ -7,6 +7,7 @@ import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const moveList = byId('moveDiv');
 const goldView = byId('teacherGold');
+const savingsView = byId('teacherSavings');
 
 const views = { menu: byId('teacherMenu'), shop: byId('teacherShop'), rearrange: byId('teacherRearrange') };
 const backBtn = byId('teacherBackBtn');
@@ -63,13 +64,14 @@ function back() {
 function refresh() {
     const player = getPlayer();
     goldView.textContent = player.gold;
+    savingsView.textContent = player.savings;
     rows.forEach(({ move, button, cost }) => {
         const owned = !!player.moves[move.name];
         const price = priceFor(move);
         cost.replaceChildren(...(price < move.price ? [el('span', { class: 'shop-row__was', text: String(move.price) })] : []), price + " gold");
         const locked = !owned && !!move.prerequisite && !player.moves[move.prerequisite];
         button.textContent = owned ? "Owned" : locked ? "Locked" : "Purchase";
-        button.disabled = owned || locked || player.gold < price;
+        button.disabled = owned || locked || player.gold + player.savings < price; // savings can pay too
     });
 }
 

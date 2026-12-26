@@ -720,7 +720,7 @@ function createManaBoostBolt(magnitude, range, duration){
 
 function createHealbeam(damage, range){
     return tagClasses(createOffensiveMove("healbeam", 20, 450, damage, range,
-    [createUpgrade("damage", UP),
+    [createUpgrade("damage", DOWN), // healing is negative damage
     createUpgrade("range", UP),
     createMaxUpgrade("cost", DOWN, 1)]), HEAL_CLASS);
 }

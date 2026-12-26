@@ -5,7 +5,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard, instantMove } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard, instantMove, chainMove } = require('./algorithm/move.js');
 const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -34,13 +34,27 @@ function awardIfHealed(proj, guy, act){
     }
 }
 
+// Who `proj` is about to hit just by moving, if it is one of the kinds that do.
+function hitByMoving(proj){
+    if (proj.moveFunc === instantMove && proj.numUses > 0){
+        return proj.target;
+    }
+    return proj.moveFunc === chainMove && proj.target ? proj.target[0] : null;
+}
+
 function moveProjectile(state, proj){
     // most move functions ignore the room; the magic orb needs it to fire bolts
     const move = () => proj.moveFunc(proj, state);
-    if (proj.damage < 0 && proj.moveFunc === instantMove && proj.target){
-        awardIfHealed(proj, proj.target, move); // a healbeam heals as it moves, not on a collision
+    // healbeam, lightning and chain lightning hit as they move, not on a collision
+    const target = hitByMoving(proj);
+    if (!target){
+        move();
+    }
+    else if (proj.damage < 0){
+        awardIfHealed(proj, target, move);
     }
     else {
+        awardXp(proj);
         move();
     }
     proj.range -= 1;

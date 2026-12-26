@@ -266,6 +266,58 @@ describe('NPC transactions (server-checked)', () => {
         });
     });
 
+    describe('trainer respec', () => {
+        const stats = () => [p.totalHp, p.hp, p.totalMana, p.mana, p.manaRecharge, p.partyCap, p.skillPoints];
+
+        it('takes back everything trained and returns the skill points', () => {
+            at('trainer');
+            p.skillPoints = 5;
+            const before = stats();
+            for (const action of ['trainHealth', 'trainHealth', 'trainMana', 'trainRegen', 'trainParty']) ask(action);
+            assert.strictEqual(p.skillPoints, 0);
+            ask('respecTraining');
+            assert.deepStrictEqual(stats(), before);
+            assert.strictEqual(client.last('npcTransaction').args[0].canRespec, false);
+        });
+
+        it('keeps a party place someone is filling, and needs the trainer', () => {
+            at('trainer');
+            p.skillPoints = 2;
+            const cap = p.partyCap;
+            ask('trainParty');
+            ask('trainParty');
+            p.roster = new Array(cap + 1).fill('dog');
+            p.npc = { type: 'banker' };
+            ask('respecTraining');
+            assert.strictEqual(p.partyCap, cap + 2);
+            at('trainer');
+            ask('respecTraining');
+            assert.strictEqual(p.partyCap, cap + 1);
+            assert.strictEqual(p.skillPoints, 1);
+        });
+    });
+
+    describe('paying from savings', () => {
+        it('at the teacher, spends what you carry first', () => {
+            const move = catalog.chaosbolt;
+            at('teacher', 4);
+            p.savings = move.price;
+            ask('buySpell', 'chaosbolt');
+            assert.ok(p.moves.chaosbolt);
+            assert.deepStrictEqual([p.gold, p.savings], [0, 4]);
+        });
+
+        it('at the nurse', () => {
+            at('nurse', 1);
+            p.totalHp = 20;
+            p.hp = 4;
+            p.savings = 10;
+            ask('heal', 'self');
+            assert.strictEqual(p.hp, 20);
+            assert.deepStrictEqual([p.gold, p.savings], [0, 7]);
+        });
+    });
+
     describe('nurse', () => {
         const heal = (who) => ask('heal', who);
 
