@@ -4,7 +4,6 @@ import { upgradableMoves } from './upgrade-order.js';
 import { act, closeNpcScreen, getPlayer, openNpcScreen } from './session.js';
 
 const upgradeList = byId('upgradeDiv');
-const goldView = byId('upgraderGold');
 
 /** How far an upgrade may go, and how much each purchase changes it. */
 function limits(upgrade) {
@@ -87,7 +86,6 @@ let order = [];
 // Draws a card for each spell in the fixed order from the newest copy of the player.
 function render() {
     const player = getPlayer();
-    goldView.textContent = player.gold;
     const cards = order.filter((name) => player.moves[name]).map((name) => createMoveCard(player.moves[name]));
     upgradeList.replaceChildren(...cards);
 }
