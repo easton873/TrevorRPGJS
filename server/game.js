@@ -5,7 +5,7 @@ const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
 const {handleFriends} = require('./friends.js');
 const {handlePlayers} = require('./player.js');
-const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard } = require('./algorithm/move.js');
+const { checkMove, checkBounds, createStateBounds, lookUpObstacle, onBoard, instantMove } = require('./algorithm/move.js');
 const { handleObstacles, expireObstacles } = require('./obstacles.js');
 const { handleEffects, removeAllEffects } = require('./effects.js');
 const { xpBusiness } = require('./moves.js');
@@ -17,8 +17,32 @@ module.exports = {
     resetRoomsOnSafeArrival,
 }
 
+// Gives a point of experience to whoever cast `proj`: usually the shooter, but an ally's shots level its summoner's spell.
+function awardXp(proj){
+    const earner = proj.xpOwner || proj.shooter;
+    if (earner && earner != BAD && earner.moves && earner.moves[proj.xpName || proj.type]){
+        xpBusiness(earner.moves[proj.xpName || proj.type]);
+    }
+}
+
+// Runs `act`, which is `proj` doing its thing to `guy`. A heal (negative damage) only counts if health came back.
+function awardIfHealed(proj, guy, act){
+    const before = guy.hp;
+    act();
+    if (guy.hp > before){
+        awardXp(proj);
+    }
+}
+
 function moveProjectile(state, proj){
-    proj.moveFunc(proj, state); // most move functions ignore the room; the magic orb needs it to fire bolts
+    // most move functions ignore the room; the magic orb needs it to fire bolts
+    const move = () => proj.moveFunc(proj, state);
+    if (proj.damage < 0 && proj.moveFunc === instantMove && proj.target){
+        awardIfHealed(proj, proj.target, move); // a healbeam heals as it moves, not on a collision
+    }
+    else {
+        move();
+    }
     proj.range -= 1;
 }
 
@@ -55,12 +79,19 @@ function checkProjectileCollisions(state){
         proj.getTargets(state, proj).forEach(function(guy){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
-                // whoever levels up: usually the shooter, but an ally's shots level its summoner's spell
-                const earner = proj.xpOwner || proj.shooter;
-                if (earner && earner != BAD && earner.moves && earner.moves[proj.xpName || proj.type]){
-                    xpBusiness(earner.moves[proj.xpName || proj.type]);
+                const collide = () => proj.onCollision(proj, collidedGuy, state);
+                if (proj.type === "regen"){
+                    // it heals later, a little each tick: the effect calls this the first time it does (see effects.js)
+                    proj.onHeal = () => awardXp(proj);
+                    collide();
                 }
-                proj.onCollision(proj, collidedGuy, state);
+                else if (proj.damage < 0){
+                    awardIfHealed(proj, collidedGuy, collide);
+                }
+                else {
+                    awardXp(proj);
+                    collide();
+                }
             }
         });
     });

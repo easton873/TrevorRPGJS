@@ -54,7 +54,7 @@ function createHealerPlayer(state, id, color, name){
 }
 
 function createSummonerPlayer(state, id, color, name){
-    return newPlayer(state, id, color, name, 5, 20, .1, {magicbolt: createMagicBolt(1, 20), afterimage: createAfterImage(10)});
+    return newPlayer(state, id, color, name, 5, 20, .1, {magicbolt: createMagicBolt(1, 20), afterimage: createAfterImage(20)});
 }
 
 function createEffectPlayer(state, id, color, name){

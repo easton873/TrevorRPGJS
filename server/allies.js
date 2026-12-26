@@ -158,7 +158,16 @@ function createLich(player, move, pos){
 }
 
 function createTurret(player, move){
-    let turret = createAlly(player.pos, "turret", move, "hero", directionlessShot, player);
+    function turretMove(state, ally){
+        const first = state.projectiles.length;
+        directionlessShot(state, ally);
+        // its hits level up the summoner's spell, like a mage's do
+        state.projectiles.slice(first).forEach(function(proj){
+            proj.xpOwner = ally.summoner;
+            proj.xpName = "summon turret";
+        });
+    }
+    let turret = createAlly(player.pos, "turret", move, "hero", turretMove, player);
     turret.moves = {magicbolt: createMagicBolt(move.damage, move.range)};
     turret.currentMove = "magicbolt";
     return turret;
@@ -357,6 +366,9 @@ function createHealer(player, move){
         // make healer only heal those who don't have full health
         let proj = createProjectile(state, ally, BAD);
         if (findTargetInLine(ally, state.goodGuys, proj.range) != null){
+            // health it gives back levels up the summoner's spell
+            proj.xpOwner = ally.summoner;
+            proj.xpName = "summon healer";
             state.projectiles.push(proj);
         }
         else{

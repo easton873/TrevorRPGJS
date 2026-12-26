@@ -90,6 +90,9 @@ function doMove(state, player, targets){
             break;
         case SUM_TYPE:
             state.allies.push(createSummon(state, player, move));
+            if (move.name === "afterimage"){
+                xpBusiness(move); // it does nothing that could earn it, so casting it is what levels it up
+            }
             break;
         case WALL_TYPE:
             createWallRing(state, player.pos, move.duration, move.range);
@@ -807,7 +810,7 @@ function createAll(){
         lichbolt: createLichBolt(2, 10),
         slow: createSlow(20, 30, 10),
         speedboost: createSpeedBoost(20, 30, 2),
-        afterimage: createAfterImage(10),
+        afterimage: createAfterImage(20),
         decoy: createDecoy(20, 10),
         "invincible decoy": createInvincibleDecoy(10),
         "ring of fire": createRingOfFire(.2, 2, 50, 2),
