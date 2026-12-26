@@ -447,7 +447,7 @@ function createSlow(range, duration, magnitude){
 
 function createAfterImage(duration){
     return tagClasses(createSummonMove("afterimage", 5, 70, null, null, 1, 1, duration,
-    [createUpgrade("duration", UP),
+    [createAmountUpgrade("duration", 10, UP),
     createMaxUpgrade("cost", DOWN, 1)]), SUMMON_CLASS);
 }
 
