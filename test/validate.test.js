@@ -125,8 +125,7 @@ describe('validation of client messages', () => {
         it('accepts a real key code', () => {
             const c = join('a');
             const x = real('a').pos.x;
-            c.handle('keydown', 39); // turns to face right
-            c.handle('keydown', 39); // steps
+            c.handle('keydown', 39);
             assert.strictEqual(real('a').pos.x, x + 1);
         });
     });

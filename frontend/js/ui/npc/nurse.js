@@ -22,11 +22,11 @@ function row(name, healthText, cost, canHeal, label, who) {
 function refresh() {
     const player = getPlayer();
     const offer = player.nurse;
-    goldView.textContent = player.gold;
+    goldView.textContent = player.gold + player.savings; // savings can pay too, so it is all one amount here
 
     const rows = [];
-    // gold buys some healing even when it can't pay in full, so only no gold (or nothing to heal) disables a button
-    const canPay = player.gold > 0;
+    // gold buys some healing even when it can't pay in full, so only no money (or nothing to heal) disables a button
+    const canPay = player.gold + player.savings > 0;
     rows.push(row('You', offer.self.hp + ' / ' + offer.self.totalHp, offer.self.cost,
         canPay && offer.self.hp < offer.self.totalHp, healLabel(offer.self.cost), 'self'));
     offer.members.forEach((member, i) => {

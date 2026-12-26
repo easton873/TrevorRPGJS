@@ -62,14 +62,14 @@ function back() {
 
 function refresh() {
     const player = getPlayer();
-    goldView.textContent = player.gold;
+    goldView.textContent = player.gold + player.savings; // savings can pay too, so it is all one amount here
     rows.forEach(({ move, button, cost }) => {
         const owned = !!player.moves[move.name];
         const price = priceFor(move);
         cost.replaceChildren(...(price < move.price ? [el('span', { class: 'shop-row__was', text: String(move.price) })] : []), price + " gold");
         const locked = !owned && !!move.prerequisite && !player.moves[move.prerequisite];
         button.textContent = owned ? "Owned" : locked ? "Locked" : "Purchase";
-        button.disabled = owned || locked || player.gold < price;
+        button.disabled = owned || locked || player.gold + player.savings < price; // savings can pay too
     });
 }
 

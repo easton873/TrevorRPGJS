@@ -55,7 +55,7 @@ function createEngine() {
             send('init', gamePaint(game, clientId), clientId);
         }
 
-        function handleKeyDown(keyCode){
+        function handleKeyDown(keyCode, shift){
             const roomName = game.clientRooms[clientId];
 
             if (!roomName && roomName != 0) {
@@ -127,7 +127,7 @@ function createEngine() {
                     }
                 }
                 else {
-                    const pos = getUpdatedPos(keyCode, currentPlayer, currState);
+                    const pos = getUpdatedPos(keyCode, currentPlayer, currState, shift === true);
                     currentPlayer.pos = pos;
                 }
             }

@@ -195,6 +195,7 @@
   background: radial-gradient(circle at 35% 30%, #fff0b0, var(--gold) 55%, var(--gold-dark));
   box-shadow: 0 0 6px rgba(217, 164, 65, .6);
 }
+.gold--no-coin::before { display: none; } /* the same look for a count that is not money */
 .gold__amount {
   font-family: var(--font-display);
   font-size: 1.15rem;

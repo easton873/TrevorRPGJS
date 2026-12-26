@@ -27,13 +27,15 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.xp = 0;
     player.nextLevel = 10;
     player.skillPoints = 0;
+    player.trained = {health: 0, mana: 0, regen: 0, party: 0}; // points spent at the trainer, for a respec
     player.gold = 0;
     player.door = null;
     player.npc = null;
     player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
     player.away = []; // the bank runner while he is on his way to the bank (see allies.js)
-    player.partyCap = START_PARTY_CAP; // how many people they can hire; the trainer sells more
-    player.roster = []; // the names of everyone hired: the dead come back when the player reaches a safe place
+    player.partyCap = START_PARTY_CAP; // how many hires can be in their party; the trainer sells more
+    player.roster = []; // the names of everyone in the party, the fallen too (the nurse brings them back)
+    player.bench = []; // hired but not in the party, as {name, hp} (see allies.js)
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;
     // player.moves is every spell the player owns; the hotbar is the (at most 10)
@@ -54,7 +56,7 @@ function createHealerPlayer(state, id, color, name){
 }
 
 function createSummonerPlayer(state, id, color, name){
-    return newPlayer(state, id, color, name, 5, 20, .1, {magicbolt: createMagicBolt(1, 20), afterimage: createAfterImage(10)});
+    return newPlayer(state, id, color, name, 5, 20, .1, {magicbolt: createMagicBolt(1, 20), afterimage: createAfterImage(20)});
 }
 
 function createEffectPlayer(state, id, color, name){
@@ -173,9 +175,8 @@ function changeMove(state, id, key){
     return currentPlayer.currentMove;
 }
 
-// An arrow (or WASD) press. Pressing a way you aren't facing only turns you to face it; pressing the way you are
-// facing steps that way.
-function getUpdatedPos(keyCode, player, state){
+// An arrow (or WASD) press: face that way and step that way. With `turnOnly` (Shift held) it just turns you in place.
+function getUpdatedPos(keyCode, player, state, turnOnly){
     let pos = player.pos;
     let step = null;
     let facing = null;
@@ -203,11 +204,13 @@ function getUpdatedPos(keyCode, player, state){
         default:
             return pos;
     }
-    if (pos.direction !== facing){
+    if (turnOnly){
         // turning costs no action, so you can cast or step straight after it (but a frozen player can't turn)
         if (player.counter >= getSpeed(player)) pos.direction = facing;
     }
     else if (playerActionReady(player)){
+        // you face the way you pushed even if something is in the way
+        pos.direction = facing;
         move(pos, step, createStateBounds(state), state.obstacles);
     }
     return pos;

@@ -47,6 +47,7 @@ describe('healing', () => {
 
     it('healaura earns experience every tick, for each target it heals, and needs more of it per level', () => {
         const { caster } = scene('healaura', { x: 2, y: 3 });
+        caster.player.hp = 50; // hurt, so healing them counts too
         const aura = caster.player.moves.healaura;
         const bolt = w.createAll().magicbolt;
         assert.ok(aura.nextLevel > bolt.nextLevel, 'a level costs more than a normal spell: ' + aura.nextLevel + ' vs ' + bolt.nextLevel);
@@ -69,6 +70,36 @@ describe('healing', () => {
         assert.ok(aura.level >= 2, 'it levelled up');
         assert.strictEqual(aura.skillPoints, aura.level - 1);
         assert.ok(aura.nextLevel - needed > 100, 'and the next level costs more again: ' + (aura.nextLevel - needed));
+    });
+
+    for (const [spell, friendAt] of [['heal', { x: 6 }], ['healbeam', { x: 7 }], ['healwave', { x: 5 }], ['healaura', { x: 2 }]]) {
+        it(spell + ' earns experience only when it gives health back', () => {
+            const { caster, friend } = scene(spell, friendAt);
+            const move = caster.player.moves[spell];
+            friend.player.hp = friend.player.totalHp;
+            cast(caster, 20);
+            assert.strictEqual(move.xp, 0, 'nothing to heal');
+
+            state.projectiles.length = 0;
+            friend.player.hp = 40;
+            caster.player.counter = 99;
+            cast(caster, 20);
+            assert.ok(friend.player.hp > 40);
+            assert.ok(move.xp > 0, 'it healed, so it counts');
+        });
+    }
+
+    it('a healer ally levels its spell only when it gives health back', () => {
+        const { caster, friend } = scene('summon healer', { x: 20, y: 20 });
+        const move = caster.player.moves['summon healer'];
+        cast(caster, 6);
+        friend.player.hp = friend.player.totalHp;
+        friend.player.pos = { x: 7, y: 3, direction: w.RIGHT };
+        w.tick(30, caster.player);
+        assert.strictEqual(move.xp, 0, 'nothing to heal');
+        friend.player.hp = 40;
+        w.tick(30, caster.player);
+        assert.ok(move.xp > 0);
     });
 
     it('a healer ally heals player teammates', () => {

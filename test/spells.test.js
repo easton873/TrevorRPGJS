@@ -328,6 +328,40 @@ describe('other repaired spells', () => {
         }
     });
 
+    it('a turret\'s hits level up its summon spell', () => {
+        const { id, player } = caster('summon turret', ['magicbolt']);
+        player.mana = 100;
+        cast(id, player, 1);
+        const turret = state.allies.find((a) => a.type === 'turret');
+        w.placeEnemy(state, turret.pos.x + 3, turret.pos.y);
+        for (let i = 0; i < 30; i++) w.tick(1, player);
+        assert.ok(player.moves['summon turret'].xp > 0);
+        assert.strictEqual(player.moves.magicbolt.xp, 0);
+    });
+
+    it('afterimage earns experience each time it is cast, and lasts 20 ticks', () => {
+        const { id, player } = caster('afterimage');
+        cast(id, player, 1);
+        assert.strictEqual(player.moves.afterimage.xp, 1);
+        assert.strictEqual(player.moves.afterimage.duration, 20);
+    });
+
+    it('lightning, chain lightning and a landmine earn experience when they hit', () => {
+        for (const spell of ['lightning', 'chainlightning', 'landmine']) {
+            w.resetRoom(state);
+            const { id, player } = caster(spell);
+            player.mana = 100;
+            w.placeEnemy(state, spell === 'landmine' ? 4 : 6, 3);
+            cast(id, player, 6);
+            assert.ok(player.moves[spell].xp > 0, spell);
+        }
+    });
+
+    it('upgrading healbeam makes it heal more', () => {
+        const beam = w.createAll().healbeam;
+        assert.strictEqual(beam.upgrades.find((u) => u.attribute === 'damage').direction, w.DOWN);
+    });
+
     it('a lich shoots lichbolts and a mage still shoots magicbolts', () => {
         for (const [spell, type, bolt] of [['summon lich', 'lich', 'lichbolt'], ['summon mage', 'mage', 'magicbolt']]) {
             w.resetRoom(state);

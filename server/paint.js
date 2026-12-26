@@ -110,12 +110,15 @@ function paintableNpcPlayer(player){
     // party members point back at the player (a cycle JSON can't hold): the screens only need the kinds
     paintable.party = player.party.map((member) => member.type);
     paintable.roster = player.roster.slice();
+    paintable.bench = player.bench.slice();
     if (player.npc && player.npc.type === "trainer"){
         paintable.training = require('./training.js').trainingFor(player);
+        paintable.canRespec = Object.values(player.trained).some((points) => points > 0);
     }
     if (player.npc && player.npc.type === "hirer"){
         // sent with the player, not with the list of hires: that is only asked for once, and this changes as bosses fall
         paintable.forSale = require('./allies.js').hiresForSale();
+        paintable.manage = require('./npc.js').partyOffer(player);
     }
     if (player.npc && player.npc.type === "nurse"){
         paintable.nurse = require('./npc.js').nurseOffer(player);

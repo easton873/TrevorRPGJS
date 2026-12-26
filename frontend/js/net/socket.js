@@ -54,6 +54,6 @@ export const socket =
     : role === 'guest' ? createGuestSocket(joinId)
     : createLocalSocket();
 
-export function sendKey(keyCode) {
-    socket.emit('keydown', keyCode);
+export function sendKey(keyCode, shift = false) {
+    socket.emit('keydown', keyCode, shift);
 }

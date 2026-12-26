@@ -4,12 +4,13 @@
 
 const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
-const { HIRES, hiresForSale, hireMember, reviveMember, sendRunner } = require('./allies.js');
+const { HIRES, hiresForSale, hireMember, reviveMember, partyView, benchMember, equipMember, sendRunner } = require('./allies.js');
 const { trainingFor } = require('./training.js');
 
 module.exports = {
     npcAction,
     nurseOffer,
+    partyOffer,
 };
 
 const RESERVED_KEYS = new Set(["__proto__", "constructor", "prototype"]);
@@ -24,12 +25,13 @@ const isAt = (player, type) => !!player.npc && player.npc.type === type;
 function npcAction(player, action, arg, extra, catalog, state) {
     switch (action) {
         case "buySpell": return purchaseSpell(player, arg, catalog);
-        case "trainHealth": return train(player, (gain) => { player.totalHp += gain.health; player.hp += gain.health; });
-        case "trainMana": return train(player, (gain) => { player.totalMana += gain.mana; player.mana += gain.mana; });
-        case "trainRegen": return train(player, (gain) => {
+        case "trainHealth": return train(player, "health", (gain) => { player.totalHp += gain.health; player.hp += gain.health; });
+        case "trainMana": return train(player, "mana", (gain) => { player.totalMana += gain.mana; player.mana += gain.mana; });
+        case "trainRegen": return train(player, "regen", (gain) => {
             player.manaRecharge = Math.round((player.manaRecharge + gain.regen) * 10) / 10;
         });
         case "trainParty": return trainPartyCap(player);
+        case "respecTraining": return respecTraining(player, state);
         case "deposit": return isAmount(arg) && transfer(player, "gold", "savings", arg);
         case "withdraw": return isAmount(arg) && transfer(player, "savings", "gold", arg);
         case "depositAll": return transfer(player, "gold", "savings", player.gold);
@@ -37,6 +39,8 @@ function npcAction(player, action, arg, extra, catalog, state) {
         case "upgradeMove": return upgradeMove(player, arg, extra);
         case "respecMove": return respecMove(player, arg);
         case "hire": return hire(player, arg, state);
+        case "benchMember": return !!state && isAt(player, "hirer") && benchMember(player, state, arg);
+        case "equipMember": return !!state && isAt(player, "hirer") && equipMember(player, state, arg);
         case "sendRunner": return !!state && sendRunner(player, state); // your own runner, so no NPC to be at
         case "heal": return nurseHeal(player, arg, state);
         case "healAll": return nurseHealAll(player, state);
@@ -44,29 +48,67 @@ function npcAction(player, action, arg, extra, catalog, state) {
     return false;
 }
 
-/** Hiring: the player has to be at the hirer, have room in their party and afford the hire. */
+/** Hiring: the player has to be at the hirer and afford the hire. */
 function hire(player, name, state) {
     if (typeof name !== "string" || RESERVED_KEYS.has(name) || !state) return false;
     if (!isAt(player, "hirer") || !hiresForSale().includes(name)) return false;
     const cost = HIRES[name].cost;
-    if (!isSafeNumber(player.gold) || player.gold < cost) return false;
+    if (!isSafeNumber(funds(player)) || funds(player) < cost) return false;
     if (!hireMember(player, state, name)) return false;
-    player.gold -= cost;
+    pay(player, cost);
     return true;
 }
 
 /** Training costs one skill point; how much it adds depends on the player's class (see training.js). */
-function train(player, apply) {
+function train(player, stat, apply) {
     if (!isAt(player, "trainer") || !(player.skillPoints >= 1)) return false;
     player.skillPoints -= 1;
     apply(trainingFor(player));
+    player.trained[stat] += 1;
     return true;
 }
 
 /** The trainer raises how many people the player can hire, up to MAX_PARTY_CAP. */
 function trainPartyCap(player) {
     if (!isAt(player, "trainer") || player.partyCap >= MAX_PARTY_CAP) return false;
-    return train(player, (gain) => { player.partyCap = Math.min(MAX_PARTY_CAP, player.partyCap + gain.party); });
+    return train(player, "party", (gain) => { player.partyCap = Math.min(MAX_PARTY_CAP, player.partyCap + gain.party); });
+}
+
+/**
+ * Take back everything bought at the trainer: each stat goes back down and the skill points come back. Free; false if
+ * there is nothing to take back. Anyone the party no longer has room for goes to the pool.
+ */
+function respecTraining(player, state) {
+    if (!isAt(player, "trainer") || !state) return false;
+    const gain = trainingFor(player);
+    const { health, mana, regen, party } = player.trained;
+    if (health + mana + regen + party <= 0) return false;
+
+    player.totalHp -= health * gain.health;
+    // taken off what you have now too (so training and respeccing can't be used to heal), but it can't kill you
+    player.hp = Math.round(Math.max(player.hp - health * gain.health, Math.min(player.hp, 1)) * 10) / 10;
+    player.totalMana -= mana * gain.mana;
+    player.mana = Math.max(0, player.mana - mana * gain.mana);
+    player.manaRecharge = Math.round((player.manaRecharge - regen * gain.regen) * 10) / 10;
+    player.partyCap -= party * gain.party;
+    while (player.roster.length > player.partyCap) {
+        benchMember(player, state, player.roster.length - 1); // the latest to join go first
+    }
+
+    player.skillPoints += health + mana + regen + party;
+    player.trained.health = player.trained.mana = player.trained.regen = player.trained.party = 0;
+    return true;
+}
+
+// ---- Money ----
+// The teacher, the nurse and the hirer can be paid out of your savings too: what you carry goes first.
+
+const funds = (player) => player.gold + player.savings;
+
+function pay(player, cost) {
+    const carried = Math.min(player.gold, cost);
+    player.gold -= carried;
+    player.savings -= cost - carried;
 }
 
 function transfer(player, from, to, amount) {
@@ -89,8 +131,8 @@ function purchaseSpell(player, name, catalog) {
     const forSale = catalog[name];
     if (forSale.prerequisite && !hasOwn(player.moves, forSale.prerequisite)) return false;
     const price = spellPrice(forSale, player.playerClass);
-    if (!isSafeNumber(player.gold) || player.gold < price) return false;
-    player.gold -= price;
+    if (!isSafeNumber(funds(player)) || funds(player) < price) return false;
+    pay(player, price);
     player.moves[name] = JSON.parse(JSON.stringify(forSale));
     equipIfRoom(player, name);
     return true;
@@ -165,7 +207,7 @@ function respecMove(player, name) {
 
 // ---- The nurse ----
 // She heals you and each of your party members the same way: a full heal costs sqrt(missing health)
-// gold, and if you can't pay that, your gold buys as much as it can (gold squared, in health). A
+// gold, and if you can't pay that, your money buys as much as it can (gold squared, in health). A
 // fallen party member has no health at all, so healing one brings it back.
 
 function nurseCost(hp, totalHp) {
@@ -176,29 +218,28 @@ function nurseCost(hp, totalHp) {
 function payToHeal(player, hp, totalHp) {
     if (hp >= totalHp) return null;
     const cost = nurseCost(hp, totalHp);
-    if (player.gold >= cost) {
-        player.gold -= cost;
+    if (funds(player) >= cost) {
+        pay(player, cost);
         return totalHp;
     }
-    const gain = Math.pow(player.gold, 2);
+    const gain = Math.pow(funds(player), 2);
     if (!(gain > 0)) return null;
-    player.gold = 0;
+    pay(player, funds(player));
     return Math.min(totalHp, hp + gain);
-}
-
-/** Everyone hired, in the order they were hired: the live member, or null for one that has fallen. */
-function partyView(player) {
-    const alive = player.party.slice();
-    return player.roster.map(function (name) {
-        const i = alive.findIndex((member) => member.type === name);
-        return { name, member: i >= 0 ? alive.splice(i, 1)[0] : null };
-    });
 }
 
 function memberHealth(entry) {
     return entry.member
         ? { hp: entry.member.hp, totalHp: entry.member.totalHp }
         : { hp: 0, totalHp: HIRES[entry.name].hp };
+}
+
+/** What the hirer's manage screen shows: who is in the party and who is waiting, with their health. */
+function partyOffer(player) {
+    return {
+        party: partyView(player).map((entry) => Object.assign({ name: entry.name }, memberHealth(entry))),
+        bench: player.bench.map(({ name, hp }) => ({ name, hp, totalHp: HIRES[name].hp })),
+    };
 }
 
 /** What the nurse screen shows: you and each party member with their health and what healing them costs. */
