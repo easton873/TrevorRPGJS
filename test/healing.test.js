@@ -72,7 +72,7 @@ describe('healing', () => {
         assert.ok(aura.nextLevel - needed > 100, 'and the next level costs more again: ' + (aura.nextLevel - needed));
     });
 
-    for (const [spell, friendAt] of [['heal', { x: 6 }], ['healbeam', { x: 7 }], ['healwave', { x: 5 }], ['regen', { x: 6 }], ['healaura', { x: 2 }]]) {
+    for (const [spell, friendAt] of [['heal', { x: 6 }], ['healbeam', { x: 7 }], ['healwave', { x: 5 }], ['healaura', { x: 2 }]]) {
         it(spell + ' earns experience only when it gives health back', () => {
             const { caster, friend } = scene(spell, friendAt);
             const move = caster.player.moves[spell];

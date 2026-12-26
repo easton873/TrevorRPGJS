@@ -253,17 +253,7 @@ function regenerate(guy){
         const amount = getRegen(guy);
         if (amount){
             guy.hp = Math.min(guy.hp + amount, guy.totalHp);
-            creditRegen(guy);
         }
-    }
-}
-
-// The newest regen is the one healing (see createRegenEffect): its caster is credited, once.
-function creditRegen(guy){
-    const regen = Object.values(guy.effects).filter((effect) => effect.name == "regen").pop();
-    if (regen && regen.onHeal){
-        regen.onHeal();
-        regen.onHeal = null;
     }
 }
 

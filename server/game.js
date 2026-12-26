@@ -94,12 +94,7 @@ function checkProjectileCollisions(state){
             let collidedGuy = proj.checkCollision(proj, guy, state);
             if (collidedGuy){
                 const collide = () => proj.onCollision(proj, collidedGuy, state);
-                if (proj.type === "regen"){
-                    // it heals later, a little each tick: the effect calls this the first time it does (see effects.js)
-                    proj.onHeal = () => awardXp(proj);
-                    collide();
-                }
-                else if (proj.damage < 0){
+                if (proj.damage < 0){
                     awardIfHealed(proj, collidedGuy, collide);
                 }
                 else {

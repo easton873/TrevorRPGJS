@@ -593,9 +593,7 @@ function invincibleOnCollision(proj, guy, state){
 
 function regenOnCollision(proj, enemy, state){
     normalOnCollision(proj, enemy, state);
-    const regen = createRegenEffect(enemy, proj.duration, proj.damage);
-    regen.onHeal = proj.onHeal;
-    addEffect(proj, enemy, regen);
+    addEffect(proj, enemy, createRegenEffect(enemy, proj.duration, proj.damage));
 }
 
 function checkSingleAreaCollision(pos, enemy){
