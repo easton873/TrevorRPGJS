@@ -5,6 +5,7 @@ const assert = require('node:assert');
 const w = require('./helpers/world.js');
 const { HIRES, PARTY_CAP } = require('../server/allies.js');
 const { MAX_PARTY_CAP } = require('../server/constants.js');
+const { progress, resetProgress } = require('../server/progress.js');
 
 describe('party', () => {
     let engine, client, p, town;
@@ -14,6 +15,7 @@ describe('party', () => {
 
     beforeEach(() => {
         w.rooms.forEach(w.resetRoom);
+        resetProgress();
         engine = w.createEngine();
         client = w.connect(engine, 'cl');
         client.joinTown('#00ff00', 'Tester', 0);
@@ -37,7 +39,24 @@ describe('party', () => {
         assert.strictEqual(HIRES.dog.cost, 50);
     });
 
+    it('only has dogs and bank runners until the last boss is beaten, then soldiers too', () => {
+        const forSale = () => {
+            client.handle('keydown', 72);
+            return client.last('npcTransaction').args[0].forSale;
+        };
+        atHirer(1000);
+        assert.deepStrictEqual(forSale(), ['dog', 'runner']);
+        ask('hire', 'soldier');
+        assert.strictEqual(p.party.length, 0);
+        assert.strictEqual(p.gold, 1000);
+        progress.secondBossBeaten = true;
+        assert.deepStrictEqual(forSale(), ['dog', 'soldier', 'runner']);
+        ask('hire', 'soldier');
+        assert.strictEqual(p.party.length, 1);
+    });
+
     it('sells a soldier for 250 gold: a tougher, harder-hitting dog', () => {
+        progress.secondBossBeaten = true;
         atHirer(300);
         ask('hire', 'soldier');
         assert.strictEqual(p.gold, 50);

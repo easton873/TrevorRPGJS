@@ -113,6 +113,10 @@ function paintableNpcPlayer(player){
     if (player.npc && player.npc.type === "trainer"){
         paintable.training = require('./training.js').trainingFor(player);
     }
+    if (player.npc && player.npc.type === "hirer"){
+        // sent with the player, not with the list of hires: that is only asked for once, and this changes as bosses fall
+        paintable.forSale = require('./allies.js').hiresForSale();
+    }
     if (player.npc && player.npc.type === "nurse"){
         paintable.nurse = require('./npc.js').nurseOffer(player);
     }

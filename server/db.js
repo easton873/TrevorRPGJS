@@ -82,7 +82,7 @@ const hirerNpc = createHirer(20, 26);
 const TOWN_NPCS = [teacherNpc, hirerNpc];
 const TOWN_UNLOCKED_BY = new Map([
     [teacherNpc, 'firstBossBeaten'],
-    [hirerNpc, 'secondBossBeaten'],
+    [hirerNpc, 'firstBossBeaten'],
 ]);
 
 // The way out of a boss room: back to the town, landing down at the bottom of the village where you spawn, not at a building's door.

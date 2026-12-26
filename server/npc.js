@@ -4,7 +4,7 @@
 
 const { UP, DOWN, MAX_PARTY_CAP } = require('./constants.js');
 const { spellPrice } = require('./moves.js');
-const { HIRES, hireMember, reviveMember } = require('./allies.js');
+const { HIRES, hiresForSale, hireMember, reviveMember, sendRunner } = require('./allies.js');
 const { trainingFor } = require('./training.js');
 
 module.exports = {
@@ -37,6 +37,7 @@ function npcAction(player, action, arg, extra, catalog, state) {
         case "upgradeMove": return upgradeMove(player, arg, extra);
         case "respecMove": return respecMove(player, arg);
         case "hire": return hire(player, arg, state);
+        case "sendRunner": return !!state && sendRunner(player, state); // your own runner, so no NPC to be at
         case "heal": return nurseHeal(player, arg, state);
         case "healAll": return nurseHealAll(player, state);
     }
@@ -46,7 +47,7 @@ function npcAction(player, action, arg, extra, catalog, state) {
 /** Hiring: the player has to be at the hirer, have room in their party and afford the hire. */
 function hire(player, name, state) {
     if (typeof name !== "string" || RESERVED_KEYS.has(name) || !state) return false;
-    if (!isAt(player, "hirer") || !hasOwn(HIRES, name)) return false;
+    if (!isAt(player, "hirer") || !hiresForSale().includes(name)) return false;
     const cost = HIRES[name].cost;
     if (!isSafeNumber(player.gold) || player.gold < cost) return false;
     if (!hireMember(player, state, name)) return false;

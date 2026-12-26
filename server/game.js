@@ -1,5 +1,5 @@
 
-const { handleAllies } = require('./allies.js');
+const { handleAllies, handleRunners } = require('./allies.js');
 const {SAFE_PLACE, BATTLE_PLACE, BAD, } = require('./constants.js');
 const {len, combineStructures} = require("./utils");
 const {handleEnemies} = require('./enemy.js');
@@ -81,6 +81,7 @@ function gameLoop(states) {
             checkProjectileCollisions(state);
             handleFriends(state);
             handleAllies(state);
+            handleRunners(state);
             handlePlayers(state);
             expireObstacles(state);
             if (state.type == BATTLE_PLACE){
