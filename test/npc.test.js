@@ -280,7 +280,7 @@ describe('NPC transactions (server-checked)', () => {
             assert.strictEqual(client.last('npcTransaction').args[0].canRespec, false);
         });
 
-        it('keeps a party place someone is filling, and needs the trainer', () => {
+        it('returns party places too, moving the extra hires to the pool, and needs the trainer', () => {
             at('trainer');
             p.skillPoints = 2;
             const cap = p.partyCap;
@@ -292,8 +292,7 @@ describe('NPC transactions (server-checked)', () => {
             assert.strictEqual(p.partyCap, cap + 2);
             at('trainer');
             ask('respecTraining');
-            assert.strictEqual(p.partyCap, cap + 1);
-            assert.strictEqual(p.skillPoints, 1);
+            assert.deepStrictEqual([p.partyCap, p.skillPoints, p.roster.length, p.bench.length], [cap, 2, cap, 1]);
         });
     });
 

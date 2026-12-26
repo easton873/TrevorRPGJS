@@ -330,9 +330,18 @@
             <div class="gold">Gold <strong id="hirerGold" class="gold__amount"></strong></div>
             <div class="gold">Party <strong id="hirerParty" class="gold__amount"></strong></div>
           </div>
-          <div id="hirerList" class="hire-list"></div>
+          <div id="hirerMenu" class="teacher-menu">
+            <button id="hirerHireBtn" class="btn btn--lg" type="button">Hire party members</button>
+            <button id="hirerManageBtn" class="btn btn--lg" type="button">Manage party</button>
+          </div>
+
+          <div id="hirerList" class="hire-list" hidden></div>
+          <div id="hirerManage" class="hire-list" hidden></div>
           <footer class="npc__footer npc__footer--end">
-            <button id="hirerDoneBtn" class="btn btn--primary" type="button">Done</button>
+            <div class="npc__actions">
+              <button id="hirerBackBtn" class="btn" type="button" hidden>Back</button>
+              <button id="hirerDoneBtn" class="btn btn--primary" type="button">Done</button>
+            </div>
           </footer>
         </div>
       </div>

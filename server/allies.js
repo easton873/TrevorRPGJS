@@ -20,6 +20,9 @@ module.exports = {
     PARTY_CAP,
     hireMember,
     reviveMember,
+    partyView,
+    benchMember,
+    equipMember,
     movePartyToRoom,
     dropParty,
     sendRunner,
@@ -213,12 +216,53 @@ function hiresForSale(){
     return Object.keys(HIRES).filter((name) => !HIRES[name].unlockedBy || progress[HIRES[name].unlockedBy]);
 }
 
-/** Adds a hire to the player's party, standing in `state` where the player is. Returns it, or null if it can't be. */
+// Everyone a player has hired is either in their party (player.roster, at most partyCap of them) or waiting in their
+// pool (player.bench, as {name, hp}; no limit). Only the party follows them. They swap the two at the hirer.
+
+/** Hires someone, into the party if there is room (standing in `state` where the player is), else into the pool. */
 function hireMember(player, state, name){
     if (!Object.prototype.hasOwnProperty.call(HIRES, name)) return null;
-    if (player.roster.length >= player.partyCap) return null; // fallen members still count: they come back
+    if (player.roster.length >= player.partyCap){
+        const waiting = {name, hp: HIRES[name].hp};
+        player.bench.push(waiting);
+        return waiting;
+    }
     player.roster.push(name);
     return addMember(player, state, name);
+}
+
+/** The party, in the order they joined it: the live member, or null for one that has fallen. */
+function partyView(player){
+    const alive = player.party.slice();
+    return player.roster.map(function (name){
+        const i = alive.findIndex((member) => member.type === name);
+        return { name, member: i >= 0 ? alive.splice(i, 1)[0] : null };
+    });
+}
+
+/** Sends the party member at `index` to the pool, keeping the health they have (0 if fallen). */
+function benchMember(player, state, index){
+    const entry = Number.isInteger(index) ? partyView(player)[index] : null;
+    if (!entry) return false;
+    const member = entry.member;
+    if (member){
+        player.party.splice(player.party.indexOf(member), 1);
+        const i = state.allies.indexOf(member);
+        if (i >= 0) state.allies.splice(i, 1);
+    }
+    player.roster.splice(index, 1);
+    player.bench.push({name: entry.name, hp: member ? member.hp : 0});
+    return true;
+}
+
+/** Brings the one at `index` in the pool into the party, if there is room. A fallen one is still fallen. */
+function equipMember(player, state, index){
+    const waiting = Number.isInteger(index) ? player.bench[index] : null;
+    if (!waiting || player.roster.length >= player.partyCap) return false;
+    player.bench.splice(index, 1);
+    player.roster.push(waiting.name);
+    if (waiting.hp > 0) reviveMember(player, state, waiting.name, waiting.hp);
+    return true;
 }
 
 function addMember(player, state, name){
@@ -256,6 +300,7 @@ function dropParty(player, state){
     });
     player.party.length = 0;
     player.roster.length = 0;
+    player.bench.length = 0;
     player.away.length = 0;
 }
 

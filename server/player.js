@@ -33,8 +33,9 @@ function newPlayer(state, id, color, name, hp, mana, manaRecharge, moves){
     player.npc = null;
     player.party = []; // hired allies that are alive (see allies.js); they follow the player from room to room
     player.away = []; // the bank runner while he is on his way to the bank (see allies.js)
-    player.partyCap = START_PARTY_CAP; // how many people they can hire; the trainer sells more
-    player.roster = []; // the names of everyone hired: the dead come back when the player reaches a safe place
+    player.partyCap = START_PARTY_CAP; // how many hires can be in their party; the trainer sells more
+    player.roster = []; // the names of everyone in the party, the fallen too (the nurse brings them back)
+    player.bench = []; // hired but not in the party, as {name, hp} (see allies.js)
     player.id = id;
     player.savings = name == "rich_guy " ? 1000000 : 0;
     // player.moves is every spell the player owns; the hotbar is the (at most 10)

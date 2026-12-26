@@ -97,7 +97,7 @@ describe('party', () => {
 
         atHirer(1000);
         for (let i = 0; i < 6; i++) ask('hire', 'dog');
-        assert.strictEqual(p.party.length, PARTY_CAP + 2, 'the new cap is what the hirer enforces');
+        assert.strictEqual(p.party.length, PARTY_CAP + 2, 'the new cap is what the hirer goes by');
 
         p.npc = { type: 'banker' }; p.skillPoints = 100;
         ask('trainParty');
@@ -108,11 +108,46 @@ describe('party', () => {
         assert.strictEqual(p.skillPoints, 100 - (MAX_PARTY_CAP - PARTY_CAP - 2), 'a full party costs no more points');
     });
 
-    it('stops at the party cap without taking the gold', () => {
+    it('sends hires past the party cap to the pool', () => {
         atHirer(1000);
         for (let i = 0; i < PARTY_CAP + 2; i++) ask('hire', 'dog');
         assert.strictEqual(p.party.length, PARTY_CAP);
-        assert.strictEqual(p.gold, 1000 - PARTY_CAP * HIRES.dog.cost);
+        assert.strictEqual(dogs(town).length, PARTY_CAP);
+        assert.strictEqual(p.bench.length, 2);
+        assert.strictEqual(p.gold, 1000 - (PARTY_CAP + 2) * HIRES.dog.cost);
+    });
+
+    it('swaps members between the party and the pool at the hirer, keeping their health', () => {
+        atHirer(1000);
+        for (let i = 0; i < PARTY_CAP + 1; i++) ask('hire', 'dog');
+        ask('equipMember', 0);
+        assert.strictEqual(p.party.length, PARTY_CAP, 'no room');
+
+        p.party[0].hp = 4;
+        ask('benchMember', 0);
+        assert.strictEqual(dogs(town).length, PARTY_CAP - 1);
+        assert.deepStrictEqual(p.bench.map((m) => m.hp), [15, 4]);
+        ask('equipMember', 1);
+        assert.strictEqual(dogs(town).length, PARTY_CAP);
+        assert.strictEqual(p.party[PARTY_CAP - 1].hp, 4);
+
+        p.npc = { type: 'banker' };
+        ask('benchMember', 0);
+        assert.strictEqual(p.party.length, PARTY_CAP, 'only at the hirer');
+        atHirer(0);
+        for (const bad of [-1, 99, 'x', '__proto__', null]) { ask('benchMember', bad); ask('equipMember', bad); }
+        assert.deepStrictEqual([p.party.length, p.bench.length], [PARTY_CAP, 1]);
+    });
+
+    it('keeps a fallen member fallen through the pool', () => {
+        atHirer(50);
+        ask('hire', 'dog');
+        p.party[0].hp = 0;
+        w.tick();
+        atHirer(0);
+        ask('benchMember', 0);
+        ask('equipMember', 0);
+        assert.deepStrictEqual([p.roster.length, p.party.length, dogs(town).length], [1, 0, 0]);
     });
 
     it('tells the screen what it needs, and the reply can be sent over the wire', () => {
